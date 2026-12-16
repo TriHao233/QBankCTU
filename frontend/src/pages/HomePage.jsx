@@ -58,7 +58,7 @@ const WORKFLOW = [
       items: [
         { k: 'Loại câu hỏi', v: 'Trắc nghiệm' },
         { k: 'Cấp độ Bloom', v: 'Vận dụng' },
-        { k: 'Số lượng', v: '7 câu / lượt' },
+        { k: 'Số lượng', v: '10 câu ngay · 50 câu qua đêm' },
       ],
     },
   },

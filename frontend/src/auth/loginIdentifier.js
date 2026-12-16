@@ -67,7 +67,7 @@ export function isPendingApprovalError(error) {
 
 export function loginErrorMessage(error, demoLoginEnabled = false) {
   if (error?.code === 'auth/not-configured') {
-    return 'Firebase web app chưa khởi tạo được với project nckh-e6817. Vui lòng rebuild frontend hoặc dùng tài khoản demo.';
+    return 'Firebase web app chưa được cấu hình. Kiểm tra biến môi trường VITE_FIREBASE_* hoặc dùng tài khoản demo.';
   }
   if (
     error?.code === 'auth/invalid-credential'

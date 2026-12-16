@@ -30,6 +30,8 @@ class QuestionCreateRequest(BaseModel):
     chunk_id: str | None = None
     source_chunk_ids: list[str] = Field(default_factory=list)
     clo_ids: list[str] = Field(default_factory=list)
+    # Bản nháp từ lượt sinh của chính người gửi: câu được lưu với origin AI.
+    generation_run_id: str | None = None
 
 
 class QuestionUpdateRequest(BaseModel):
@@ -45,6 +47,11 @@ class QuestionUpdateRequest(BaseModel):
     source_chunk_ids: list[str] | None = None
     clo_ids: list[str] | None = None
     change_note: str = Field("Question edited", min_length=1, max_length=500)
+
+
+class QuestionSubmitRequest(BaseModel):
+    # Ngoại lệ duy nhất (mục 7.6): sau khi AI kiểm định lỗi, gửi duyệt kèm nhãn "chưa có kết quả AI".
+    without_ai_result: bool = False
 
 
 class QuestionSharingRequest(BaseModel):
@@ -68,7 +75,14 @@ class QuestionResponse(BaseModel):
     lifecycle_status: str
     evaluation_status: str
     review_status: str
+    # Trạng thái bản sửa đổi khi câu đã có phiên bản duyệt cũ còn hiệu lực (mục 9.1).
+    revision_status: str | None = None
     publication_status: str
+    ai_check_required: bool = False
+    ai_check_label: str | None = None
+    flags: list[str] = Field(default_factory=list)
+    primary_clo_id: str | None = None
+    origin: str | None = None
     content: str
     question_data: dict[str, Any]
     classification: dict[str, Any]

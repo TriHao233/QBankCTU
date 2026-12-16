@@ -19,44 +19,52 @@ logger = logging.getLogger(__name__)
 TOKEN_CLOCK_SKEW_SECONDS = 60
 PENDING_APPROVAL_DETAIL = "Tài khoản đang chờ quản trị viên kích hoạt"
 
-# Mô hình quyền:
-# - Vai trò quyết định bộ quyền mặc định.
-# - Admin luôn có toàn bộ quyền; quyền quản trị chỉ thuộc vai trò Admin.
-# - Giảng viên/Người duyệt có thể được THÊM hoặc BỎ từng quyền nghiệp vụ so với
-#   mặc định của vai trò (lưu ở permission_grants / permission_revokes).
-# Mỗi quyền dưới đây đều được kiểm tra thật ở backend.
+# Mô hình quyền (nghiệp vụ V2, docs/LUONG_NGHIEP_VU_VA_PHAN_QUYEN_V2.md mục 2–3):
+# - Chỉ còn hai vai trò: Admin và Giảng viên (Teacher).
+# - Admin chỉ có quyền quản trị; không sinh, không soạn, không duyệt câu hỏi.
+# - Giảng viên có thể được THÊM hoặc BỎ từng quyền nghiệp vụ so với mặc định
+#   (lưu ở permission_grants / permission_revokes); không cấp được quyền Admin.
+# - Quyền trên một đối tượng còn phụ thuộc chủ sở hữu và thành viên học phần.
 TEACHER_PERMISSIONS = frozenset(
     {
         "documents.manage_own",
         "questions.generate",
         "questions.manage_own",
+        "questions.review_subject",
         "questions.share_bank",
         "questions.use_shared_bank",
+        "questions.export_moodle",
         "exams.manage_own",
-        "catalog.subjects.manage_own",
+        "catalog.subjects.propose",
     }
 )
-REVIEW_PERMISSIONS = frozenset({"reviews.manage", "questions.export_moodle"})
 ADMIN_ONLY_PERMISSIONS = frozenset(
     {
         "admin.overview",
         "admin.users",
         "admin.catalog",
+        "admin.ai_config",
         "admin.audit",
         "admin.jobs",
         "admin.moodle",
-        "documents.manage_all",
-        "questions.manage_all",
+        "documents.view_all",
+        "documents.administer",
+        "questions.view_all",
+        "questions.administer",
     }
 )
-# Quyền có thể thêm/bỏ riêng cho Giảng viên và Người duyệt.
-ASSIGNABLE_PERMISSIONS = TEACHER_PERMISSIONS | REVIEW_PERMISSIONS
+ROLES = ("Admin", "Teacher")
+ASSIGNABLE_PERMISSIONS = TEACHER_PERMISSIONS
 ALL_PERMISSIONS = ASSIGNABLE_PERMISSIONS | ADMIN_ONLY_PERMISSIONS
 
 DEFAULT_ROLE_PERMISSIONS = {
-    "Admin": set(ALL_PERMISSIONS),
+    "Admin": set(ADMIN_ONLY_PERMISSIONS),
     "Teacher": set(TEACHER_PERMISSIONS),
-    "Reviewer": set(REVIEW_PERMISSIONS),
+}
+# Mã quyền bản 1 còn trong dữ liệu cũ được đọc theo nghĩa mới.
+LEGACY_PERMISSION_ALIASES = {
+    "reviews.manage": "questions.review_subject",
+    "catalog.subjects.manage_own": "catalog.subjects.propose",
 }
 
 
@@ -64,20 +72,23 @@ PERMISSION_LABELS = {
     "documents.manage_own": "Quản lý tài liệu của mình",
     "questions.generate": "Sinh câu hỏi bằng AI",
     "questions.manage_own": "Soạn và quản lý câu hỏi của mình",
-    "questions.share_bank": "Chia sẻ câu hỏi và tài liệu",
-    "questions.use_shared_bank": "Dùng câu hỏi, tài liệu được chia sẻ",
+    "questions.review_subject": "Duyệt câu hỏi",
+    "questions.share_bank": "Chia sẻ câu hỏi, tài liệu và đề thi",
+    "questions.use_shared_bank": "Dùng ngân hàng được chia sẻ",
+    "questions.export_moodle": "Xuất bản Moodle",
     "exams.manage_own": "Làm đề thi",
-    "catalog.subjects.manage_own": "Tạo và sửa học phần của mình",
-    "reviews.manage": "Kiểm duyệt câu hỏi",
-    "questions.export_moodle": "Đưa câu đã duyệt lên Moodle",
+    "catalog.subjects.propose": "Đề xuất học phần / CLO",
     "admin.overview": "Xem tổng quan",
     "admin.users": "Quản lý người dùng",
-    "admin.catalog": "Quản lý học phần và cấu hình AI",
+    "admin.catalog": "Quản lý học phần và CLO",
+    "admin.ai_config": "Cấu hình AI",
     "admin.audit": "Xem nhật ký",
     "admin.jobs": "Quản lý tác vụ",
     "admin.moodle": "Quản lý Moodle",
-    "documents.manage_all": "Quản lý mọi tài liệu",
-    "questions.manage_all": "Quản lý mọi câu hỏi",
+    "documents.view_all": "Xem mọi tài liệu",
+    "documents.administer": "Quản trị tài liệu",
+    "questions.view_all": "Xem mọi câu hỏi",
+    "questions.administer": "Quản trị câu hỏi",
 }
 
 
@@ -86,13 +97,22 @@ def _permission_text(permissions) -> str:
 
 
 def _permission_set(values) -> set[str]:
-    return {value.strip() for value in values or [] if isinstance(value, str) and value.strip()}
+    return {
+        LEGACY_PERMISSION_ALIASES.get(value.strip(), value.strip())
+        for value in values or []
+        if isinstance(value, str) and value.strip()
+    }
+
+
+def normalize_role(role: str | None) -> str | None:
+    """Tài khoản Reviewer cũ (chưa chạy migration 0022) được đọc như Giảng viên."""
+    return "Teacher" if role == "Reviewer" else role
 
 
 def effective_permissions(user: dict) -> tuple[str, ...]:
-    role = user.get("role")
+    role = normalize_role(user.get("role"))
     if role == "Admin":
-        return tuple(sorted(ALL_PERMISSIONS))
+        return tuple(sorted(ADMIN_ONLY_PERMISSIONS))
     permissions = set(DEFAULT_ROLE_PERMISSIONS.get(role, set()))
     # `permissions` là dữ liệu cũ (chỉ cộng thêm); ghi mới dùng grants/revokes.
     grants = _permission_set(user.get("permission_grants")) | _permission_set(user.get("permissions"))
@@ -188,7 +208,7 @@ def get_current_user(
         id=user["_id"],
         firebase_uid=user["firebase_uid"],
         email=user.get("email", ""),
-        role=user["role"],
+        role=normalize_role(user["role"]),
         is_active=user.get("is_active", True),
         permissions=effective_permissions(user),
         display_name=user.get("display_name", ""),
@@ -239,14 +259,20 @@ def require_any_permission(*permissions: str) -> Callable:
 
 
 require_admin = require_roles("Admin")
-require_authenticated = require_roles("Admin", "Teacher", "Reviewer")
+require_authenticated = require_roles(*ROLES)
 require_teacher_reviewer_or_admin = require_authenticated
-# Kiểm duyệt: theo quyền reviews.manage (Admin luôn có) để thêm/bỏ quyền có hiệu lực thật.
-require_reviewer_or_admin = require_permissions("reviews.manage")
-# Không gian giảng viên: theo từng quyền nghiệp vụ.
-require_teacher_or_admin = require_roles("Admin", "Teacher")
-require_document_manager = require_any_permission("documents.manage_own", "documents.manage_all")
+require_teacher_or_admin = require_authenticated
+# Kiểm duyệt là nhiệm vụ của giảng viên trong học phần (tự duyệt hoặc giảng viên
+# phụ trách); Admin không có quyền này. Điều kiện học phần kiểm tra ở service.
+require_question_reviewer = require_permissions("questions.review_subject")
+# Đọc hàng đợi/lịch sử duyệt: giảng viên được duyệt hoặc Admin (chỉ đọc).
+require_review_reader = require_any_permission("questions.review_subject", "questions.view_all")
+require_reviewer_or_admin = require_review_reader
+require_document_manager = require_permissions("documents.manage_own")
+require_document_reader = require_any_permission("documents.manage_own", "documents.view_all")
 require_question_generator = require_permissions("questions.generate")
-require_question_author = require_any_permission("questions.manage_own", "questions.manage_all")
+require_question_author = require_permissions("questions.manage_own")
+require_question_reader = require_any_permission("questions.manage_own", "questions.view_all")
 require_bank_sharing = require_permissions("questions.share_bank")
 require_exam_manager = require_permissions("exams.manage_own")
+require_exam_reader = require_any_permission("exams.manage_own", "questions.view_all")

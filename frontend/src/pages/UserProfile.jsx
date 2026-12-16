@@ -24,6 +24,8 @@ import {
 import { AuthContext } from '../context/AuthContext';
 import { auth } from '../firebase';
 import { getMe, updateMe, uploadMyAvatar } from '../api/users';
+import { listOrgUnits } from '../api/catalog';
+import { ACADEMIC_TITLES, POSITION_TITLES, unitName } from '../utils/orgUnits';
 import { PERMISSION_LABELS, canAccessPath, permissionsForUser } from '../auth/permissions';
 import { buildFallbackAvatar, normalizeAvatarUrl } from '../utils/avatarUrl';
 import '../css/UserProfile.css';
@@ -32,7 +34,7 @@ const MAX_SCHOOL_LENGTH = 200;
 const MAX_ADDRESS_LENGTH = 300;
 const MAX_AVATAR_FILE_SIZE = 2 * 1024 * 1024;
 const URL_PATTERN = /^(?:https?:\/\/[^\s]+|\/api\/[^\s]+)$/i;
-const ROLE_LABELS = { Teacher: 'Giảng viên', Admin: 'Quản trị viên', Reviewer: 'Người duyệt' };
+const ROLE_LABELS = { Teacher: 'Giảng viên', Admin: 'Quản trị viên', Reviewer: 'Giảng viên' };
 
 function toFormState(user) {
   return {
@@ -42,6 +44,9 @@ function toFormState(user) {
     avatar: normalizeAvatarUrl(user?.profile?.avatar),
     notificationEmail: user?.profile?.notification_email || '',
     emailNotificationsEnabled: user?.profile?.email_notifications_enabled !== false,
+    academicTitle: user?.profile?.academic_title || '',
+    positionTitle: user?.profile?.position_title || '',
+    phone: user?.profile?.phone || '',
   };
 }
 
@@ -62,6 +67,9 @@ function validateForm(form) {
   const notif = (form.notificationEmail || '').trim();
   if (notif && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(notif)) {
     errors.notificationEmail = 'Email nhận thông báo không hợp lệ.';
+  }
+  if (form.phone.trim() && !/^[0-9+() .-]{1,20}$/.test(form.phone.trim())) {
+    errors.phone = 'Số điện thoại chỉ gồm chữ số và + ( ) . -, tối đa 20 ký tự.';
   }
   return errors;
 }
@@ -92,6 +100,19 @@ function InfoTab({ user, onProfileUpdated }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [banner, setBanner] = useState(null); // { type: 'success' | 'error', message }
+  const [orgUnits, setOrgUnits] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    listOrgUnits()
+      .then((data) => {
+        if (active) setOrgUnits(data?.items || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -123,7 +144,10 @@ function InfoTab({ user, onProfileUpdated }) {
       form.address !== initialForm.address ||
       form.avatar !== initialForm.avatar ||
       form.notificationEmail !== initialForm.notificationEmail ||
-      form.emailNotificationsEnabled !== initialForm.emailNotificationsEnabled,
+      form.emailNotificationsEnabled !== initialForm.emailNotificationsEnabled ||
+      form.academicTitle !== initialForm.academicTitle ||
+      form.positionTitle !== initialForm.positionTitle ||
+      form.phone !== initialForm.phone,
     [form, initialForm],
   );
 
@@ -192,6 +216,9 @@ function InfoTab({ user, onProfileUpdated }) {
           avatar: normalizeAvatarUrl(form.avatar),
           notification_email: (form.notificationEmail || '').trim(),
           email_notifications_enabled: !!form.emailNotificationsEnabled,
+          academic_title: form.academicTitle,
+          position_title: form.positionTitle.trim(),
+          phone: form.phone.trim(),
         },
       });
       onProfileUpdated(updated);
@@ -304,6 +331,68 @@ function InfoTab({ user, onProfileUpdated }) {
 
       <div className="profile-form-section">
         <h4><FontAwesomeIcon icon={faBriefcase} /> Thông tin công tác</h4>
+        <div className="field-row-2">
+          <div className="field-group">
+            <label className="field-label">Mã số cán bộ (MSCB)</label>
+            <input className="field-input" value={user?.profile?.staff_code || 'Chưa cập nhật'} disabled />
+            <span className="field-hint">MSCB, Trường và Khoa/Bộ môn do quản trị viên cập nhật.</span>
+          </div>
+          <div className="field-group">
+            <label className="field-label">Trường · Khoa/Bộ môn</label>
+            <input
+              className="field-input"
+              value={[
+                unitName(orgUnits, user?.profile?.school_unit_id),
+                unitName(orgUnits, user?.profile?.department_unit_id),
+              ].filter(Boolean).join(' · ') || 'Chưa cập nhật'}
+              disabled
+            />
+          </div>
+        </div>
+        <div className="field-row-2">
+          <div className="field-group">
+            <label className="field-label" htmlFor="profile-academic-title">Học hàm, học vị</label>
+            <select
+              id="profile-academic-title"
+              className="field-select"
+              value={form.academicTitle}
+              onChange={handleChange('academicTitle')}
+              disabled={isLoading}
+            >
+              {ACADEMIC_TITLES.map((title) => (
+                <option key={title || 'none'} value={title}>{title || 'Chưa chọn'}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field-group">
+            <label className="field-label" htmlFor="profile-position-title">Chức danh</label>
+            <input
+              id="profile-position-title"
+              className="field-input"
+              list="profile-position-titles"
+              value={form.positionTitle}
+              onChange={handleChange('positionTitle')}
+              maxLength={100}
+              disabled={isLoading}
+            />
+            <datalist id="profile-position-titles">
+              {POSITION_TITLES.map((title) => <option key={title} value={title} />)}
+            </datalist>
+          </div>
+        </div>
+        <div className="field-group">
+          <label className="field-label" htmlFor="profile-phone">Số điện thoại</label>
+          <input
+            id="profile-phone"
+            className="field-input"
+            placeholder="Chưa cập nhật"
+            value={form.phone}
+            onChange={handleChange('phone')}
+            maxLength={20}
+            disabled={isLoading}
+          />
+          {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
+        </div>
         <div className="field-group">
           <label className="field-label">Đơn vị công tác</label>
           <input
@@ -499,9 +588,8 @@ function ProfileSidebar({ user }) {
     { path: '/lien-he', label: 'Liên hệ hỗ trợ' },
   ].filter((link) => canAccessPath(user, link.path));
   const permissionLabels = user?.role === 'Admin'
-    ? ['Toàn quyền quản trị hệ thống']
+    ? ['Quản trị hệ thống (không sinh, soạn hay duyệt câu hỏi)']
     : permissionsForUser(user).map((key) => PERMISSION_LABELS[key]).filter(Boolean);
-  const reviewSubjectCount = Array.isArray(user?.review_subject_ids) ? user.review_subject_ids.length : 0;
 
   const displayStatus = user?.is_active ? 'Đang hoạt động' : 'Ngừng hoạt động';
   const joinedAt = user?.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : '—';
@@ -523,12 +611,6 @@ function ProfileSidebar({ user }) {
             <span className="info-list-label"><FontAwesomeIcon icon={faFileLines} /> Ngày tham gia</span>
             <span>{joinedAt}</span>
           </li>
-          {user?.role === 'Reviewer' && (
-            <li>
-              <span className="info-list-label"><FontAwesomeIcon icon={faBriefcase} /> Học phần phụ trách</span>
-              <span>{reviewSubjectCount > 0 ? `${reviewSubjectCount} học phần` : 'Tất cả học phần'}</span>
-            </li>
-          )}
         </ul>
       </div>
 

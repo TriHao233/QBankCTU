@@ -42,11 +42,12 @@ DEMO_USERS = {
         "display_name": "Admin Demo",
         "role": "Admin",
     },
+    # Tài khoản demo giảng viên phụ trách học phần (duyệt câu của thành viên khác).
     "reviewer": {
         "password": settings.demo_reviewer_password,
         "email": settings.demo_reviewer_email,
-        "display_name": "Reviewer Demo",
-        "role": "Reviewer",
+        "display_name": "Giảng viên phụ trách Demo",
+        "role": "Teacher",
     },
     "teacher": {
         "password": settings.demo_teacher_password,

@@ -110,7 +110,20 @@ class Settings(BaseModel):
     generation_batch_size: int = int(os.getenv("GENERATION_BATCH_SIZE", "3"))
     ollama_generation_batch_size: int = int(os.getenv("OLLAMA_GENERATION_BATCH_SIZE", "1"))
     gemini_max_concurrency: int = int(os.getenv("GEMINI_MAX_CONCURRENCY", "5"))
-    review_lock_timeout_minutes: int = int(os.getenv("REVIEW_LOCK_TIMEOUT_MINUTES", "30"))
+    # Khóa duyệt 24 giờ, gia hạn được (nghiệp vụ V2 mục 19.3).
+    review_lock_timeout_minutes: int = int(os.getenv("REVIEW_LOCK_TIMEOUT_MINUTES", "1440"))
+    # Câu hỏi phải gắn đúng một CLO chính trước khi gửi kiểm duyệt (mục 5.7).
+    require_primary_clo: bool = _env_bool("REQUIRE_PRIMARY_CLO", True)
+    # Sinh qua đêm (mục 8.3): khung giờ chạy, sức chứa và giới hạn job.
+    generation_night_window_start: str = os.getenv("GENERATION_NIGHT_WINDOW_START", "22:00").strip()
+    generation_night_window_end: str = os.getenv("GENERATION_NIGHT_WINDOW_END", "06:00").strip()
+    generation_timezone: str = os.getenv("GENERATION_TIMEZONE", "Asia/Ho_Chi_Minh").strip()
+    generation_nightly_capacity: int = int(os.getenv("GENERATION_NIGHTLY_CAPACITY", "165"))
+    generation_immediate_max_questions: int = int(os.getenv("GENERATION_IMMEDIATE_MAX_QUESTIONS", "10"))
+    generation_job_max_questions: int = int(os.getenv("GENERATION_JOB_MAX_QUESTIONS", "50"))
+    generation_matrix_max_rows: int = int(os.getenv("GENERATION_MATRIX_MAX_ROWS", "21"))
+    # Không bắt đầu job qua đêm mới khi khung giờ còn ít hơn một lượt sinh + kiểm định.
+    generation_night_stop_margin_seconds: int = int(os.getenv("GENERATION_NIGHT_STOP_MARGIN_SECONDS", "171"))
     # Admin assignments reserve a question for the assigned reviewer much longer
     # than an interactive review lock; after this window other reviewers may claim.
     review_assignment_timeout_hours: int = int(os.getenv("REVIEW_ASSIGNMENT_TIMEOUT_HOURS", "72"))
@@ -129,7 +142,7 @@ class Settings(BaseModel):
     firebase_credentials_path: str = os.getenv(
         "FIREBASE_CREDENTIALS_PATH", str(BASE_DIR / "firebase-service-account.json")
     )
-    firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "nckh-e6817").strip()
+    firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "nckh-c0ef6").strip()
     demo_admin_email: str = os.getenv("DEMO_ADMIN_EMAIL", "admin@qbankctu.edu.vn")
     demo_admin_password: str = os.getenv("DEMO_ADMIN_PASSWORD", "")
     demo_reviewer_email: str = os.getenv("DEMO_REVIEWER_EMAIL", "reviewer@qbankctu.edu.vn")
@@ -167,7 +180,9 @@ class Settings(BaseModel):
     )
     ollama_timeout_seconds: float = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "600"))
     ollama_num_ctx: int = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
-    ollama_num_predict: int = int(os.getenv("OLLAMA_NUM_PREDICT", "4096"))
+    # One well-formed question JSON is typically <900 tokens; 1536 leaves room for
+    # retries without the long tail of an idle 4096-token ceiling.
+    ollama_num_predict: int = int(os.getenv("OLLAMA_NUM_PREDICT", "1536"))
     ollama_temperature: float = float(os.getenv("OLLAMA_TEMPERATURE", "0"))
     # RTX 4050 6 GB shares VRAM with Docling; keep Ollama warm briefly, not indefinitely.
     ollama_keep_alive: str = os.getenv("OLLAMA_KEEP_ALIVE", "5m").strip()
@@ -204,37 +219,48 @@ class Settings(BaseModel):
         os.getenv("LEXICAL_FALLBACK_DISTANCE_THRESHOLD", "0.55")
     )
 
-    # Docling is the default PDF OCR/layout engine; EASYOCR remains selectable explicitly.
+    # Docling is the default PDF layout engine; hard OCR can use EasyOCR GPU for latency.
     pdf_ocr_engine: str = os.getenv("PDF_OCR_ENGINE", "docling").strip().lower()
+    # auto: EasyOCR when GPU OCR is enabled, otherwise the primary PDF_OCR_ENGINE.
+    # easyocr/docling: force that engine for pages whose text layer is inadequate.
+    pdf_hard_ocr_engine: str = os.getenv("PDF_HARD_OCR_ENGINE", "auto").strip().lower()
     docling_url: str = os.getenv("DOCLING_URL", "http://localhost:5001").rstrip("/")
     docling_timeout: int = int(os.getenv("DOCLING_TIMEOUT", "600"))
-    docling_poll_seconds: float = float(os.getenv("DOCLING_POLL_SECONDS", "0.5"))
+    # Faster polling for short OCR jobs (scan pages).
+    docling_poll_seconds: float = float(os.getenv("DOCLING_POLL_SECONDS", "0.2"))
     docling_ocr_preset: str = os.getenv("DOCLING_OCR_PRESET", "tesseract").strip().lower()
     docling_ocr_backend: str = os.getenv("DOCLING_OCR_BACKEND", "onnxruntime").strip().lower()
     docling_ocr_languages: list[str] = [
         language.strip() for language in os.getenv("DOCLING_OCR_LANGUAGES", "vie").split(",")
         if language.strip()
     ]
-    docling_images_scale: float = float(os.getenv("DOCLING_IMAGES_SCALE", "2.0"))
-    docling_table_mode: str = os.getenv("DOCLING_TABLE_MODE", "accurate").strip().lower()
-    docling_do_table_structure: bool = _env_bool("DOCLING_DO_TABLE_STRUCTURE", True)
-    docling_include_images: bool = _env_bool("DOCLING_INCLUDE_IMAGES", True)
+    # Scale/table/image defaults tuned for OCR latency when Docling itself runs OCR.
+    docling_images_scale: float = float(os.getenv("DOCLING_IMAGES_SCALE", "1.0"))
+    docling_table_mode: str = os.getenv("DOCLING_TABLE_MODE", "fast").strip().lower()
+    docling_do_table_structure: bool = _env_bool("DOCLING_DO_TABLE_STRUCTURE", False)
+    docling_include_images: bool = _env_bool("DOCLING_INCLUDE_IMAGES", False)
+    # When false (default), Docling only runs on pages whose native text layer is inadequate.
+    # Optional layout enrichment for good-text pages is expensive and false-positive heavy.
+    pdf_docling_layout_enrichment: bool = _env_bool("PDF_DOCLING_LAYOUT_ENRICHMENT", False)
 
-    # EasyOCR + PDFium retained for the existing setup and comparison tests.
+    # EasyOCR + PDFium: preferred hard-OCR path on GPU (<2s/page for scans).
     easyocr_languages: list[str] = [
         language.strip()
         for language in os.getenv("EASYOCR_LANGUAGES", "vi,en").split(",")
         if language.strip()
     ]
     easyocr_gpu: bool = _env_bool("EASYOCR_GPU", True)
-    easyocr_batch_size: int = int(os.getenv("EASYOCR_BATCH_SIZE", "2"))
+    easyocr_batch_size: int = int(os.getenv("EASYOCR_BATCH_SIZE", "8"))
+    # 2.0 keeps Vietnamese scan text readable enough for grounded generation;
+    # 1.5 is faster but often yields unusable OCR for RAG quotes.
     easyocr_render_scale: float = float(os.getenv("EASYOCR_RENDER_SCALE", "2.0"))
     easyocr_min_confidence: float = float(os.getenv("EASYOCR_MIN_CONFIDENCE", "0.20"))
     easyocr_model_storage_directory: str = os.getenv(
         "EASYOCR_MODEL_STORAGE_DIRECTORY", "./data/easyocr_models"
     )
     easyocr_download_enabled: bool = _env_bool("EASYOCR_DOWNLOAD_ENABLED", True)
-    easyocr_unload_after_use: bool = _env_bool("EASYOCR_UNLOAD_AFTER_USE", True)
+    # Keep the reader warm across pages/docs during OCR bursts; release explicitly when needed.
+    easyocr_unload_after_use: bool = _env_bool("EASYOCR_UNLOAD_AFTER_USE", False)
 
     pdf_text_fast_path_enabled: bool = _env_bool("PDF_TEXT_FAST_PATH_ENABLED", True)
     pdf_text_fast_path_min_coverage: float = float(os.getenv("PDF_TEXT_FAST_PATH_MIN_COVERAGE", "0.98"))
@@ -247,9 +273,10 @@ class Settings(BaseModel):
     )
 
     chromadb_path: str = os.getenv("CHROMADB_PATH", "./data/chroma_data")
-    chroma_mode: str = os.getenv("CHROMA_MODE", "local").strip().lower()
+    # http = Chroma server (Docker); local = PersistentClient ghi thư mục CHROMADB_PATH.
+    chroma_mode: str = os.getenv("CHROMA_MODE", "http").strip().lower()
     chroma_host: str = os.getenv("CHROMA_HOST", "localhost").strip()
-    chroma_port: int = int(os.getenv("CHROMA_PORT", "8000"))
+    chroma_port: int = int(os.getenv("CHROMA_PORT", "8001"))
     chroma_ssl: bool = _env_bool("CHROMA_SSL", False)
     chroma_auth_token: str = os.getenv("CHROMA_AUTH_TOKEN", "")
     output_dir: str = os.getenv("OUTPUT_DIR", "./data/outputs")
@@ -264,7 +291,10 @@ class Settings(BaseModel):
     artifact_blob_dir: str = os.getenv("ARTIFACT_BLOB_DIR", "./data/artifact_blobs")
     # New uploads, OCR artifacts and avatars go to this provider; existing
     # artifacts are always read from the provider recorded with them.
-    storage_provider: str = os.getenv("STORAGE_PROVIDER", "local").strip().lower()
+    # mongo/gridfs = MongoDB GridFS (khuyến nghị); local = thư mục backend/data; s3 = object storage.
+    storage_provider: str = os.getenv("STORAGE_PROVIDER", "mongo").strip().lower()
+    # Khi false, chunk/index chỉ ghi Mongo+Chroma, không dump JSON/MD vào backend/data.
+    chunk_export_to_files: bool = _env_bool("CHUNK_EXPORT_TO_FILES", False)
     s3_bucket: str = os.getenv("S3_BUCKET", "").strip()
     s3_prefix: str = os.getenv("S3_PREFIX", "").strip().strip("/")
     s3_endpoint_url: str = os.getenv("S3_ENDPOINT_URL", "").strip()

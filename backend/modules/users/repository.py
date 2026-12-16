@@ -8,7 +8,8 @@ from pymongo import ReturnDocument
 from pymongo.database import Database
 
 from core.bootstrap import SCHEMA_VERSION
-from core.dependencies import DEFAULT_ROLE_PERMISSIONS, effective_permissions
+from core.dependencies import DEFAULT_ROLE_PERMISSIONS, effective_permissions, normalize_role
+from modules.users.schemas import STAFF_PROFILE_FIELDS
 
 
 def utc_now() -> datetime:
@@ -34,21 +35,19 @@ def serialize_user(user: dict) -> dict:
         "school": profile.get("school") or user.get("School", ""),
         "address": profile.get("address") or user.get("Địa Chỉ", ""),
         "avatar": profile.get("avatar") or user.get("avatar", ""),
+        **{field: profile.get(field) or "" for field in STAFF_PROFILE_FIELDS},
     }
+    role = normalize_role(user["role"])
+    permissions = effective_permissions(user)
     return {
         "id": str(user["_id"]),
         "firebase_uid": user["firebase_uid"],
         "email": user["email"],
         "display_name": user["display_name"],
-        "role": user["role"],
-        "permissions": list(effective_permissions(user)),
-        "permission_grants": sorted(
-            set(effective_permissions(user)) - DEFAULT_ROLE_PERMISSIONS.get(user["role"], set())
-        ),
-        "permission_revokes": sorted(
-            DEFAULT_ROLE_PERMISSIONS.get(user["role"], set()) - set(effective_permissions(user))
-        ),
-        "review_subject_ids": [str(item) for item in user.get("review_subject_ids") or []],
+        "role": role,
+        "permissions": list(permissions),
+        "permission_grants": sorted(set(permissions) - DEFAULT_ROLE_PERMISSIONS.get(role, set())),
+        "permission_revokes": sorted(DEFAULT_ROLE_PERMISSIONS.get(role, set()) - set(permissions)),
         "profile": profile,
         "is_active": user.get("is_active", True),
         "approval_status": user.get("approval_status") or "APPROVED",
@@ -67,6 +66,8 @@ class UserRepository(Protocol):
     def find_by_firebase_uid(self, firebase_uid: str) -> dict | None: ...
 
     def find_by_email(self, email: str) -> dict | None: ...
+
+    def find_by_staff_code(self, staff_code: str) -> dict | None: ...
 
     def create(self, data: dict) -> dict: ...
 
@@ -101,6 +102,9 @@ class MongoUserRepository:
 
     def find_by_email(self, email: str) -> dict | None:
         return self.collection.find_one({"email": email.lower()})
+
+    def find_by_staff_code(self, staff_code: str) -> dict | None:
+        return self.collection.find_one({"profile.staff_code": staff_code})
 
     def create(self, data: dict) -> dict:
         now = utc_now()

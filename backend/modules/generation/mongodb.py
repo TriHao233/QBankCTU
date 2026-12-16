@@ -14,7 +14,13 @@ from core.database import get_database
 from modules.catalog.postgres_subject_repository import subject_record
 from modules.documents.repository import object_id
 from modules.documents.store import get_document_repository
+from modules.questions.classification_rules import clo_selectable
 from modules.questions.schemas import QuestionDifficulty
+
+SCHEDULED = "scheduled"
+# Jobs counted against the per-user limit and cancellable by their owner.
+PENDING_STATUSES = (SCHEDULED, "queued", "processing")
+
 
 def utc_now():
     return datetime.now(timezone.utc)
@@ -39,15 +45,22 @@ def get_document_learning_outcomes(document_id: str) -> list[dict]:
     subject = subject_record(db, document["subject_id"], active_only=True)
     if not subject:
         return []
-    return [
-        {
+    outcomes = []
+    for item in subject.get("learning_outcomes") or []:
+        if not item.get("_id"):
+            continue
+        outcome = {
             "id": str(item["_id"]),
             "clo_code": str(item.get("clo_code") or "").strip(),
             "description": str(item.get("description") or "").strip(),
+            "clo_type": item.get("clo_type") or "KIEN_THUC",
+            "status": item.get("status") or ("HIEU_LUC" if item.get("is_active", True) else "NGUNG"),
+            "bloom_target": item.get("bloom_target"),
+            "is_active": item.get("is_active", True),
         }
-        for item in (subject.get("learning_outcomes") or [])
-        if item.get("_id") and item.get("is_active", True)
-    ]
+        if clo_selectable(outcome):
+            outcomes.append(outcome)
+    return outcomes
 
 
 def _fold_tokens(text: str) -> set[str]:
@@ -60,10 +73,19 @@ def _resolve_clo_ids(
     document_id: str,
     question: dict,
     outcomes: list[dict] | None = None,
+    *,
+    primary_clo_id: str | None = None,
 ) -> list[str]:
     outcomes = outcomes if outcomes is not None else get_document_learning_outcomes(document_id)
     if not outcomes:
         return []
+    by_id = {item["id"]: item for item in outcomes}
+    forced = (primary_clo_id or question.get("primary_clo_id") or "").strip()
+    if forced:
+        if forced not in by_id:
+            raise ValueError("CLO chính không thuộc học phần của tài liệu.")
+        return [forced]
+
     by_code = {item["clo_code"].upper(): item for item in outcomes if item["clo_code"]}
     selected = []
     for code in question.get("clo_codes") or []:
@@ -287,6 +309,7 @@ def save_generated_questions(
     requested_by_user_id,
     source_chunk_ids: list[str],
     learning_outcomes: list[dict] | None = None,
+    primary_clo_id: str | None = None,
 ) -> list[dict]:
     # Generated candidates stay attached to the generation job until the
     # teacher explicitly submits them. This prevents unreviewed AI output
@@ -297,6 +320,14 @@ def save_generated_questions(
         difficulty = question.get("difficulty")
         if difficulty not in allowed_difficulties:
             difficulty = None
+        clo_ids = _resolve_clo_ids(
+            document_id,
+            question,
+            learning_outcomes,
+            primary_clo_id=primary_clo_id,
+        )
+        if settings.require_primary_clo and not clo_ids:
+            raise ValueError("Câu hỏi sinh ra thiếu CLO chính; dừng lưu bản nháp.")
         prepared_questions.append(
             {
                 **question,
@@ -304,7 +335,8 @@ def save_generated_questions(
                 "document_id": document_id,
                 "generation_run_id": generation_run_id,
                 "source_chunk_ids": source_chunk_ids,
-                "clo_ids": _resolve_clo_ids(document_id, question, learning_outcomes),
+                "clo_ids": clo_ids,
+                "primary_clo_id": clo_ids[0] if clo_ids else None,
                 "validation_warnings": question.get("validation_warnings") or [],
             }
         )
@@ -319,17 +351,19 @@ def create_generation_job(
     model_snapshot: dict | None = None,
     code_model_snapshot: dict | None = None,
     fallback_model_snapshot: dict | None = None,
+    run_window: dict | None = None,
 ) -> str:
-    """Tạo job sinh câu hỏi với trạng thái queued (dùng cho polling ở FE)."""
+    """Tạo job sinh câu hỏi: queued (chạy ngay) hoặc scheduled (qua đêm, có run_window)."""
     store = _postgres_store()
     if store is not None:
         return store.create_job(
             request, requested_by_user_id, idempotency_key,
             model_snapshot=model_snapshot, code_model_snapshot=code_model_snapshot,
-            fallback_model_snapshot=fallback_model_snapshot,
+            fallback_model_snapshot=fallback_model_snapshot, run_window=run_window,
         )
     db = get_database()
     now = utc_now()
+    status = SCHEDULED if run_window else "queued"
     doc = {
         "request": request,
         "model_snapshot": model_snapshot,
@@ -337,16 +371,18 @@ def create_generation_job(
         "fallback_model_snapshot": fallback_model_snapshot,
         "requested_by_user_id": requested_by_user_id,
         "idempotency_key": idempotency_key,
-        "status": "queued",
+        "status": status,
         "attempt_count": 0,
         "max_attempts": settings.job_max_attempts,
         "result": None,
         "metrics": None,
-        "progress": {"stage": "queued", "completed": 0, "total": 0},
+        "progress": {"stage": status, "completed": 0, "total": 0},
         "error_message": None,
         "created_at": now,
         "updated_at": now,
     }
+    if run_window:
+        doc["run_window"] = run_window
     try:
         result = db["generation_jobs"].insert_one(doc)
     except DuplicateKeyError:
@@ -378,7 +414,54 @@ def count_active_generation_jobs(requested_by_user_id) -> int:
     if store is not None:
         return store.count_active(requested_by_user_id)
     return get_database().generation_jobs.count_documents(
-        {"requested_by_user_id": requested_by_user_id, "status": {"$in": ["queued", "processing"]}}
+        {"requested_by_user_id": requested_by_user_id, "status": {"$in": list(PENDING_STATUSES)}}
+    )
+
+
+def overnight_jobs(*, statuses: tuple[str, ...], night_from: str | None = None,
+                   night_to: str | None = None, unreported: bool = False) -> list[dict]:
+    """Overnight jobs filtered by status and ``run_window.night`` (ISO date strings)."""
+    store = _postgres_store()
+    if store is not None:
+        return store.overnight_jobs(statuses=statuses, night_from=night_from,
+                                    night_to=night_to, unreported=unreported)
+    query: dict = {"status": {"$in": list(statuses)}, "run_window.night": {"$exists": True}}
+    if night_from is not None or night_to is not None:
+        query["run_window.night"] = {
+            **({"$gte": night_from} if night_from is not None else {}),
+            **({"$lte": night_to} if night_to is not None else {}),
+        }
+    if unreported:
+        query["run_window.reported_at"] = None
+    return [_serialize_generation_job(doc) for doc in get_database().generation_jobs.find(query)]
+
+
+def promote_scheduled_generation_job(job_id: str, run_window: dict) -> bool:
+    """scheduled -> queued once the job's night window is open."""
+    store = _postgres_store()
+    if store is not None:
+        return store.promote_scheduled(job_id, run_window)
+    now = utc_now()
+    result = get_database().generation_jobs.update_one(
+        {"_id": ObjectId(job_id), "status": SCHEDULED},
+        {"$set": {
+            "status": "queued",
+            "run_window": run_window,
+            "progress": {"stage": "queued", "completed": 0, "total": 0},
+            "updated_at": now,
+        }},
+    )
+    return result.modified_count == 1
+
+
+def mark_overnight_jobs_reported(job_ids: list[str], reported_at: str) -> None:
+    store = _postgres_store()
+    if store is not None:
+        store.mark_reported(job_ids, reported_at)
+        return
+    get_database().generation_jobs.update_many(
+        {"_id": {"$in": [ObjectId(job_id) for job_id in job_ids]}},
+        {"$set": {"run_window.reported_at": reported_at}},
     )
 
 
@@ -465,7 +548,7 @@ def cancel_generation_job(job_id: str, *, requested_by_user_id=None) -> bool:
     if store is not None:
         return store.cancel(job_id, requested_by_user_id=requested_by_user_id) is not None
     try:
-        query = {"_id": ObjectId(job_id), "status": {"$in": ["queued", "processing"]}}
+        query = {"_id": ObjectId(job_id), "status": {"$in": list(PENDING_STATUSES)}}
     except (InvalidId, TypeError):
         return False
     if requested_by_user_id is not None:
@@ -485,6 +568,34 @@ def cancel_generation_job(job_id: str, *, requested_by_user_id=None) -> bool:
         },
     )
     return result.modified_count == 1
+
+
+def cancel_queued_generation_jobs_for_documents(document_ids: list, *, message: str) -> int:
+    """Cancel scheduled/queued jobs; jobs already running finish normally."""
+    keys = sorted({str(item) for item in document_ids if item})
+    if not keys:
+        return 0
+    store = _postgres_store()
+    if store is not None:
+        return sum(
+            store.cancel(job_id, message=message) is not None
+            for job_id in store.queued_job_ids_for_documents(keys)
+        )
+    now = utc_now()
+    result = get_database().generation_jobs.update_many(
+        {"status": {"$in": [SCHEDULED, "queued"]}, "request.document_id": {"$in": keys}},
+        {
+            "$set": {
+                "status": "failed",
+                "error_message": message,
+                "updated_at": now,
+                "expires_at": now + timedelta(days=settings.job_retention_days),
+                "progress": {"stage": "cancelled", "completed": 0, "total": 1},
+            },
+            "$unset": {"locked_by": "", "lease_expires_at": "", "heartbeat_at": "", "next_attempt_at": ""},
+        },
+    )
+    return result.modified_count
 
 
 def claim_generation_job(job_id: str, worker_id: str) -> dict | None:

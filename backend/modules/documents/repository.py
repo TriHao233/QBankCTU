@@ -510,6 +510,7 @@ class MongoDocumentRepository:
         artifact_type: str = "ORIGINAL_PDF",
         mime_type: str = "application/pdf",
         provider: str = "LOCAL",
+        gridfs_file_id: str | None = None,
     ) -> None:
         now = utc_now()
         self.collection.update_one(
@@ -523,7 +524,7 @@ class MongoDocumentRepository:
                         "storage": {
                             "provider": provider,
                             "uri": uri,
-                            "gridfs_file_id": None,
+                            "gridfs_file_id": gridfs_file_id,
                         },
                         "mime_type": mime_type,
                         "size_bytes": size_bytes,
@@ -547,6 +548,7 @@ class MongoDocumentRepository:
         artifact_type: str,
         mime_type: str,
         provider: str = "LOCAL",
+        gridfs_file_id: str | None = None,
     ) -> None:
         document = self.find_by_id(document_id)
         job = self.find_job(job_id)
@@ -562,7 +564,11 @@ class MongoDocumentRepository:
                         "type": artifact_type,
                         "document_version": job["document_version"],
                         "job_id": job["_id"],
-                        "storage": {"provider": provider, "uri": uri, "gridfs_file_id": None},
+                        "storage": {
+                            "provider": provider,
+                            "uri": uri,
+                            "gridfs_file_id": gridfs_file_id,
+                        },
                         "mime_type": mime_type,
                         "size_bytes": size_bytes,
                         "sha256": sha256,

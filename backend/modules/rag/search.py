@@ -16,6 +16,21 @@ logger = logging.getLogger(__name__)
 MIN_EVIDENCE_CHARS = 24
 MIN_EVIDENCE_WORDS = 4
 
+_OBJECTIVE_OVERVIEW_PATTERN = re.compile(
+    r"(?is)(?:^|\n)\s*(?:\d+\.\s*)?mục\s*tiêu\b|"
+    r"sau\s+khi\s+học\s+xong|"
+    r"tổng\s*kết\s+chương|"
+    r"phần\s+tổng\s+quan|"
+    r"sinh\s+viên\s+(?:cần|phải)\s*:|"
+    r"nắm\s+vững\s+(?:các\s+)?(?:vấn\s+đề|khái\s+niệm|kiểu)"
+)
+_THEORY_BODY_PATTERN = re.compile(
+    r"(?i)\b(?:"
+    r"định\s*nghĩa|là\s+một|tuân\s+theo|nguyên\s*tắc|phép\s*toán|"
+    r"đặc\s*điểm|cài\s*đặt|lifo|fifo|o\s*\(|con\s*trỏ"
+    r")\b"
+)
+
 
 def _active_vector_snapshot(document_id: str, collection_name: str) -> tuple[str, str, str]:
     try:
@@ -202,12 +217,41 @@ def _requires_lexical_fallback(text: str, distances: list[float] | None) -> bool
     return bool(usable and min(usable) >= settings.lexical_fallback_distance_threshold)
 
 
+def _is_learning_objective_overview(doc: str) -> bool:
+    """Detect chapter/course objective or summary chunks that yield shallow questions."""
+
+    text = str(doc or "").strip()
+    if not text:
+        return False
+    # Short "Nắm vững và cài đặt được..." bullets from course goals.
+    if re.search(
+        r"(?im)^\s*[-•¾]?\s*nắm\s+vững(?:\s+và\s+cài\s+đặt)?\s+được\b",
+        text,
+    ) and len(_THEORY_BODY_PATTERN.findall(text)) <= 1:
+        return True
+    objective_hits = len(_OBJECTIVE_OVERVIEW_PATTERN.findall(text))
+    if objective_hits == 0:
+        return False
+    theory_hits = len(_THEORY_BODY_PATTERN.findall(text))
+    bulletish = text.count("-") + text.count("•")
+    if theory_hits <= 1 and (bulletish >= 2 or objective_hits >= 2):
+        return True
+    folded = _normalize_heading_text(text[:240])
+    return objective_hits >= 1 and theory_hits <= 1 and (
+        "muc tieu" in folded or "tong ket chuong" in folded or "sau khi hoc xong" in folded
+    )
+
+
 def _hybrid_score(doc: str, meta: dict, query_tokens: set[str], vector_rank: int) -> float:
     doc_tokens = _keyword_tokens(f"{_build_heading_label(meta)} {doc}")
     lexical = len(query_tokens & doc_tokens) / max(1, len(query_tokens)) if query_tokens else 0.0
     density = min(1.0, max(0.0, float(meta.get("information_density", 0) or 0)))
     reciprocal_rank = 1.0 / (vector_rank + 1)
-    return (0.35 * reciprocal_rank) + (0.60 * lexical) + (0.05 * density)
+    score = (0.35 * reciprocal_rank) + (0.60 * lexical) + (0.05 * density)
+    # Prefer theory/definition body over learning-objective overviews when both match.
+    if _is_learning_objective_overview(doc):
+        score *= 0.05
+    return score
 
 
 def get_context_snapshot(
@@ -216,7 +260,7 @@ def get_context_snapshot(
     target_heading: str = None,
     query_text: str = None,
     min_density: float = 0.0,
-    limit: int = 5,
+    limit: int = 8,
     avoid_ollama_gpu_wait: bool = False,
 ) -> dict:
     """Truy xuất các chunk từ ChromaDB làm Context cho LLM"""
@@ -373,10 +417,29 @@ def get_context_snapshot(
                 "Không có heading khớp target_heading; dùng kết quả vector query làm fallback."
             )
 
-        filtered_chunks.sort(
+        # Prefer theory body from the full candidate pool, not only heading-matched
+        # rows — CLO wording often matches "Mục tiêu" bullets and would otherwise
+        # leave only overview chunks after the heading filter.
+        theory_from_all = [
+            item for item in candidate_chunks if not _is_learning_objective_overview(item[0])
+        ]
+        theory_from_filtered = [
+            item for item in filtered_chunks if not _is_learning_objective_overview(item[0])
+        ]
+        preferred_chunks = theory_from_filtered or theory_from_all or filtered_chunks
+        preferred_chunks.sort(
             key=lambda x: (-(x[1].get("_hybrid_score") or 0.0), x[1].get("page_start") or 0)
         )
-        selected_chunks = filtered_chunks[:limit]
+        selected_chunks = preferred_chunks[:limit]
+        if theory_from_filtered or theory_from_all:
+            overview_skipped = sum(
+                1 for item in filtered_chunks if _is_learning_objective_overview(item[0])
+            )
+            if overview_skipped:
+                logger.info(
+                    "Skipped %s learning-objective overview chunk(s) in favor of theory evidence",
+                    overview_skipped,
+                )
 
         assembled_context = []
         retrieval_results = []

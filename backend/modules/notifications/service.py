@@ -31,7 +31,7 @@ def submission_review_recipients(users: list[dict], *, question: dict, version: 
     excluded.update(str(item) for item in question.get("author_user_ids") or [])
     return list(dict.fromkeys(user["_id"] for user in users
         if user.get("is_active", True) and user.get("role") != "Admin"
-        and str(user["_id"]) not in excluded and "reviews.manage" in effective_permissions(user)
+        and str(user["_id"]) not in excluded and "questions.review_subject" in effective_permissions(user)
         and subject_id in {str(item) for item in user.get("review_subject_ids") or []}))
 
 
@@ -250,14 +250,85 @@ class NotificationService:
             "link": f"/kiem-duyet?questionId={question['_id']}", "entity": self._question_entity(question, version),
         } for recipient in dict.fromkeys(recipients) if str(recipient) not in excluded])
 
-    def notify_exam_owners_question_reopened(
+    def notify_question_version_approved(
         self,
         *,
         question_id: str | ObjectId,
         question_code: str,
         actor_user_id: ObjectId,
     ) -> list[dict]:
-        """An approved question was edited and left review: warn owners of open exams using it."""
+        """A revision was approved: warn open-exam owners and publishers of the stale Moodle copy."""
+        created = self._notify_exam_owners_question_changed(
+            question_id=question_id, question_code=question_code, actor_user_id=actor_user_id,
+        )
+        question_oid = object_id(question_id, "question_id")
+        if settings.question_store == "postgres":
+            from core.postgres import postgres_connection
+
+            with postgres_connection() as conn:
+                rows = conn.execute(
+                    """SELECT DISTINCT publisher_user_id FROM moodle_publications
+                       WHERE question_id=%s AND status='PUBLISHED' AND publisher_user_id IS NOT NULL""",
+                    (str(question_oid),),
+                ).fetchall()
+            publishers = [row["publisher_user_id"] for row in rows]
+        else:
+            publishers = [
+                item.get("publisher_user_id")
+                for item in self.db.moodle_publications.find(
+                    {"question_id": question_oid, "status": "PUBLISHED"}, {"publisher_user_id": 1},
+                )
+            ]
+        for publisher in dict.fromkeys(str(item) for item in publishers if item):
+            item = self.create(
+                recipient_user_id=publisher,
+                actor_user_id=actor_user_id,
+                type="MOODLE_PUBLICATION_STALE",
+                title=f"Bản xuất bản Moodle của {question_code} đã cũ",
+                body="Câu hỏi có phiên bản duyệt mới; hãy xuất bản lại nếu cần dùng phiên bản này trên Moodle.",
+                link="/quan-ly",
+                entity=json_safe({"type": "QUESTION", "id": question_oid}),
+            )
+            if item:
+                created.append(item)
+        return created
+
+    def notify_moodle_publication_failed(
+        self,
+        *,
+        question_id: str | ObjectId,
+        question_code: str,
+        publisher_user_id,
+        admin_ids: list,
+        error_message: str | None = None,
+    ) -> list[dict]:
+        question_oid = object_id(question_id, "question_id")
+        base = {
+            "type": "MOODLE_PUBLICATION_FAILED",
+            "title": f"Xuất bản Moodle cho {question_code} thất bại",
+            "body": f"Lý do: {(error_message or 'không rõ')[:300]}. Có thể gửi lại từ trang Kết nối Moodle.",
+            "entity": json_safe({"type": "QUESTION", "id": question_oid}),
+        }
+        notifications = []
+        if publisher_user_id:
+            notifications.append({
+                **base, "recipient_user_id": publisher_user_id,
+                "link": f"/quan-ly?questionId={question_oid}",
+            })
+        notifications += [
+            {**base, "recipient_user_id": admin_id, "link": "/quan-ly-moodle"}
+            for admin_id in dict.fromkeys(admin_ids)
+            if str(admin_id) != str(publisher_user_id)
+        ]
+        return self.create_many(notifications)
+
+    def _notify_exam_owners_question_changed(
+        self,
+        *,
+        question_id: str | ObjectId,
+        question_code: str,
+        actor_user_id: ObjectId,
+    ) -> list[dict]:
         question_oid = object_id(question_id, "question_id")
         if settings.exam_store == "postgres":
             from modules.exams.postgres_repository import PostgresExamRepository
@@ -280,9 +351,9 @@ class NotificationService:
             item = self.create(
                 recipient_user_id=owner,
                 actor_user_id=actor_user_id,
-                type="EXAM_QUESTION_NEEDS_REVIEW",
-                title=f"{question_code} trong đề \"{exam.get('name', '')}\" đã bị sửa",
-                body="Câu hỏi đã duyệt vừa được chỉnh sửa nên phải duyệt lại; đề chưa thể chốt với câu này.",
+                type="EXAM_QUESTION_CHANGED",
+                title=f"{question_code} trong đề \"{exam.get('name', '')}\" có phiên bản duyệt mới",
+                body="Đề vẫn giữ phiên bản đã chọn; mở đề để cập nhật sang phiên bản mới nếu cần.",
                 link=f"/lam-de-thi/{exam['_id']}",
                 entity=json_safe({"type": "EXAM", "id": exam["_id"], "question_id": question_oid}),
             )
@@ -364,6 +435,32 @@ class NotificationService:
             "entity": self._question_entity(question, version),
         } for recipient in recipients])
 
+    def notify_ai_check_completed(self, *, question: dict, version: dict) -> dict | None:
+        code = question.get("question_code") or "Câu hỏi"
+        return self.create(
+            recipient_user_id=self._question_owner(question, version),
+            type="QUESTION_AI_CHECK_COMPLETED",
+            title=f"{code} đã có kết quả AI kiểm định",
+            body="Câu hỏi đã vào hàng đợi kiểm duyệt; bạn có thể mở phiếu tự duyệt.",
+            link=f"/kiem-duyet?questionId={question['_id']}",
+            entity=self._question_entity(question, version),
+        )
+
+    def notify_ai_check_error(self, *, question: dict, version: dict, admin_ids: list) -> list[dict]:
+        code = question.get("question_code") or "Câu hỏi"
+        base = {
+            "type": "QUESTION_AI_CHECK_ERROR",
+            "title": f"{code}: AI kiểm định lỗi",
+            "body": ("AI kiểm định lỗi sau khi hết lượt thử lại. Câu hỏi trở về bản nháp; "
+                     "có thể yêu cầu chạy lại hoặc gửi duyệt kèm nhãn \"chưa có kết quả AI\"."),
+            "entity": self._question_entity(question, version),
+        }
+        owner = self._question_owner(question, version)
+        return self.create_many(
+            [{**base, "recipient_user_id": owner, "link": f"/quan-ly?questionId={question['_id']}"}]
+            + [{**base, "recipient_user_id": admin_id, "link": "/quan-ly-job"} for admin_id in admin_ids]
+        )
+
     def notify_question_resubmitted(
         self,
         *,
@@ -422,11 +519,18 @@ def safe_notify_review_decision(**kwargs) -> None:
         logger.warning("Failed to notify review decision: %s", exc)
 
 
-def safe_notify_exam_owners_question_reopened(**kwargs) -> None:
+def safe_notify_question_version_approved(**kwargs) -> None:
     try:
-        NotificationService(kwargs.pop("database")).notify_exam_owners_question_reopened(**kwargs)
+        NotificationService(kwargs.pop("database")).notify_question_version_approved(**kwargs)
     except Exception as exc:
-        logger.warning("Failed to notify exam owners about an edited question: %s", exc)
+        logger.warning("Failed to notify about a newly approved question version: %s", exc)
+
+
+def safe_notify_moodle_publication_failed(**kwargs) -> None:
+    try:
+        NotificationService(kwargs.pop("database")).notify_moodle_publication_failed(**kwargs)
+    except Exception as exc:
+        logger.warning("Failed to notify Moodle publication failure: %s", exc)
 
 
 def safe_notify_secondary_review_pending(**kwargs) -> None:
@@ -455,6 +559,20 @@ def safe_notify_question_resubmitted(**kwargs) -> None:
         NotificationService(kwargs.pop("database")).notify_question_resubmitted(**kwargs)
     except Exception as exc:
         logger.warning("Failed to notify question resubmission: %s", exc)
+
+
+def safe_notify_ai_check_completed(**kwargs) -> None:
+    try:
+        NotificationService(kwargs.pop("database")).notify_ai_check_completed(**kwargs)
+    except Exception as exc:
+        logger.warning("Failed to notify AI check completion: %s", exc)
+
+
+def safe_notify_ai_check_error(**kwargs) -> None:
+    try:
+        NotificationService(kwargs.pop("database")).notify_ai_check_error(**kwargs)
+    except Exception as exc:
+        logger.warning("Failed to notify AI check error: %s", exc)
 
 
 def safe_notify_secondary_review_available(**kwargs) -> None:

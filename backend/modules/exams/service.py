@@ -33,7 +33,6 @@ from modules.exams.schemas import (
 )
 from modules.questions.repository import MongoQuestionRepository, serialize_question
 
-APPROVED_STATUS = "APPROVED"
 EDITABLE_EXAM_STATUSES = {"DRAFT", "READY"}
 LOCKED_EXAM_STATUSES = {"FINALIZED", "ARCHIVED"}
 STATUS_ALIASES = {
@@ -133,10 +132,10 @@ class ExamService:
         return str(subject_id) if subject_id else None
 
     def _assert_question_can_join_exam(self, exam: dict, question: dict, version: dict) -> None:
-        if question.get("review_status") != APPROVED_STATUS:
+        # A pending revision does not remove the question from the pool: the
+        # approved version keeps being used until the revision is approved.
+        if not question.get("approved_version_id"):
             raise ValueError(f"Câu hỏi {question.get('question_code')} chưa được duyệt")
-        if str(question.get("current_version_id")) != str(version["_id"]):
-            raise ValueError(f"Câu hỏi {question.get('question_code')} đã có version mới hơn")
         if str(question.get("approved_version_id")) != str(version["_id"]):
             raise ValueError(f"Câu hỏi {question.get('question_code')} chưa chốt version đã duyệt")
         question_subject_id = self._question_subject_id(version)
@@ -168,15 +167,12 @@ class ExamService:
         if exam.get("matrix") and matrix_total != int(exam["question_count"]):
             raise ValueError("Tổng số câu trong ma trận phải bằng số câu của đề thi")
         for ref in questions:
-            pair = self.question_repository.find_pair(str(ref["question_id"]))
+            pair = self.question_repository.find_approved_pair(str(ref["question_id"]))
             if not pair:
-                raise ValueError("Một câu hỏi trong đề không còn tồn tại")
-            question, version = pair
-            if str(ref.get("version_id")) != str(version["_id"]):
-                raise ValueError(
-                    f"Câu hỏi {question.get('question_code')} không còn ở version đã chọn"
-                )
-            self._assert_question_can_join_exam(exam, question, version)
+                raise ValueError("Một câu hỏi trong đề không còn hợp lệ (đã lưu trữ hoặc chưa được duyệt)")
+            # A newer approved version only triggers a notification; the owner
+            # may keep the selected snapshot (mục 13.2).
+            self._assert_question_can_join_exam(exam, *pair)
 
     @staticmethod
     def _finalized_snapshot(exam: dict) -> dict:
@@ -278,7 +274,7 @@ class ExamService:
         pairs, total = self.question_repository.list(
             page,
             page_size,
-            APPROVED_STATUS,
+            None,
             search,
             question_type=question_type,
             bloom_level=bloom_level,
@@ -286,7 +282,7 @@ class ExamService:
             chapter_id=chapter_id,
             difficulty=difficulty,
             owner_user_id=owner_user_id,
-            approved_current_only=True,
+            approved_snapshot=True,
         )
         selected_ids = {str(ref["question_id"]) for ref in exam.get("questions", [])}
         return {
@@ -394,14 +390,14 @@ class ExamService:
         pairs, _total = self.question_repository.list(
             1,
             1000,
-            APPROVED_STATUS,
+            None,
             None,
             bloom_level=bloom_level,
             subject_id=str(exam["subject_id"]),
             chapter_id=chapter_id,
             difficulty=cell["difficulty"],
             owner_user_id=owner_user_id,
-            approved_current_only=True,
+            approved_snapshot=True,
         )
         return [
             pair
@@ -482,9 +478,9 @@ class ExamService:
         for question_id in payload.question_ids:
             if question_id in existing_ids:
                 continue
-            pair = self.question_repository.find_pair(question_id)
+            pair = self.question_repository.find_approved_pair(question_id)
             if not pair:
-                raise ValueError(f"Câu hỏi không tồn tại: {question_id}")
+                raise ValueError(f"Câu hỏi không tồn tại hoặc chưa được duyệt: {question_id}")
             question, version = pair
             self._assert_question_can_join_exam(exam, question, version)
             existing_ids.add(question_id)

@@ -219,9 +219,9 @@ function TaskCalendarPage() {
   const [modalState, setModalState] = useState(null); // null | {} | item
   const [weekAnchor, setWeekAnchor] = useState(() => new Date());
   const [monthAnchor, setMonthAnchor] = useState(() => new Date());
-  const canManageQuestions = ['questions.manage_own', 'questions.manage_all'].some((key) => hasEffectivePermission(user, key));
-  const canManageDocuments = ['documents.manage_own', 'documents.manage_all'].some((key) => hasEffectivePermission(user, key));
-  const isReviewerOnly = hasEffectivePermission(user, 'reviews.manage') && !canManageQuestions;
+  const canManageQuestions = hasEffectivePermission(user, 'questions.manage_own');
+  const canManageDocuments = hasEffectivePermission(user, 'documents.manage_own');
+  const isReviewerOnly = hasEffectivePermission(user, 'questions.review_subject') && !canManageQuestions;
   const statCount = 3 + Number(canManageQuestions) + Number(canManageDocuments);
 
   const loadCalendar = () => {

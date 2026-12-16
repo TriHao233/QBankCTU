@@ -10,13 +10,14 @@ from core.config import settings
 from core.postgres import postgres_connection
 from db.bson_json import restore
 from db.copy_business_data import projected_rows, upsert
+from modules.questions.ai_check import fields_after_ai_failure
 from modules.questions.postgres_repository import PostgresQuestionRepository
 from modules.questions.repository import object_id, utc_now
 
 
 ACTIVE = {"QUEUED", "PROCESSING"}
 RETRYABLE_QUESTION_STATUSES = {
-    "NOT_STARTED", "FAILED", "ERROR", "STALE", "INSUFFICIENT_EVIDENCE",
+    "NOT_STARTED", "FAILED", "ERROR", "STALE", "CANCELLED", "INSUFFICIENT_EVIDENCE",
     "EVIDENCE_VALIDATION_FAILED",
 }
 
@@ -65,14 +66,15 @@ class PostgresEvaluationJobs:
         return row["id"] if row else None
 
     def enqueue(self, question_id: str | ObjectId,
-                expected_version_id: ObjectId, job: dict) -> dict:
+                expected_version_id: ObjectId, job: dict, *,
+                allow_reevaluation: bool = False) -> dict:
         repository = PostgresQuestionRepository()
         with postgres_connection() as conn:
             pair = repository._pair(conn, question_id, lock=True)
             if not pair or pair[1]["_id"] != expected_version_id:
                 raise RuntimeError("VERSION_CONFLICT")
             question, version = pair
-            if question["evaluation_status"] == "PASSED":
+            if question["evaluation_status"] == "PASSED" and not allow_reevaluation:
                 raise ValueError("Câu hỏi đã có kết quả AI đạt cho phiên bản hiện tại")
             dedupe_key = job.get("dedupe_key")
             if dedupe_key:
@@ -84,7 +86,8 @@ class PostgresEvaluationJobs:
                 ).fetchone()
                 if existing:
                     return _job(existing)
-            if question["evaluation_status"] not in RETRYABLE_QUESTION_STATUSES:
+            retryable = RETRYABLE_QUESTION_STATUSES | ({"PASSED"} if allow_reevaluation else set())
+            if question["evaluation_status"] not in retryable:
                 raise RuntimeError("VERSION_CONFLICT")
             attempt = conn.execute(
                 """SELECT count(*) AS n FROM evaluation_jobs
@@ -219,6 +222,7 @@ class PostgresEvaluationJobs:
                     "error": {"message": message, "at": now, "stage": "ENQUEUE"},
                 },
                 updated_at=now,
+                **fields_after_ai_failure(question),
             )
             repository._save_question(conn, question)
             return question
@@ -268,6 +272,7 @@ class PostgresEvaluationJobs:
                         "evaluator_model_code": job["evaluator_model_code"],
                         "error": error, "evidence": evidence or {},
                     }, updated_at=now,
+                    **fields_after_ai_failure(question),
                 )
                 repository._save_question(conn, question)
             return job
@@ -364,7 +369,7 @@ class PostgresEvaluationJobs:
                         and summary.get("latest_evaluation_job_id") == job["_id"]):
                     summary["error"] = error
                     question.update(evaluation_status="STALE", quality_summary=summary,
-                                    updated_at=now)
+                                    updated_at=now, **fields_after_ai_failure(question))
                     repository._save_question(conn, question)
         return recovered
 
@@ -449,8 +454,9 @@ class PostgresEvaluationJobs:
                     for field in ("overall_score", "color", "latest_evaluation_id"):
                         summary.pop(field, None)
                     summary["error"] = error
-                    question.update(evaluation_status="NOT_STARTED",
-                                    quality_summary=summary, updated_at=now)
+                    question.update(evaluation_status="CANCELLED",
+                                    quality_summary=summary, updated_at=now,
+                                    **fields_after_ai_failure(question))
                     repository._save_question(conn, question)
             return job
 

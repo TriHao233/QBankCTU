@@ -22,17 +22,22 @@ def update_profile(
     payload: ProfileUpdate,
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    user = get_user_service().update_self(
-        str(current_user.id),
-        UserSelfUpdateRequest(
-            display_name=payload.full_name,
-            profile=UserProfile(
-                school=payload.school,
-                address=payload.address,
-                avatar=payload.avatar,
+    try:
+        user = get_user_service().update_self(
+            str(current_user.id),
+            UserSelfUpdateRequest(
+                display_name=payload.full_name,
+                profile=UserProfile(
+                    school=payload.school,
+                    address=payload.address,
+                    avatar=payload.avatar,
+                ),
             ),
-        ),
-    )
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     return {"message": "Cập nhật hồ sơ thành công", "user": user}

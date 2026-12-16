@@ -1014,8 +1014,8 @@ def _process_existing_chunk_set(
     if is_document_job_cancelled(chunk_job_id):
         return _cancelled_chunk_response(document_id, chunk_job_id, chunk_set_id, resolved_collection)
 
-    # THỰC HIỆN XUẤT FILE SAU KHI ĐÃ CẮT XONG (Bao gồm cả dry_run và real run)
-    if all_chunks_for_export:
+    # Dump local JSON/MD chỉ khi bật CHUNK_EXPORT_TO_FILES (debug); nguồn sự thật là Mongo.
+    if all_chunks_for_export and settings.chunk_export_to_files:
         export_started_at = perf_counter()
         try:
             export_chunks_to_file(document_id, all_chunks_for_export)

@@ -5,6 +5,7 @@ import {
   faArrowsRotate,
   faChevronDown,
   faClone,
+  faDownload,
   faHourglassHalf,
   faFile,
   faFileLines,
@@ -20,11 +21,13 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import {
   autoEvaluateQuestion,
+  cancelQuestionRevision,
   createQuestion,
   deleteQuestion,
   duplicateQuestion,
   getQuestion,
   listQuestionEvaluations,
+  listQuestionMoodleCourses,
   listQuestionMoodlePublications,
   listQuestionReviews,
   listQuestionVersions,
@@ -33,6 +36,7 @@ import {
   submitQuestionForReview,
   updateQuestion,
   updateQuestionSharing,
+  withdrawQuestionFromReview,
 } from '../api/questions';
 import {
   cancelDocumentJob,
@@ -46,9 +50,11 @@ import {
   updateDocumentSharing,
   updateDocumentPage,
 } from '../api/documents';
-import { listSubjects, saveSubject } from '../api/catalog';
+import { listSubjects, proposeSubject } from '../api/catalog';
 import { listTeacherOptions } from '../api/users';
 import { canAccessPath, permissionsForUser } from '../auth/permissions';
+import { AI_CHECK_LABELS, canCancelRevision, canWithdraw, hasApprovedVersion } from '../utils/reviewDecisionRules';
+import { chooseMoodlePublicationFields } from '../utils/moodleCourses';
 import { BLOOM_LEVELS, DIFFICULTIES, QUESTION_TYPES, difficultyLabel, questionTypeLabel } from '../constants/generationEnums';
 import { AuthContext } from '../context/AuthContext';
 import {
@@ -93,6 +99,7 @@ import { notify } from '../utils/notify';
 
 const REVIEW_STATUS_LABEL = {
   DRAFT: 'Nháp',
+  AI_CHECKING: 'Đang AI kiểm định',
   PENDING: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
   NEEDS_REVISION: 'Cần sửa',
@@ -101,6 +108,7 @@ const REVIEW_STATUS_LABEL = {
 
 const REVIEW_STATUS_CLASS = {
   DRAFT: 'status--draft',
+  AI_CHECKING: 'status--pending',
   PENDING: 'status--pending',
   APPROVED: 'status--approved',
   NEEDS_REVISION: 'status--revise',
@@ -481,11 +489,12 @@ function ManagePage() {
   const location = useLocation();
   const { user } = useContext(AuthContext);
   const permissions = permissionsForUser(user);
-  const canEditQuestions = permissions.includes('questions.manage_own') || permissions.includes('questions.manage_all');
-  const canManageDocuments = permissions.includes('documents.manage_own') || permissions.includes('documents.manage_all');
-  const canReviewQuestions = permissions.includes('reviews.manage');
+  const canEditQuestions = permissions.includes('questions.manage_own');
+  const canManageDocuments = permissions.includes('documents.manage_own');
+  const canPublishMoodle = permissions.includes('questions.export_moodle');
+  const isAdminViewer = permissions.includes('questions.view_all');
   const canGenerate = canAccessPath(user, '/sinh-cau-hoi');
-  const canCreateSubjects = permissions.includes('catalog.subjects.manage_own');
+  const canCreateSubjects = permissions.includes('catalog.subjects.propose');
 
   const [questions, setQuestions] = useState([]);
   const [questionTotal, setQuestionTotal] = useState(0);
@@ -842,7 +851,6 @@ function ManagePage() {
       subject_code: subjectForm.subject_code.trim(),
       subject_name: subjectForm.subject_name.trim(),
       description: subjectForm.description.trim(),
-      is_active: true,
     };
     const errors = {};
     if (!payload.subject_code) errors.subject_code = 'Vui lòng nhập mã môn học.';
@@ -857,18 +865,13 @@ function ManagePage() {
     setSubjectSaving(true);
     setSubjectFormErrors({});
     try {
-      const created = await saveSubject(payload);
-      setSubjects((current) => (
-        [...current, created].sort((left, right) => (
-          String(left.subject_code || '').localeCompare(String(right.subject_code || ''), 'vi')
-        ))
-      ));
+      const created = await proposeSubject(payload);
       setSubjectModalOpen(false);
-      setSubjectNotice(`Đã thêm môn học “${created.subject_name}”.`);
+      setSubjectNotice(`Đã gửi đề xuất môn học “${created.subject_name}”. Môn học dùng được sau khi Admin duyệt.`);
     } catch (error) {
       const message = error?.status >= 500
         ? 'Không thể thêm môn học do máy chủ hoặc cơ sở dữ liệu gặp lỗi. Vui lòng thử lại.'
-        : (error.message || 'Thêm môn học thất bại.');
+        : (error.message || 'Gửi đề xuất môn học thất bại.');
       setSubjectFormErrors({
         ...(error?.status === 409 ? { subject_code: message } : {}),
         ...(error?.status === 409 ? {} : { form: message }),
@@ -1084,6 +1087,10 @@ function ManagePage() {
   }, [questions, selectedQuestionCache, selectedQuestionIds]);
   const selectedSubmittableQuestions = useMemo(
     () => filterSubmittableQuestions(selectedQuestions, SUBMITTABLE_REVIEW_STATUSES),
+    [selectedQuestions],
+  );
+  const selectedApprovedQuestions = useMemo(
+    () => selectedQuestions.filter((question) => question.review_status === 'APPROVED' || hasApprovedVersion(question)),
     [selectedQuestions],
   );
   const filteredQuestionIds = useMemo(() => filtered.map((question) => question.id), [filtered]);
@@ -1507,6 +1514,46 @@ function ManagePage() {
     }
   };
 
+  const isApprovedForMoodleExport = (question) => (
+    question?.review_status === 'APPROVED' || hasApprovedVersion(question)
+  );
+
+  const handleMoodleExportQuestions = (questionsToExport, { format = 'xml', prefix = 'moodle-approved' } = {}) => {
+    const approved = (questionsToExport || []).filter(isApprovedForMoodleExport);
+    if (approved.length === 0) {
+      notify('Chỉ xuất được câu hỏi đã duyệt. Hãy chọn ít nhất một câu đã duyệt.');
+      return 0;
+    }
+    if (format === 'gift') {
+      downloadTextFile(
+        timestampedQuestionBankFilename(prefix, 'gift'),
+        questionsToGift(approved),
+        'text/plain;charset=utf-8',
+      );
+    } else {
+      // Không gắn category trong XML: Moodle dùng danh mục đang chọn trên form nhập.
+      downloadTextFile(
+        timestampedQuestionBankFilename(prefix, 'xml'),
+        questionsToMoodleXml(approved),
+        'application/xml;charset=utf-8',
+      );
+    }
+    return approved.length;
+  };
+
+  const handleMoodleExportSelected = (format = 'xml') => {
+    const skipped = selectedQuestions.length - selectedApprovedQuestions.length;
+    const exported = handleMoodleExportQuestions(selectedApprovedQuestions, {
+      format,
+      prefix: 'moodle-selected',
+    });
+    if (exported === 0) return;
+    const formatLabel = format === 'gift' ? 'GIFT' : 'XML Moodle';
+    const skipNote = skipped > 0 ? ` (bỏ qua ${skipped} câu chưa duyệt)` : '';
+    setQuestionExchangeMessage(`Đã xuất ${exported} câu đã duyệt sang ${formatLabel}${skipNote}.`);
+    setExchangeOpen(true);
+  };
+
   const handleQuestionBankExport = async () => {
     if (selectedQuestions.length === 0 && questionTotal === 0) {
       notify('Không có câu hỏi nào để xuất.');
@@ -1534,6 +1581,23 @@ function ManagePage() {
         }
       }
       const prefix = selectedQuestions.length > 0 ? 'question-bank-selected' : 'question-bank-filtered';
+      const moodleFormats = questionExportFormat === 'gift' || questionExportFormat === 'xml';
+      if (moodleFormats) {
+        const exported = handleMoodleExportQuestions(exportableQuestions, {
+          format: questionExportFormat,
+          prefix,
+        });
+        if (exported === 0) {
+          setQuestionExchangeMessage('Không có câu đã duyệt trong phạm vi xuất Moodle.');
+          return;
+        }
+        const skipped = exportableQuestions.length - exported;
+        const skipNote = skipped > 0 ? ` (bỏ qua ${skipped} câu chưa duyệt)` : '';
+        setQuestionExchangeMessage(
+          `Đã xuất ${exported} câu đã duyệt (${QUESTION_BANK_EXPORT_FORMATS.find((item) => item.value === questionExportFormat)?.label || questionExportFormat})${skipNote}.`,
+        );
+        return;
+      }
       if (questionExportFormat === 'csv') {
         downloadCsv(
           timestampedCsvFilename(prefix),
@@ -1545,18 +1609,6 @@ function ManagePage() {
           QUESTION_BANK_EXPORT_COLUMNS,
           exportableQuestions,
           'Question bank',
-        );
-      } else if (questionExportFormat === 'gift') {
-        downloadTextFile(
-          timestampedQuestionBankFilename(prefix, 'gift'),
-          questionsToGift(exportableQuestions),
-          'text/plain;charset=utf-8',
-        );
-      } else if (questionExportFormat === 'xml') {
-        downloadTextFile(
-          timestampedQuestionBankFilename(prefix, 'xml'),
-          questionsToMoodleXml(exportableQuestions),
-          'application/xml;charset=utf-8',
         );
       }
       setQuestionExchangeMessage(`Đã xuất ${exportableQuestions.length} câu hỏi (${QUESTION_BANK_EXPORT_FORMATS.find((item) => item.value === questionExportFormat)?.label || questionExportFormat}).`);
@@ -1586,7 +1638,12 @@ function ManagePage() {
         notify('File không có câu hỏi hợp lệ để nhập.');
         return;
       }
-      if (!window.confirm(`Tạo ${parsed.items.length} câu hỏi từ file "${file.name}"?`)) return;
+      const importSubjectId = subjectFilter !== 'all-subjects' ? subjectFilter : '';
+      if (!importSubjectId) {
+        notify('Hãy chọn một môn trong bộ lọc trước khi nhập Moodle/CSV, để câu hỏi gắn đúng học phần.');
+        return;
+      }
+      if (!window.confirm(`Tạo ${parsed.items.length} câu hỏi (nháp) vào môn đang lọc từ file "${file.name}"?`)) return;
 
       // Throttle: chạy tối đa 4 request song song để tránh bùng nổ request khi file lớn.
       const IMPORT_CONCURRENCY = 4;
@@ -1598,7 +1655,11 @@ function ManagePage() {
           cursor += 1;
           const item = parsed.items[index];
           try {
-            await createQuestion(item.payload);
+            const payload = {
+              ...item.payload,
+              subject_id: item.payload.subject_id || importSubjectId,
+            };
+            await createQuestion(payload);
             results[index] = { status: 'fulfilled', value: item.rowNumber };
           } catch (error) {
             results[index] = { status: 'rejected', reason: error };
@@ -1609,10 +1670,17 @@ function ManagePage() {
         Array.from({ length: Math.min(IMPORT_CONCURRENCY, parsed.items.length) }, () => runWorker()),
       );
       const summary = summarizeBulkSettled(results);
-      await fetchQuestions(searchTerm);
-      setQuestionExchangeMessage(`Đã nhập ${summary.success}/${parsed.items.length} câu hỏi từ ${file.name}.`);
+      setStatusFilter('DRAFT');
+      setSearchInput('');
+      setSearchTerm('');
+      await fetchQuestions('');
+      setQuestionExchangeMessage(
+        `Đã nhập ${summary.success}/${parsed.items.length} câu hỏi từ ${file.name} (trạng thái Nháp). Đang mở bộ lọc Nháp.`,
+      );
       if (summary.failed > 0) {
         notify(`Có ${summary.failed} câu hỏi nhập thất bại. Lỗi đầu tiên: ${summary.firstError}`);
+      } else if (summary.success > 0) {
+        notify(`Đã nhập ${summary.success} câu hỏi nháp. Mở thẻ Nháp để xem.`);
       }
     } catch (error) {
       notify('Nhập ngân hàng câu hỏi thất bại: ' + error.message);
@@ -1629,9 +1697,50 @@ function ManagePage() {
     setWorkflowBusyId(item.id);
     try {
       await submitQuestionForReview(item.id);
-      await refreshAfterWorkflow('Đã gửi duyệt và tự động đưa câu hỏi vào hàng đợi thẩm định AI.', item);
+      await refreshAfterWorkflow('Đã gửi duyệt: AI đang kiểm định, câu hỏi vào hàng chờ duyệt khi có kết quả.', item);
     } catch (error) {
       notify('Gửi duyệt thất bại: ' + error.message);
+    } finally {
+      setWorkflowBusyId(null);
+    }
+  };
+
+  const handleSubmitWithoutAi = async (item) => {
+    if (!window.confirm(
+      `Gửi ${item.question_code} đi duyệt với nhãn "${AI_CHECK_LABELS.NO_AI_RESULT}"? Người duyệt phải ghi lý do khi duyệt tay.`,
+    )) return;
+    setWorkflowBusyId(item.id);
+    try {
+      await submitQuestionForReview(item.id, { withoutAiResult: true });
+      await refreshAfterWorkflow(`Đã gửi duyệt với nhãn "${AI_CHECK_LABELS.NO_AI_RESULT}".`, item);
+    } catch (error) {
+      notify('Gửi duyệt thất bại: ' + error.message);
+    } finally {
+      setWorkflowBusyId(null);
+    }
+  };
+
+  const handleWithdraw = async (item) => {
+    if (!window.confirm(`Thu hồi ${item.question_code} về nháp?`)) return;
+    setWorkflowBusyId(item.id);
+    try {
+      await withdrawQuestionFromReview(item.id);
+      await refreshAfterWorkflow('Đã thu hồi câu hỏi về nháp.', item);
+    } catch (error) {
+      notify('Thu hồi thất bại: ' + error.message);
+    } finally {
+      setWorkflowBusyId(null);
+    }
+  };
+
+  const handleCancelRevision = async (item) => {
+    if (!window.confirm(`Hủy bản sửa đổi của ${item.question_code}? Câu hỏi trở lại phiên bản đã duyệt.`)) return;
+    setWorkflowBusyId(item.id);
+    try {
+      await cancelQuestionRevision(item.id, item.current_version);
+      await refreshAfterWorkflow('Đã hủy bản sửa đổi, câu hỏi dùng lại phiên bản đã duyệt.', item);
+    } catch (error) {
+      notify('Hủy bản sửa đổi thất bại: ' + error.message);
     } finally {
       setWorkflowBusyId(null);
     }
@@ -1915,7 +2024,7 @@ function ManagePage() {
         expected_version: item.current_version,
         fallback_to_heuristic: false,
       });
-      await refreshAfterWorkflow('Đã đưa câu hỏi vào hàng đợi AI đánh giá. Xem kết quả trong tab Thẩm định AI.', item);
+      await refreshAfterWorkflow('Đã đưa câu hỏi vào hàng đợi AI đánh giá. Xem kết quả trong mục Chi tiết của câu hỏi.', item);
     } catch (error) {
       notify('Kiểm tra AI thất bại: ' + error.message);
     } finally {
@@ -1961,7 +2070,7 @@ function ManagePage() {
   };
 
   const handlePublishMoodle = async (item) => {
-    if (item.review_status !== 'APPROVED') {
+    if (!hasApprovedVersion(item)) {
       notify('Chỉ câu hỏi đã duyệt mới được ghi mô phỏng Moodle.');
       return;
     }
@@ -1970,10 +2079,14 @@ function ManagePage() {
     }
     setWorkflowBusyId(item.id);
     try {
+      const courses = (await listQuestionMoodleCourses(item.id)).items || [];
+      const courseFields = chooseMoodlePublicationFields(courses, (message) => window.prompt(message));
+      if (courseFields === null) return;
       await publishQuestionToMoodle(item.id, {
         expected_version: item.current_version,
         export_format: 'BOTH',
         mock: true,
+        ...courseFields,
       });
       await refreshAfterWorkflow('Đã ghi mô phỏng Moodle.', item);
     } catch (error) {
@@ -2036,8 +2149,8 @@ function ManagePage() {
             <div className="page-hero-badge">Khu vực quản lý</div>
             <h1 className="page-hero-title">Quản lý ngân hàng câu hỏi</h1>
             <p className="page-hero-desc">
-              {canReviewQuestions
-                ? 'Theo dõi toàn bộ ngân hàng câu hỏi, chạy kiểm tra AI và ghi mô phỏng Moodle cho câu đã duyệt.'
+              {isAdminViewer
+                ? 'Theo dõi toàn bộ ngân hàng câu hỏi (chỉ xem). Giảng viên soạn, kiểm định AI và duyệt câu hỏi trong học phần của mình.'
                 : 'Theo dõi, chỉnh sửa câu hỏi của bạn và gửi đi kiểm duyệt trước khi dùng cho đề thi.'}
             </p>
           </div>
@@ -2050,7 +2163,7 @@ function ManagePage() {
               <FontAwesomeIcon icon={faHourglassHalf} />
               Câu chờ duyệt
             </button>
-            {canReviewQuestions ? (
+            {canPublishMoodle ? (
               <button
                 type="button"
                 className="btn btn--primary"
@@ -2160,7 +2273,7 @@ function ManagePage() {
                 <div className="list-actions">
                   {canCreateSubjects && (
                     <button type="button" className="btn btn--outline" onClick={openCreateSubject}>
-                      + Thêm môn học
+                      + Đề xuất môn học
                     </button>
                   )}
                   {canEditQuestions && (
@@ -2234,6 +2347,11 @@ function ManagePage() {
                   >
                     Xuất {exportScopeLabel}
                   </button>
+                  {(questionExportFormat === 'gift' || questionExportFormat === 'xml') && (
+                    <p className="question-exchange-hint">
+                      GIFT/XML Moodle chỉ gồm câu đã duyệt. Có thể chọn từng câu rồi bấm Xuất Moodle trên thanh chọn.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -2456,6 +2574,20 @@ function ManagePage() {
                     >
                       Gửi duyệt
                     </button>
+                    {canPublishMoodle && (
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        disabled={selectedApprovedQuestions.length === 0 || Boolean(bulkActionBusy) || Boolean(questionExchangeBusy)}
+                        onClick={() => handleMoodleExportSelected('xml')}
+                        title={selectedApprovedQuestions.length === 0
+                          ? 'Chọn câu hỏi đã duyệt để xuất Moodle'
+                          : `Xuất ${selectedApprovedQuestions.length} câu đã duyệt sang XML Moodle`}
+                      >
+                        <FontAwesomeIcon icon={faDownload} />
+                        Xuất Moodle ({selectedApprovedQuestions.length})
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn--outline btn--danger"
@@ -2546,9 +2678,20 @@ function ManagePage() {
                           <span className={`quality-pill ${QUALITY_COLOR_CLASS[item.quality_summary?.color] || ''}`}>
                             AI: {latestEvaluationText(item)}
                           </span>
-                          {item.review_status === 'APPROVED' && (
+                          {item.ai_check_label && (
+                            <span className="publication-pill">{AI_CHECK_LABELS[item.ai_check_label] || item.ai_check_label}</span>
+                          )}
+                          {hasApprovedVersion(item) && (
                             <span className="publication-pill">
                               {PUBLICATION_STATUS_LABEL[item.publication_status] || item.publication_status}
+                            </span>
+                          )}
+                          {item.revision_status && (
+                            <span
+                              className="publication-pill"
+                              title="Đề thi và Moodle vẫn dùng phiên bản đã duyệt cho đến khi bản sửa đổi được duyệt"
+                            >
+                              Có bản sửa đổi chờ duyệt
                             </span>
                           )}
                         </div>
@@ -2580,7 +2723,7 @@ function ManagePage() {
                               Gửi duyệt
                             </button>
                           )}
-                          {canReviewQuestions && (
+                          {canEditQuestions && item.review_status === 'DRAFT' && item.ai_check_label === 'AI_ERROR' && (
                             <>
                               <button
                                 type="button"
@@ -2588,19 +2731,47 @@ function ManagePage() {
                                 disabled={workflowBusyId === item.id || !canQueueEvaluation(item)}
                                 onClick={() => handleAutoEvaluate(item)}
                               >
-                                {['ERROR', 'FAILED', 'STALE', 'INSUFFICIENT_EVIDENCE', 'EVIDENCE_VALIDATION_FAILED'].includes(item.evaluation_status)
-                                  ? 'Kiểm tra lại AI'
-                                  : 'Kiểm tra AI'}
+                                Chạy lại AI
                               </button>
                               <button
                                 type="button"
                                 className="mini-action"
-                                disabled={workflowBusyId === item.id || item.review_status !== 'APPROVED' || item.publication_status === 'PUBLISHED'}
-                                onClick={() => handlePublishMoodle(item)}
+                                disabled={workflowBusyId === item.id}
+                                onClick={() => handleSubmitWithoutAi(item)}
                               >
-                                Mô phỏng
+                                Gửi không kết quả AI
                               </button>
                             </>
+                          )}
+                          {canWithdraw(item, user) && (
+                            <button
+                              type="button"
+                              className="mini-action"
+                              disabled={workflowBusyId === item.id}
+                              onClick={() => handleWithdraw(item)}
+                            >
+                              Thu hồi
+                            </button>
+                          )}
+                          {canCancelRevision(item, user) && (
+                            <button
+                              type="button"
+                              className="mini-action"
+                              disabled={workflowBusyId === item.id}
+                              onClick={() => handleCancelRevision(item)}
+                            >
+                              Hủy bản sửa đổi
+                            </button>
+                          )}
+                          {canPublishMoodle && (
+                            <button
+                              type="button"
+                              className="mini-action"
+                              disabled={workflowBusyId === item.id || !hasApprovedVersion(item) || item.publication_status === 'PUBLISHED'}
+                              onClick={() => handlePublishMoodle(item)}
+                            >
+                              Mô phỏng
+                            </button>
                           )}
                           {canEditQuestions && (
                             <div className="question-icon-group">
@@ -3074,7 +3245,7 @@ function ManagePage() {
               )}
             </div>
 
-            {canReviewQuestions && (
+            {canPublishMoodle && (
               <div className="card side-card">
                 <h3>Mô phỏng Moodle</h3>
                 <p className="side-note">
@@ -3429,8 +3600,8 @@ function ManagePage() {
             aria-labelledby="create-subject-title"
           >
             <div>
-              <h3 className="profile-card-title" id="create-subject-title">Thêm môn học</h3>
-              <p className="subject-create-hint">Môn học mới sẽ xuất hiện ngay trong các danh sách chọn và bộ lọc.</p>
+              <h3 className="profile-card-title" id="create-subject-title">Đề xuất môn học</h3>
+              <p className="subject-create-hint">Admin duyệt đề xuất, khai báo CLO và phân công giảng viên phụ trách trước khi môn học được dùng.</p>
             </div>
 
             {subjectFormErrors.form && (

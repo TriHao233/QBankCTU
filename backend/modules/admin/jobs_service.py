@@ -562,7 +562,8 @@ class AdminJobService:
             "age_seconds": _seconds_since(updated_at),
             "is_long_running": status in ACTIVE_STATUSES and (_seconds_since(updated_at) or 0) > settings.job_recovery_timeout_minutes * 60,
             "can_retry": status in RETRYABLE_STATUSES,
-            "can_cancel": status in ACTIVE_STATUSES,
+            "can_cancel": status in ACTIVE_STATUSES or status == "scheduled",
+            "run_window": job.get("run_window"),
             "snapshot": {
                 "request": request,
                 "metrics": job.get("metrics"),
@@ -778,7 +779,7 @@ class AdminJobService:
             return {"job": json_safe(result)}
         now = utc_now()
         result = self.db.generation_jobs.find_one_and_update(
-            {"_id": _parse_object_id(job_id, "job_id"), "status": {"$in": ["queued", "processing"]}},
+            {"_id": _parse_object_id(job_id, "job_id"), "status": {"$in": ["scheduled", "queued", "processing"]}},
             {
                 "$set": {
                     "status": "failed",

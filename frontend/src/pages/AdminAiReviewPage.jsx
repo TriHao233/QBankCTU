@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  autoEvaluateQuestion,
   getQuestion,
   listQuestionEvaluations,
   listQuestions,
@@ -90,14 +89,6 @@ function evaluatorModelLabel(model = {}, fallback = '') {
   return model.model_code || model.model_name || fallback || '--';
 }
 
-function isEvaluationBusy(question) {
-  return ['QUEUED', 'PROCESSING', 'RUNNING'].includes(question?.evaluation_status);
-}
-
-function canQueueEvaluation(question) {
-  return question && !isEvaluationBusy(question) && question.evaluation_status !== 'PASSED';
-}
-
 function questionSummary(question) {
   const quality = question?.quality_summary || {};
   if (typeof quality.overall_score === 'number') {
@@ -118,10 +109,8 @@ function AdminAiReviewPage() {
   const [selected, setSelected] = useState(null);
   const [evaluations, setEvaluations] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [busyId, setBusyId] = useState('');
   const [message, setMessage] = useState('');
   const [openedDeepLinkId, setOpenedDeepLinkId] = useState('');
-  const [checkingAll, setCheckingAll] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(searchInput.trim()), 350);
@@ -261,85 +250,20 @@ function AdminAiReviewPage() {
   const evidenceCitations = Array.isArray(latestEvidence.citations) ? latestEvidence.citations : [];
   const retrievalEvidence = latestEvidence.retrieval || {};
 
-  const refreshSelection = async (questionId) => {
-    const items = await fetchAiQuestions();
-    const fresh = items.find((item) => item.id === questionId) || selected;
-    if (fresh) await loadEvaluationHistory(fresh);
-  };
-
-  const runEvaluation = async (question) => {
-    setBusyId(question.id);
-    setMessage('');
-    try {
-      await autoEvaluateQuestion(question.id, {
-        expected_version: question.current_version,
-        fallback_to_heuristic: false,
-      });
-      setMessage('Đã đưa câu hỏi vào hàng đợi AI đánh giá.');
-      await refreshSelection(question.id);
-    } catch (err) {
-      setMessage(err.message || 'Đánh giá AI thất bại');
-    } finally {
-      setBusyId('');
-    }
-  };
-
-  const fetchAllPendingQuestions = async () => {
-    const first = await listQuestions({ page: 1, pageSize: 100, reviewStatus: 'PENDING' });
-    const items = [...(first.items || [])];
-    const total = first.total || items.length;
-    for (let page = 2; items.length < total; page += 1) {
-      const next = await listQuestions({ page, pageSize: 100, reviewStatus: 'PENDING' });
-      const pageItems = next.items || [];
-      if (!pageItems.length) break;
-      items.push(...pageItems);
-    }
-    return items;
-  };
-
-  const checkAllPending = async () => {
-    setCheckingAll(true);
-    setMessage('');
-    try {
-      const pending = await fetchAllPendingQuestions();
-      const targets = pending.filter(canQueueEvaluation);
-      if (targets.length === 0) {
-        setMessage('Không có câu hỏi đang chờ duyệt nào cần kiểm tra AI.');
-        return;
-      }
-      if (!window.confirm(`Đưa ${targets.length} câu hỏi đang chờ duyệt vào hàng đợi kiểm tra AI?`)) {
-        return;
-      }
-      const outcomes = await Promise.allSettled(targets.map((question) => autoEvaluateQuestion(question.id, {
-        expected_version: question.current_version,
-        fallback_to_heuristic: false,
-      })));
-      const failed = outcomes.filter((outcome) => outcome.status === 'rejected').length;
-      setMessage(failed > 0
-        ? `Đã đưa ${targets.length - failed}/${targets.length} câu hỏi vào hàng đợi AI (${failed} lỗi).`
-        : `Đã đưa toàn bộ ${targets.length} câu hỏi vào hàng đợi kiểm tra AI.`);
-      await fetchAiQuestions();
-    } catch (err) {
-      setMessage(err.message || 'Kiểm tra toàn bộ thất bại');
-    } finally {
-      setCheckingAll(false);
-    }
-  };
-
   return (
     <main className="admin-ai-review-page">
       <section className="ai-review-toolbar">
         <div className="ai-review-toolbar__title">
           <span>Quản trị AI</span>
-          <h1>Thẩm định bằng AI</h1>
-          <p>Theo dõi điểm và minh chứng tham khảo từ AI. Quyết định duyệt được thực hiện ở trang Kiểm duyệt.</p>
+          <h1>Giám sát AI kiểm định</h1>
+          <p>
+            Theo dõi điểm và minh chứng AI kiểm định (chỉ đọc). Lượt kiểm định do tác giả gửi;
+            quyết định duyệt thuộc giảng viên ở trang Kiểm duyệt.
+          </p>
         </div>
         <div className="ai-review-actions">
           <button type="button" className="btn btn--outline" onClick={() => navigate('/quan-ly')}>
             Câu hỏi
-          </button>
-          <button type="button" className="btn btn--outline" onClick={checkAllPending} disabled={checkingAll || loading}>
-            {checkingAll ? 'Đang kiểm tra...' : 'Kiểm tra toàn bộ'}
           </button>
           <button type="button" className="btn btn--primary" onClick={fetchAiQuestions} disabled={loading}>
             {loading ? 'Đang tải' : 'Làm mới'}
@@ -432,10 +356,7 @@ function AdminAiReviewPage() {
               </div>
 
               <div className="ai-review-detail-actions">
-                <button type="button" disabled={busyId === selected.id || !canQueueEvaluation(selected)} onClick={() => runEvaluation(selected)}>
-                  {['FAILED', 'ERROR', 'STALE', 'INSUFFICIENT_EVIDENCE', 'EVIDENCE_VALIDATION_FAILED'].includes(selected.evaluation_status) ? 'Thử lại AI' : 'Chạy AI'}
-                </button>
-                <button type="button" className="primary" onClick={() => navigate(`/kiem-duyet?questionId=${selected.id}`)}>Mở để kiểm duyệt</button>
+                <button type="button" className="primary" onClick={() => navigate(`/kiem-duyet?questionId=${selected.id}`)}>Xem ở Kiểm duyệt</button>
               </div>
 
               {historyLoading ? (

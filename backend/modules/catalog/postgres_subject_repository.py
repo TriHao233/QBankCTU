@@ -56,6 +56,13 @@ def _subject(row: dict) -> dict:
         "chapters": [],
         "learning_outcomes": [],
     })
+    if "status" in row:
+        record.update({
+            "status": row["status"], "credits": row["credits"],
+            "active_syllabus_version": row["active_syllabus_version"],
+            "proposed_by_user_id": _mongo_id(row["proposed_by_user_id"]) if row["proposed_by_user_id"] else None,
+            "status_reason": row["status_reason"],
+        })
     return record
 
 
@@ -69,6 +76,11 @@ def _child(row: dict, *, chapter: bool) -> dict:
     else:
         record.update(clo_code=row["clo_code"], description=row["description"],
                       target_weight=float(row["target_weight"]))
+        if "clo_type" in row:
+            record.update(clo_type=row["clo_type"], bloom_target=row["bloom_target"],
+                          syllabus_version=row["syllabus_version"], version=row["version"],
+                          status=row["status"], chapter_ids=list(row["chapter_ids"] or []),
+                          plo_mappings=list(row["plo_mappings"] or []))
     return record
 
 
@@ -90,9 +102,24 @@ def _snapshot(record: dict, fields: tuple[str, ...]) -> dict:
     return {field: _json(record.get(field)) for field in fields}
 
 
-SUBJECT_FIELDS = ("subject_code", "subject_name", "description", "is_active")
+SUBJECT_FIELDS = ("subject_code", "subject_name", "description", "is_active", "status", "credits",
+                  "active_syllabus_version", "status_reason", "program_ids", "managing_unit_id")
 CHAPTER_FIELDS = ("chapter_code", "chapter_name", "sequence_no", "is_active")
-CLO_FIELDS = ("clo_code", "description", "target_weight", "is_active")
+CLO_FIELDS = ("clo_code", "description", "target_weight", "is_active", "clo_type", "bloom_target",
+              "syllabus_version", "version", "status", "chapter_ids", "plo_mappings")
+
+
+def _subject_status(record: dict) -> str:
+    return record.get("status") or ("HOAT_DONG" if record.get("is_active", True) else "NGUNG_HOAT_DONG")
+
+
+def _clo_columns(child: dict) -> tuple:
+    return (
+        child.get("clo_type") or "KIEN_THUC", child.get("bloom_target"),
+        child.get("syllabus_version") or "default", child.get("version") or 1,
+        child.get("status") or ("HIEU_LUC" if child.get("is_active", True) else "NGUNG"),
+        Jsonb(_json(child.get("chapter_ids") or [])), Jsonb(_json(child.get("plo_mappings") or [])),
+    )
 
 
 class PostgresSubjectRepository:
@@ -153,12 +180,16 @@ class PostgresSubjectRepository:
                     conn.execute("""
                         INSERT INTO subjects
                         (id, subject_code, subject_name, owner_id, is_active,
-                         payload, created_at, updated_at)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                         payload, created_at, updated_at, status, credits,
+                         active_syllabus_version, proposed_by_user_id, status_reason)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                     """, (row_id, record["subject_code"], record["subject_name"],
                           str(record["owner_id"]) if record.get("owner_id") else None,
                           record["is_active"], Jsonb(_json(record)),
-                          record["created_at"], record["updated_at"]))
+                          record["created_at"], record["updated_at"], _subject_status(record),
+                          record.get("credits"), record.get("active_syllabus_version") or "default",
+                          str(record["proposed_by_user_id"]) if record.get("proposed_by_user_id") else None,
+                          record.get("status_reason")))
                     _audit(conn, "catalog.subject_create", "subject", row_id, actor,
                            {}, _snapshot(record, SUBJECT_FIELDS), label=record["subject_code"])
                     return self._load(conn, ids=[row_id])[0]
@@ -178,9 +209,12 @@ class PostgresSubjectRepository:
                     after = {**before, **fields, "updated_at": _now()}
                     conn.execute("""
                         UPDATE subjects SET subject_code=%s, subject_name=%s, is_active=%s,
-                            payload=%s, updated_at=%s WHERE id=%s
+                            payload=%s, updated_at=%s, status=%s, credits=%s,
+                            active_syllabus_version=%s, status_reason=%s WHERE id=%s
                     """, (after["subject_code"], after["subject_name"], after["is_active"],
-                          Jsonb(_json(after)), after["updated_at"], row_id))
+                          Jsonb(_json(after)), after["updated_at"], _subject_status(after),
+                          after.get("credits"), after.get("active_syllabus_version") or "default",
+                          after.get("status_reason"), row_id))
                     _audit(conn, "catalog.subject_deactivate" if deactivate else "catalog.subject_update",
                            "subject", row_id, actor, _snapshot(before, SUBJECT_FIELDS),
                            _snapshot(after, SUBJECT_FIELDS), label=after["subject_code"])
@@ -228,17 +262,22 @@ class PostgresSubjectRepository:
                             """, (*values, child_id))
                     else:
                         values = (child["clo_code"], child["description"],
-                                  child["target_weight"], child["is_active"], Jsonb(_json(child)))
+                                  child["target_weight"], child["is_active"], Jsonb(_json(child)),
+                                  *_clo_columns(child))
                         if create:
                             conn.execute("""
                                 INSERT INTO learning_outcomes
-                                (id, subject_id, clo_code, description, target_weight, is_active, payload)
-                                VALUES (%s,%s,%s,%s,%s,%s,%s)
+                                (id, subject_id, clo_code, description, target_weight, is_active, payload,
+                                 clo_type, bloom_target, syllabus_version, version, status,
+                                 chapter_ids, plo_mappings)
+                                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                             """, (child_id, row_id, *values))
                         else:
                             conn.execute("""
                                 UPDATE learning_outcomes SET clo_code=%s, description=%s,
-                                    target_weight=%s, is_active=%s, payload=%s WHERE id=%s
+                                    target_weight=%s, is_active=%s, payload=%s, clo_type=%s,
+                                    bloom_target=%s, syllabus_version=%s, version=%s, status=%s,
+                                    chapter_ids=%s, plo_mappings=%s WHERE id=%s
                             """, (*values, child_id))
                     conn.execute("UPDATE subjects SET updated_at=%s WHERE id=%s", (_now(), row_id))
                     _audit(conn, f"catalog.{kind}_{'create' if create else 'update'}", kind,

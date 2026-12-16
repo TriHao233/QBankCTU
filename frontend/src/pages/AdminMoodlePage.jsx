@@ -17,6 +17,8 @@ import {
   retryMoodlePublication,
   saveMoodleTarget,
 } from '../api/adminMoodle';
+import { listSubjects } from '../api/catalog';
+import { cleanCourseMappings, emptyCourseMapping } from '../utils/moodleCourses';
 import '../css/AdminMoodlePage.css';
 
 const emptyForm = {
@@ -27,13 +29,14 @@ const emptyForm = {
   token_env_var: '',
   default_course_id: '',
   default_category_id: '',
-  allowed_roles: ['Admin', 'Reviewer'],
+  allowed_roles: ['Teacher'],
   is_active: true,
+  course_mappings: [],
 };
 
+// Chỉ giảng viên xuất bản câu đã duyệt; Admin cấu hình và theo dõi (V2 mục 13).
 const PUBLISH_ROLES = [
-  { value: 'Admin', label: 'Quản trị viên' },
-  { value: 'Reviewer', label: 'Người duyệt' },
+  { value: 'Teacher', label: 'Giảng viên' },
 ];
 
 const MODE_LABEL = {
@@ -82,6 +85,7 @@ function formFromTarget(target = {}) {
     ...emptyForm,
     ...target,
     allowed_roles: target.allowed_roles?.length ? target.allowed_roles : emptyForm.allowed_roles,
+    course_mappings: (target.course_mappings || []).map((item) => ({ ...emptyCourseMapping(), ...item })),
   };
 }
 
@@ -103,6 +107,13 @@ function AdminMoodlePage() {
   const [saving, setSaving] = useState(false);
   const [checkingKey, setCheckingKey] = useState('');
   const [retryingId, setRetryingId] = useState('');
+  const [subjects, setSubjects] = useState([]);
+
+  useEffect(() => {
+    listSubjects()
+      .then((items) => setSubjects(items || []))
+      .catch(() => setSubjects([]));
+  }, []);
 
   useEffect(() => {
     const handle = setTimeout(() => setSearchTerm(searchInput.trim()), 350);
@@ -179,6 +190,26 @@ function AdminMoodlePage() {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
+  const updateMapping = (index, field, value) => {
+    setForm((current) => ({
+      ...current,
+      course_mappings: current.course_mappings.map((item, itemIndex) => (
+        itemIndex === index ? { ...item, [field]: value } : item
+      )),
+    }));
+  };
+
+  const addMapping = () => {
+    setForm((current) => ({ ...current, course_mappings: [...current.course_mappings, emptyCourseMapping()] }));
+  };
+
+  const removeMapping = (index) => {
+    setForm((current) => ({
+      ...current,
+      course_mappings: current.course_mappings.filter((_, itemIndex) => itemIndex !== index),
+    }));
+  };
+
   const toggleAllowedRole = (role) => {
     setForm((current) => {
       const currentRoles = current.allowed_roles?.length ? current.allowed_roles : emptyForm.allowed_roles;
@@ -204,7 +235,8 @@ function AdminMoodlePage() {
     try {
       const saved = await saveMoodleTarget({
         ...form,
-        allowed_roles: form.allowed_roles?.length ? form.allowed_roles : ['Admin'],
+        allowed_roles: form.allowed_roles?.length ? form.allowed_roles : emptyForm.allowed_roles,
+        course_mappings: cleanCourseMappings(form.course_mappings),
       });
       setIsCreatingTarget(false);
       setSelectedKey(saved.site_key);
@@ -422,6 +454,49 @@ function AdminMoodlePage() {
                   </label>
                 ))}
               </div>
+            </div>
+            <div className="form-span course-mapping-group">
+              <span>Ánh xạ học phần ↔ khóa học Moodle</span>
+              <small>
+                Khi có ánh xạ, giảng viên chỉ xuất bản được vào các khóa học đã ánh xạ với học phần của câu hỏi.
+                Để trống danh mục câu hỏi để dùng danh mục mặc định.
+              </small>
+              {form.course_mappings.map((mapping, index) => (
+                <div className="course-mapping-row" key={index}>
+                  <select
+                    aria-label="Học phần"
+                    value={mapping.subject_id}
+                    onChange={(event) => updateMapping(index, 'subject_id', event.target.value)}
+                  >
+                    <option value="">Chọn học phần</option>
+                    {subjects.map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.subject_code} - {subject.subject_name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label="Mã khóa học"
+                    placeholder="Mã khóa học"
+                    value={mapping.course_id}
+                    onChange={(event) => updateMapping(index, 'course_id', event.target.value)}
+                  />
+                  <input
+                    aria-label="Tên khóa học"
+                    placeholder="Tên khóa học"
+                    value={mapping.course_name}
+                    onChange={(event) => updateMapping(index, 'course_name', event.target.value)}
+                  />
+                  <input
+                    aria-label="Mã danh mục câu hỏi"
+                    placeholder="Danh mục (tùy chọn)"
+                    value={mapping.category_id}
+                    onChange={(event) => updateMapping(index, 'category_id', event.target.value)}
+                  />
+                  <button type="button" onClick={() => removeMapping(index)}>Xóa</button>
+                </div>
+              ))}
+              <button type="button" onClick={addMapping}>Thêm ánh xạ</button>
             </div>
           </div>
           <div className="form-actions">

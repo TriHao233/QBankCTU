@@ -19,6 +19,7 @@ import {
   difficultyLabel,
   normalizeBloomForQuestionType,
   questionTypeLabel,
+  selectableClos,
   toBackendBloomLevel,
   toBackendQuestionType,
 } from '../constants/generationEnums';
@@ -50,7 +51,10 @@ const PHASE_LABELS = {
   failed: 'Thất bại',
 };
 
-const MAX_TOTAL_QUESTIONS = 7;
+// Chạy ngay ≤ 10 câu; xếp lịch qua đêm ≤ 50 câu, ma trận ≤ 21 dòng (nghiệp vụ V2 mục 7.2).
+const RUN_NOW_MAX_QUESTIONS = 10;
+const OVERNIGHT_MAX_QUESTIONS = 50;
+const MAX_PLAN_ROWS = 21;
 const DRAFTS_PER_PAGE = 3;
 const SUPPORTED_SOURCE_EXTENSIONS = ['.pdf', '.doc', '.docx', '.md', '.markdown', '.txt'];
 const PRESET_STORAGE_KEY = 'qbank_generation_presets';
@@ -103,11 +107,20 @@ function formatDuration(value) {
 function normalizeCount(value) {
   const parsed = Number(value);
   if (Number.isNaN(parsed)) return 1;
-  return Math.min(MAX_TOTAL_QUESTIONS, Math.max(1, Math.trunc(parsed)));
+  return Math.min(OVERNIGHT_MAX_QUESTIONS, Math.max(1, Math.trunc(parsed)));
 }
 
-function createPlanItem(overrides = {}) {
+function scheduledJobMessage(runWindow, totalQuestions) {
+  const night = runWindow?.night
+    ? new Date(`${runWindow.night}T00:00:00`).toLocaleDateString('vi-VN')
+    : 'đêm gần nhất';
+  return `Đã xếp lịch sinh ${totalQuestions} câu qua đêm ${night}. `
+    + 'Câu hỏi sẽ được lưu và AI kiểm định tự động; sáng hôm sau bạn nhận báo cáo.';
+}
+
+function createPlanItem(overrides = {}, cloOptions = []) {
   const fallbackId = `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const defaultCloId = cloOptions[0]?.id || '';
   const item = {
     id: globalThis.crypto?.randomUUID?.() || fallbackId,
     questionTypeId: 'mcq',
@@ -115,11 +128,13 @@ function createPlanItem(overrides = {}) {
     difficulty: 'trung_binh',
     count: 1,
     contentMode: 'auto',
+    primaryCloId: defaultCloId,
     ...overrides,
   };
+  const bloomTarget = cloOptions.find((clo) => clo.id === item.primaryCloId)?.bloom_target;
   return {
     ...item,
-    bloomId: normalizeBloomForQuestionType(item.questionTypeId, item.bloomId),
+    bloomId: normalizeBloomForQuestionType(item.questionTypeId, item.bloomId, bloomTarget),
   };
 }
 
@@ -148,9 +163,10 @@ function presetInstructionValue(preset) {
 function presetApiPayload(preset) {
   return {
     name: String(preset.name || '').trim(),
-    planItems: (preset.planItems || []).map(({ questionTypeId, bloomId, difficulty, count, contentMode }) => ({
+    planItems: (preset.planItems || []).map(({ questionTypeId, bloomId, difficulty, count, contentMode, primaryCloId }) => ({
       questionTypeId,
       bloomId,
+      primaryCloId: primaryCloId || '',
       difficulty: difficulty || 'trung_binh',
       count: normalizeCount(count),
       contentMode: contentMode || 'auto',
@@ -248,10 +264,13 @@ function mergeUpdatedDraft(draft, updatedQuestion) {
 }
 
 function canSubmitDraft(draft) {
-  return SUBMITTABLE_REVIEW_STATUSES.has(String(draft.reviewStatus || 'DRAFT').toUpperCase());
+  const statusOk = SUBMITTABLE_REVIEW_STATUSES.has(String(draft.reviewStatus || 'DRAFT').toUpperCase());
+  const cloOk = Array.isArray(draft.cloIds) && draft.cloIds.some((item) => String(item || '').trim());
+  return statusOk && cloOk;
 }
 
 function generatedDraftPayload(draft, fallbackDocumentId) {
+  const cloIds = (draft.cloIds || []).map((item) => String(item || '').trim()).filter(Boolean);
   return {
     content: draft.text.trim(),
     question_type: draft.questionType,
@@ -268,7 +287,8 @@ function generatedDraftPayload(draft, fallbackDocumentId) {
     },
     document_id: draft.documentId || fallbackDocumentId || null,
     source_chunk_ids: draft.sourceChunkIds || [],
-    clo_ids: draft.cloIds || [],
+    clo_ids: cloIds,
+    generation_run_id: draft.generationRunId || null,
   };
 }
 
@@ -299,6 +319,8 @@ function GeneratePage() {
   const [presetError, setPresetError] = useState('');
   const [teacherInstruction, setTeacherInstruction] = useState('');
   const [targetHeading, setTargetHeading] = useState('');
+  const [runMode, setRunMode] = useState('NOW');
+  const [neededBy, setNeededBy] = useState('');
   const [availableModels, setAvailableModels] = useState([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState('');
@@ -328,12 +350,19 @@ function GeneratePage() {
       difficulty: item.difficulty || 'trung_binh',
       num_questions: normalizeCount(item.count),
       content_mode: item.contentMode || 'auto',
+      primary_clo_id: item.primaryCloId || undefined,
     }))
     .filter((item) => item.question_type && item.bloom_level && item.num_questions > 0);
   const totalQuestions = questionPlan.reduce((total, item) => total + item.num_questions, 0);
+  const maxTotalQuestions = runMode === 'OVERNIGHT' ? OVERNIGHT_MAX_QUESTIONS : RUN_NOW_MAX_QUESTIONS;
   const reusableDocuments = documents.filter(isDocumentOcrReady);
   const selectedDocument = reusableDocuments.find((item) => item.id === selectedDocumentId);
   const activeSubjects = subjects.filter((item) => item.is_active !== false);
+  const matrixSubjectId = sourceMode === 'upload'
+    ? selectedSubjectId
+    : selectedDocument?.subject_id;
+  const matrixSubject = activeSubjects.find((item) => (item.id || item._id) === matrixSubjectId);
+  const matrixClos = selectableClos(matrixSubject);
   const selectedDocumentSubjectName = selectedDocument
     ? subjects.find((item) => (item.id || item._id) === selectedDocument.subject_id)?.subject_name
     : null;
@@ -347,8 +376,9 @@ function GeneratePage() {
     safeDraftPage * DRAFTS_PER_PAGE,
     safeDraftPage * DRAFTS_PER_PAGE + DRAFTS_PER_PAGE,
   );
-  const generationShortfalls = generationSummary.filter((item) => (
-    item.skipped_count > 0 || item.duplicate_count > 0 || (item.warnings || []).length > 0
+  const generationFailedRows = generationSummary.filter((item) => (
+    Number(item.requested_count || 0) > 0
+    && Number(item.saved_count || 0) < Number(item.requested_count || 0)
   ));
   const generationAcceptedNothing = (
     phase === 'completed'
@@ -553,6 +583,21 @@ function GeneratePage() {
     syncGenerationPresets();
   }, []);
 
+  useEffect(() => {
+    if (!matrixClos.length) return;
+    const validIds = new Set(matrixClos.map((item) => item.id));
+    const fallbackCloId = matrixClos[0].id;
+    setPlanItems((current) => current.map((item) => {
+      const primaryCloId = validIds.has(item.primaryCloId) ? item.primaryCloId : fallbackCloId;
+      const bloomTarget = matrixClos.find((clo) => clo.id === primaryCloId)?.bloom_target;
+      return {
+        ...item,
+        primaryCloId,
+        bloomId: normalizeBloomForQuestionType(item.questionTypeId, item.bloomId, bloomTarget),
+      };
+    }));
+  }, [matrixSubjectId, matrixClos.map((item) => item.id).join('|')]);
+
   const validateForm = (processDocumentOnly = false) => {
     if (sourceMode === 'upload') {
       if (!file) return 'Vui lòng chọn file PDF, DOC/DOCX, Markdown hoặc TXT';
@@ -566,33 +611,46 @@ function GeneratePage() {
 
     if (!processDocumentOnly) {
       if (questionPlan.length === 0) return 'Vui lòng thêm ít nhất một dòng cấu hình câu hỏi';
-      if (totalQuestions < 1 || totalQuestions > MAX_TOTAL_QUESTIONS) {
-        return `Tổng số câu hỏi phải từ 1 đến ${MAX_TOTAL_QUESTIONS}`;
+      if (questionPlan.length > MAX_PLAN_ROWS) return `Ma trận sinh tối đa ${MAX_PLAN_ROWS} dòng`;
+      if (matrixClos.length === 0) {
+        return 'Học phần chưa có CLO kiến thức/kỹ năng hiệu lực; hãy bổ sung CLO trước khi sinh câu hỏi';
+      }
+      if (planItems.some((item) => !item.primaryCloId)) {
+        return 'Mỗi dòng ma trận phải chọn CLO chính';
+      }
+      if (planItems.some((item) => {
+        const clo = matrixClos.find((entry) => entry.id === item.primaryCloId);
+        return !clo || !isBloomAllowedForQuestionType(item.questionTypeId, item.bloomId, clo.bloom_target);
+      })) {
+        return 'Mức Bloom phải khớp dạng câu hỏi và Bloom mục tiêu của CLO chính';
+      }
+      if (totalQuestions < 1 || totalQuestions > maxTotalQuestions) {
+        return runMode === 'OVERNIGHT'
+          ? `Tổng số câu hỏi phải từ 1 đến ${maxTotalQuestions}`
+          : `Chạy ngay tối đa ${maxTotalQuestions} câu; hãy chọn xếp lịch qua đêm cho số lượng lớn hơn`;
       }
     }
     return null;
   };
 
   const updatePlanItem = (itemId, patch) => {
-    setPlanItems((current) => current.map((item) => (
-      item.id === itemId ? { ...item, ...patch } : item
-    )));
+    setPlanItems((current) => current.map((item) => {
+      if (item.id !== itemId) return item;
+      const next = { ...item, ...patch };
+      const bloomTarget = matrixClos.find((clo) => clo.id === next.primaryCloId)?.bloom_target;
+      return {
+        ...next,
+        bloomId: normalizeBloomForQuestionType(next.questionTypeId, next.bloomId, bloomTarget),
+      };
+    }));
   };
 
   const updatePlanQuestionType = (itemId, questionTypeId) => {
-    setPlanItems((current) => current.map((item) => (
-      item.id === itemId
-        ? {
-          ...item,
-          questionTypeId,
-          bloomId: normalizeBloomForQuestionType(questionTypeId, item.bloomId),
-        }
-        : item
-    )));
+    updatePlanItem(itemId, { questionTypeId });
   };
 
   const addPlanItem = () => {
-    setPlanItems((current) => [...current, createPlanItem()]);
+    setPlanItems((current) => [...current, createPlanItem({}, matrixClos)]);
   };
 
   const removePlanItem = (itemId) => {
@@ -606,7 +664,7 @@ function GeneratePage() {
     const preset = presets.find((item) => item.id === presetId);
     if (!preset) return;
     setSelectedPresetId(presetId);
-    setPlanItems((preset.planItems || []).map((item) => createPlanItem(item)));
+    setPlanItems((preset.planItems || []).map((item) => createPlanItem(item, matrixClos)));
     setTeacherInstruction(presetInstructionValue(preset));
     setTargetHeading(String(preset.targetHeading || ''));
     setError('');
@@ -634,9 +692,10 @@ function GeneratePage() {
     }
     const presetPayload = {
       name,
-      planItems: planItems.map(({ questionTypeId, bloomId, difficulty, count, contentMode }) => ({
+      planItems: planItems.map(({ questionTypeId, bloomId, difficulty, count, contentMode, primaryCloId }) => ({
         questionTypeId,
         bloomId,
+        primaryCloId: primaryCloId || '',
         difficulty: difficulty || 'trung_binh',
         count: normalizeCount(count),
         contentMode: contentMode || 'auto',
@@ -798,7 +857,11 @@ function GeneratePage() {
 
   const handleSubmitDraftForReview = async (draft) => {
     if (!canSubmitDraft(draft)) {
-      notify('Câu hỏi này không còn ở trạng thái có thể gửi duyệt.');
+      notify(
+        Array.isArray(draft.cloIds) && draft.cloIds.some((item) => String(item || '').trim())
+          ? 'Câu hỏi này không còn ở trạng thái có thể gửi duyệt.'
+          : 'Câu hỏi thiếu CLO chính; không thể gửi duyệt.',
+      );
       return;
     }
     setSubmittingDraftId(draft.id);
@@ -1092,12 +1155,20 @@ function GeneratePage() {
       timings: timingRef.current,
       pipelineStartedAt,
       now: nowMs,
+      runMode,
+      neededBy,
     });
 
     const idempotencyKey = globalThis.crypto?.randomUUID?.()
       || `generation-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const enqueueResult = await enqueueGenerateQuestions(payload, idempotencyKey);
     const genJobId = enqueueResult.job_id;
+    if (enqueueResult.status === 'scheduled') {
+      // Job qua đêm: câu được lưu và tự vào AI kiểm định; sáng hôm sau có báo cáo.
+      setPhase('completed');
+      setStatusDetail(scheduledJobMessage(enqueueResult.run_window, totalQuestions));
+      return;
+    }
     generationJobRef.current = genJobId;
     sessionStorage.setItem('active-generation-job', JSON.stringify({
       jobId: genJobId, documentId: docId, requestedCount: totalQuestions,
@@ -1140,33 +1211,44 @@ function GeneratePage() {
       ? await getGenerateStatus(genJobId, { signal })
       : streamedResult;
 
-    if (genResult.status === 'failed' || genResult.status === 'cancelled') {
+    if (genResult.status === 'cancelled') {
+      throw new Error(genResult.error_message || 'Sinh câu hỏi đã bị hủy');
+    }
+    const resultQuestions = Array.isArray(genResult.data) ? genResult.data : [];
+    // Keep partial drafts if the worker failed after producing some valid questions.
+    if (genResult.status === 'failed' && resultQuestions.length === 0) {
       throw new Error(genResult.error_message || 'Sinh câu hỏi thất bại');
     }
-    if (genResult.status !== 'completed' || !Array.isArray(genResult.data) || genResult.data.length === 0) {
+    if (genResult.status !== 'completed' && resultQuestions.length === 0) {
       throw new Error(`Job ${genJobId} báo hoàn tất nhưng không trả về câu hỏi. Vui lòng kiểm tra trạng thái job trên server.`);
+    }
+    if (genResult.status === 'failed' && resultQuestions.length > 0) {
+      setError(
+        `${genResult.error_message || 'Một phần ma trận không sinh được câu hợp lệ'}. `
+        + `Đã giữ ${resultQuestions.length} câu hợp lệ để bạn xem lại.`,
+      );
     }
     markTiming('generateMs', generateStartedAt);
 
     setEditingDraftId(null);
     setDraftEditSnapshot(null);
     setGenerationSummary(genResult.summary || []);
-    setDrafts(mapGeneratedQuestions(genResult.data || []));
+    setDrafts(mapGeneratedQuestions(resultQuestions));
     setDraftPage(0);
     setGenerationInfo({
       jobId: genJobId,
       documentId: docId,
       requestedCount: totalQuestions,
-      generatedCount: (genResult.data || []).length,
+      generatedCount: resultQuestions.length,
       createdAt: genResult.created_at,
       updatedAt: genResult.updated_at,
       metrics: genResult.metrics,
       model: genResult.model || selectedModel || null,
     });
-    setPhase('completed');
+    setPhase(resultQuestions.length > 0 ? 'completed' : 'failed');
     generationJobRef.current = '';
     sessionStorage.removeItem('active-generation-job');
-    const generatedCount = (genResult.data || []).length;
+    const generatedCount = resultQuestions.length;
     setStatusDetail(
       generatedCount > 0
         ? `Đã sinh ${generatedCount}/${totalQuestions} câu hỏi`
@@ -1367,10 +1449,10 @@ function GeneratePage() {
                 <h2 className="gen-card-title">Nguồn và ma trận</h2>
               </div>
               <span
-                className={`plan-total ${totalQuestions > MAX_TOTAL_QUESTIONS ? 'plan-total--error' : ''}`}
-                title={`Tổng số câu sẽ sinh trong lượt này (tối đa ${MAX_TOTAL_QUESTIONS} câu)`}
+                className={`plan-total ${totalQuestions > maxTotalQuestions ? 'plan-total--error' : ''}`}
+                title={`Tổng số câu sẽ sinh trong lượt này (tối đa ${maxTotalQuestions} câu)`}
               >
-                {totalQuestions}/{MAX_TOTAL_QUESTIONS} câu
+                {totalQuestions}/{maxTotalQuestions} câu
               </span>
             </div>
 
@@ -1668,6 +1750,26 @@ function GeneratePage() {
                           </select>
                         </label>
                         <label className="plan-field plan-field--wide">
+                          <span>CLO chính</span>
+                          <select
+                            className="field-select plan-select"
+                            value={item.primaryCloId || ''}
+                            disabled={isBusy || matrixClos.length === 0}
+                            onChange={(e) => updatePlanItem(item.id, { primaryCloId: e.target.value })}
+                          >
+                            {matrixClos.length === 0 ? (
+                              <option value="">Học phần chưa có CLO hiệu lực</option>
+                            ) : (
+                              matrixClos.map((clo) => (
+                                <option key={clo.id} value={clo.id}>
+                                  {clo.clo_code || clo.id}
+                                  {clo.bloom_target ? ` · Bloom ≤ ${clo.bloom_target}` : ''}
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </label>
+                        <label className="plan-field plan-field--wide">
                           <span>Mức nhận thức Bloom</span>
                           <select
                             className="field-select plan-select"
@@ -1675,20 +1777,24 @@ function GeneratePage() {
                             disabled={isBusy}
                             onChange={(e) => updatePlanItem(item.id, { bloomId: e.target.value })}
                           >
-                            {BLOOM_LEVELS.map((bloom) => (
-                              <option
-                                key={bloom.id}
-                                value={bloom.id}
-                                disabled={!isBloomAllowedForQuestionType(item.questionTypeId, bloom.id)}
-                                className={isBloomAllowedForQuestionType(item.questionTypeId, bloom.id)
-                                  ? 'bloom-option--allowed'
-                                  : 'bloom-option--locked'}
-                              >
-                                {isBloomAllowedForQuestionType(item.questionTypeId, bloom.id)
-                                  ? bloom.label
-                                  : `\u{1F512}\uFE0E ${bloom.label}`}
-                              </option>
-                            ))}
+                            {BLOOM_LEVELS.map((bloom) => {
+                              const cloTarget = matrixClos.find((clo) => clo.id === item.primaryCloId)?.bloom_target;
+                              const allowed = isBloomAllowedForQuestionType(
+                                item.questionTypeId,
+                                bloom.id,
+                                cloTarget,
+                              );
+                              return (
+                                <option
+                                  key={bloom.id}
+                                  value={bloom.id}
+                                  disabled={!allowed}
+                                  className={allowed ? 'bloom-option--allowed' : 'bloom-option--locked'}
+                                >
+                                  {allowed ? bloom.label : `\u{1F512}\uFE0E ${bloom.label}`}
+                                </option>
+                              );
+                            })}
                           </select>
                         </label>
                         <label className="plan-field">
@@ -1713,7 +1819,7 @@ function GeneratePage() {
                             className="field-input plan-count-input"
                             type="number"
                             min="1"
-                            max={MAX_TOTAL_QUESTIONS}
+                            max={maxTotalQuestions}
                             value={count}
                             disabled={isBusy}
                             onFocus={(e) => e.target.select()}
@@ -1741,7 +1847,7 @@ function GeneratePage() {
               <button
                 type="button"
                 className="btn btn--secondary plan-add-btn"
-                disabled={isBusy || totalQuestions >= MAX_TOTAL_QUESTIONS}
+                disabled={isBusy || totalQuestions >= maxTotalQuestions || planItems.length >= MAX_PLAN_ROWS}
                 onClick={addPlanItem}
               >
                 <FontAwesomeIcon icon={faPlus} aria-hidden="true" /> Thêm dòng
@@ -1785,6 +1891,38 @@ function GeneratePage() {
             </div>
 
             <div className="field-group">
+              <label className="field-label" htmlFor="generation-run-mode">Thời điểm chạy</label>
+              <select
+                id="generation-run-mode"
+                className="field-select"
+                value={runMode}
+                disabled={isBusy}
+                onChange={(event) => setRunMode(event.target.value)}
+              >
+                <option value="NOW">Chạy ngay (tối đa {RUN_NOW_MAX_QUESTIONS} câu)</option>
+                <option value="OVERNIGHT">Xếp lịch qua đêm (tối đa {OVERNIGHT_MAX_QUESTIONS} câu)</option>
+              </select>
+              {runMode === 'OVERNIGHT' && (
+                <>
+                  <label className="field-label" htmlFor="generation-needed-by">Cần trước ngày (không bắt buộc)</label>
+                  <input
+                    id="generation-needed-by"
+                    className="field-input"
+                    type="date"
+                    value={neededBy}
+                    disabled={isBusy}
+                    onChange={(event) => setNeededBy(event.target.value)}
+                  />
+                </>
+              )}
+              <p className="source-note">
+                {runMode === 'OVERNIGHT'
+                  ? 'Job chạy trong khung đêm; câu hỏi được lưu, tự gửi AI kiểm định và có báo cáo vào sáng hôm sau.'
+                  : 'Kết quả hiển thị ngay để bạn xem, sửa và gửi kiểm duyệt.'}
+              </p>
+            </div>
+
+            <div className="field-group">
               <label className="field-label">Chương hoặc mục cần tập trung</label>
               <input
                 className="field-input"
@@ -1812,9 +1950,9 @@ function GeneratePage() {
             <button
               className="btn btn--primary gen-submit"
               type="submit"
-              disabled={isBusy || !chunkReady || totalQuestions > MAX_TOTAL_QUESTIONS || totalQuestions < 1}
-              title={totalQuestions > MAX_TOTAL_QUESTIONS
-                ? `Tổng số câu (${totalQuestions}) vượt quá giới hạn ${MAX_TOTAL_QUESTIONS}. Giảm bớt số câu ở các dòng.`
+              disabled={isBusy || !chunkReady || totalQuestions > maxTotalQuestions || totalQuestions < 1}
+              title={totalQuestions > maxTotalQuestions
+                ? `Tổng số câu (${totalQuestions}) vượt quá giới hạn ${maxTotalQuestions}. Giảm bớt số câu hoặc xếp lịch qua đêm.`
                 : totalQuestions < 1
                   ? 'Cần cấu hình ít nhất 1 câu hỏi.'
                   : ''}
@@ -1871,14 +2009,27 @@ function GeneratePage() {
             </div>
 
             {generationSummary.length > 0 && (
-              <div className={`gen-summary-list ${generationShortfalls.length ? 'gen-summary-list--warning' : ''}`}>
-                {generationSummary.map((item) => (
-                  <div className="gen-summary-item" key={`${item.plan_index}-${item.question_type}-${item.bloom_level}-${item.difficulty || 'auto'}`}>
-                    <strong>Dòng {item.plan_index}</strong>
+              <div className={`gen-summary-list ${generationFailedRows.length ? 'gen-summary-list--has-fail' : ''}`}>
+                {generationSummary.map((item) => {
+                  const requested = Number(item.requested_count || 0);
+                  const saved = Number(item.saved_count || 0);
+                  const failed = requested > 0 && saved < requested;
+                  const retries = Number(item.retry_attempt_count || 0);
+                  const exhaustedRetries = failed && retries >= 3;
+                  return (
+                  <div
+                    className={`gen-summary-item ${failed ? 'gen-summary-item--fail' : 'gen-summary-item--ok'}`}
+                    key={`${item.plan_index}-${item.question_type}-${item.bloom_level}-${item.difficulty || 'auto'}`}
+                  >
+                    <strong>
+                      Dòng {item.plan_index}
+                      {exhaustedRetries ? ' · Sinh thất bại sau 3 lần thử' : failed ? ' · Thiếu câu' : ''}
+                    </strong>
                     <span>
                       {questionTypeLabel(item.question_type)} · {bloomLevelLabel(item.bloom_level)}
                       {item.difficulty ? ` · ${difficultyLabel(item.difficulty)}` : ''}
-                      {` · ${item.saved_count}/${item.requested_count}`}
+                      {` · ${saved}/${requested}`}
+                      {retries > 0 ? ` · thử lại ${retries}/3` : ''}
                     </span>
                     {(
                       item.format_rejected_count > 0
@@ -1907,16 +2058,17 @@ function GeneratePage() {
                       </small>
                     ))}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
             {drafts.length === 0 ? (
               <div className={`gen-preview-empty ${generationAcceptedNothing ? 'gen-preview-empty--warning' : ''}`}>
-                <p>{generationAcceptedNothing ? 'Không có câu hỏi hợp lệ.' : 'Chưa có câu hỏi nháp.'}</p>
+                <p>{generationAcceptedNothing ? 'Không có câu hỏi hợp lệ sau 3 lần thử.' : 'Chưa có câu hỏi nháp.'}</p>
                 <span>
                   {generationAcceptedNothing
-                    ? 'Các ứng viên AI sinh ra đã bị loại ở bước sàng lọc sau sinh. Xem lý do ở phần cảnh báo phía trên.'
+                    ? 'Các ứng viên AI đã bị loại sau tối đa 3 lần sinh lại. Xem lý do ở các dòng nền đỏ phía trên.'
                     : isBusy
                       ? 'Đang chờ câu hỏi hợp lệ đầu tiên...'
                     : 'Tải tài liệu, cấu hình và bấm sinh câu hỏi để xem kết quả tại đây.'}

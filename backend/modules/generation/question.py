@@ -22,8 +22,10 @@ from modules.generation.postprocessing import (
     normalize_exact_text,
     question_fingerprint,
     rejection_counts,
+    prepare_candidate_for_validation,
     validate_source_grounding,
     validate_question_code,
+    validate_pedagogical_value,
     validate_true_false_clarity,
 )
 from modules.generation.prompt_builder import PromptBuilder
@@ -44,9 +46,11 @@ from modules.generation.mongodb import (
     get_document_learning_outcomes,
     save_generated_questions,
 )
+from modules.generation.plan_constraints import validate_generation_plan_constraints
+from modules.questions.classification_rules import bloom_level_from_code, ensure_bloom_allowed
 
 logger = logging.getLogger(__name__)
-MAX_FORMAT_RETRY_ATTEMPTS = 1
+MAX_FORMAT_RETRY_ATTEMPTS = 3
 MAX_JSON_REPAIR_ATTEMPTS = 2
 VALID_DIFFICULTIES = {"de", "trung_binh", "kho"}
 CODE_SIGNAL_PATTERNS = (
@@ -159,12 +163,30 @@ async def generate_questions_rag(
     model_runtime = str((model_snapshot or {}).get("runtime") or "").upper()
     code_runtime = str((code_model_snapshot or model_snapshot or {}).get("runtime") or "").upper()
     gemini_only_request = model_runtime == "GEMINI" and code_runtime == "GEMINI"
+    learning_outcomes = get_document_learning_outcomes(req.document_id)
+    validate_generation_plan_constraints(req)
+    clo_query = " ".join(
+        str(item.get("description") or "").strip()
+        for item in learning_outcomes
+        if str(item.get("description") or "").strip()
+        # Skip ultra-short placeholder CLOs (e.g. bloom-test labels) that skew retrieval.
+        and len(str(item.get("description") or "").split()) >= 3
+    )
+    retrieval_query = " ".join(
+        part
+        for part in (
+            req.instruction or "",
+            clo_query,
+            "định nghĩa đặc điểm phép toán nguyên tắc cấu trúc dữ liệu",
+        )
+        if part and part.strip()
+    ).strip() or None
     context_snapshot = await asyncio.to_thread(
         get_context_snapshot,
         document_id=req.document_id,
         collection_name=req.collection_name,
         target_heading=req.target_heading,
-        query_text=req.instruction,
+        query_text=retrieval_query,
         avoid_ollama_gpu_wait=gemini_only_request,
     )
     context_text = context_snapshot["context_text"]
@@ -173,7 +195,6 @@ async def generate_questions_rag(
         raise ValueError("Không tìm thấy đủ dữ liệu tri thức để sinh câu hỏi.")
 
     prompt_builder = PromptBuilder()
-    learning_outcomes = get_document_learning_outcomes(req.document_id)
     generated_questions: List[GeneratedQuestion] = []
     summaries: List[GenerationPlanSummary] = []
     try:
@@ -202,6 +223,17 @@ async def generate_questions_rag(
         )
 
     for plan_index, plan_item in enumerate(plan, start=1):
+        primary_clo_id = (plan_item.primary_clo_id or "").strip() or None
+        plan_outcomes = learning_outcomes
+        if primary_clo_id:
+            plan_outcomes = [item for item in learning_outcomes if item.get("id") == primary_clo_id]
+            if not plan_outcomes:
+                raise ValueError(f"Dòng {plan_index}: CLO chính không thuộc học phần của tài liệu.")
+            ensure_bloom_allowed(
+                plan_item.question_type.value,
+                bloom_level_from_code((plan_item.bloom_level or req.bloom_level).value),
+                plan_outcomes[0].get("bloom_target"),
+            )
         content_mode = _content_mode(plan_item, context_text, req.instruction)
         selected_provider = req.model_provider
         selected_snapshot = model_snapshot or resolve_model_snapshot(
@@ -249,7 +281,8 @@ async def generate_questions_rag(
                 model_provider=selected_provider,
                 content_mode=content_mode,
                 focus_directive=focus_directive,
-                learning_outcomes=learning_outcomes,
+                learning_outcomes=plan_outcomes,
+                primary_clo_id=primary_clo_id,
                 requested_by_user_id=requested_by_user_id,
             )
             for question in questions:
@@ -296,6 +329,10 @@ async def generate_questions_rag(
             )
         )
 
+    if not generated_questions:
+        raise GenerationOutputError(
+            "Mô hình không tạo được câu hỏi hợp lệ sau bước kiểm tra đầu ra."
+        )
     return QuestionGenerateResponse(
         status="success",
         data=generated_questions,
@@ -320,6 +357,7 @@ async def _generate_questions_for_plan_item(
     content_mode: str,
     focus_directive: str | None = None,
     learning_outcomes: list[dict],
+    primary_clo_id: str | None = None,
     requested_by_user_id=None,
 ) -> tuple[List[GeneratedQuestion], GenerationPlanSummary]:
     reset_llm_execution_tracking(llm)
@@ -515,14 +553,16 @@ async def _generate_questions_for_plan_item(
                         GenerationRejection(
                             code="REPAIR_ATTEMPT_FAILED",
                             message=(
-                                f"Retry {retry_index} failed after "
+                                f"Lần thử lại {retry_index}/{MAX_FORMAT_RETRY_ATTEMPTS} thất bại sau "
                                 f"{int((time.perf_counter() - retry_started_at) * 1000)}ms: "
                                 f"{retry_exc}"
                             ),
-                            repairable=False,
+                            repairable=retry_index < MAX_FORMAT_RETRY_ATTEMPTS,
                         )
                     )
-                    break
+                    # Keep trying remaining slots so a transient LLM error does not
+                    # burn the whole 3-attempt budget on the first failure.
+                    continue
             if missing_count > 0 and fallback_candidates:
                 fallback_deduped, _fallback_duplicate_stats = filter_duplicate_questions(
                     fallback_candidates,
@@ -544,7 +584,19 @@ async def _generate_questions_for_plan_item(
                 if result.get("chunk_id")
             ],
             learning_outcomes=learning_outcomes,
+            primary_clo_id=primary_clo_id,
         )
+        if len(saved_data) < plan_item.num_questions:
+            validation_errors.append(
+                GenerationRejection(
+                    code="COUNT_SHORTFALL",
+                    message=(
+                        f"Chỉ giữ được {len(saved_data)}/{plan_item.num_questions} câu hợp lệ "
+                        "sau kiểm tra format, grounding và chống trùng."
+                    ),
+                    repairable=True,
+                )
+            )
         summary = _build_plan_summary(
             plan_index=plan_index,
             question_type=plan_item.question_type.value,
@@ -560,16 +612,19 @@ async def _generate_questions_for_plan_item(
             model_provider=model_provider,
             content_mode=content_mode,
         )
-        if not saved_data:
-            raise GenerationOutputError(
-                "Mô hình không tạo được câu hỏi hợp lệ sau bước kiểm tra đầu ra."
-            )
+        # Soft-fail empty batches so a multi-row matrix can keep earlier valid
+        # questions instead of aborting the whole job on one rejected cell.
         finish_generation_run(
             generation_run_id,
-            status="COMPLETED",
+            status="COMPLETED" if saved_data else "FAILED",
             raw_model_response=raw_response,
             generated_count=len(saved_data),
             latency_ms=int((time.perf_counter() - started_at) * 1000),
+            error_message=(
+                None
+                if saved_data
+                else "Mô hình không tạo được câu hỏi hợp lệ sau bước kiểm tra đầu ra."
+            ),
             validation_errors=[item.model_dump() for item in validation_errors],
             post_processing={
                 "validator_version": POSTPROCESSOR_VERSION,
@@ -697,6 +752,17 @@ def _build_retry_prompt(
         )
         else ""
     )
+    pedagogy_rule = (
+        "- Ask about a concrete concept, property, principle, or operation from CONTEXT. "
+        "Do NOT ask about course/chapter learning objectives, 'sau khi học xong', "
+        "'sinh viên cần nắm vững', or use Mục tiêu/Tổng kết bullet lists as source_context."
+        if any(
+            isinstance(error, GenerationRejection)
+            and error.code in {"LOW_PEDAGOGICAL_VALUE", "OBJECTIVE_LIST_EVIDENCE"}
+            for error in validation_errors
+        )
+        else ""
+    )
     type_rule = QUESTION_TYPE_RETRY_RULES.get(question_type, "Follow the QUESTION TYPE rules exactly.")
     difficulty_rule = f"- difficulty: {difficulty}" if difficulty else "- difficulty: apply the difficulty rule"
     return f"""
@@ -712,6 +778,7 @@ STRICT TARGET:
 {difficulty_rule}
 - required structure: {type_rule}
 {grounding_rule}
+{pedagogy_rule}
 
 RECENT VALIDATION ERRORS TO FIX:
 {errors}
@@ -790,9 +857,21 @@ def _build_plan_summary(
             f"({duplicate_stats.exact} trùng tuyệt đối, {duplicate_stats.near} gần trùng); đã giữ lại để người tạo tự duyệt."
         )
     if retry_attempt_count:
-        warnings.append(f"Đã thử sinh bù {retry_attempt_count} lượt để đủ số câu yêu cầu.")
+        warnings.append(
+            f"Đã thử sinh lại {retry_attempt_count}/{MAX_FORMAT_RETRY_ATTEMPTS} lượt "
+            "để đủ số câu yêu cầu."
+        )
     if skipped_count:
-        warnings.append(f"Lưu thiếu {skipped_count} câu so với yêu cầu.")
+        if retry_attempt_count >= MAX_FORMAT_RETRY_ATTEMPTS:
+            warnings.append(
+                f"SINH THẤT BẠI SAU {MAX_FORMAT_RETRY_ATTEMPTS} LẦN THỬ: "
+                f"lưu {saved_count}/{requested_count}; thiếu {skipped_count} câu."
+            )
+        else:
+            warnings.append(
+                f"THIẾU SỐ CÂU: lưu {saved_count}/{requested_count}; "
+                f"thiếu {skipped_count} câu sau sàng lọc đầu ra."
+            )
     warnings.extend(item.message for item in validation_errors[:3])
 
     return GenerationPlanSummary(
@@ -915,6 +994,11 @@ def _validate_and_format(
                 )
             )
             continue
+        item = prepare_candidate_for_validation(
+            item,
+            context_text=context_text,
+            question_type=question_type,
+        )
         missing_field = next(
             (
                 field
@@ -955,6 +1039,7 @@ def _validate_and_format(
             candidate_index=candidate_index,
         )
         candidate_errors.extend(validate_question_code(item, candidate_index=candidate_index))
+        candidate_errors.extend(validate_pedagogical_value(item, candidate_index=candidate_index))
         if question_type == "dung_sai":
             candidate_errors.extend(
                 validate_true_false_clarity(item, candidate_index=candidate_index)

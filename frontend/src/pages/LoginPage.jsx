@@ -35,13 +35,14 @@ const POPUP_FALLBACK_CODES = new Set([
 ]);
 
 function googleLoginErrorMessage(error) {
-  if (error?.code === "auth/not-configured") {
-    return "Firebase web app chưa khởi tạo được với project nckh-e6817. Vui lòng rebuild frontend và tải lại trang.";
-  }
   if (error?.code === "auth/unauthorized-domain") {
     return "Miền hiện tại chưa được Firebase cho phép. Hãy mở ứng dụng bằng localhost hoặc thêm domain này vào Firebase Authorized domains.";
   }
-  return error?.message || "Lỗi không xác định";
+  if (error?.status === 429) {
+    return "Bạn thao tác quá nhanh. Vui lòng đợi khoảng 1 phút rồi thử lại.";
+  }
+  // Reuse email/password message mapping (pending approval, locked account, API detail, …).
+  return loginErrorMessage(error, DEMO_LOGIN_ENABLED).replace(/^Đăng nhập thất bại: /, "");
 }
 
 function LoginPage() {

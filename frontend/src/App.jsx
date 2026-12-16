@@ -24,6 +24,7 @@ const pageImports = {
     ContactPage: () => import('./pages/ContactPage'),
     UserProfile: () => import('./pages/UserProfile'),
     TaskCalendarPage: () => import('./pages/TaskCalendarPage'),
+    QuestionSummaryPage: () => import('./pages/QuestionSummaryPage'),
     ExamListPage: () => import('./pages/ExamListPage'),
     SubjectManage: () => import('./pages/SubjectManage'),
     DocumentManagePage: () => import('./pages/DocumentManagePage'),
@@ -47,6 +48,7 @@ const GuidePage = lazy(pageImports.GuidePage);
 const ContactPage = lazy(pageImports.ContactPage);
 const UserProfile = lazy(pageImports.UserProfile);
 const TaskCalendarPage = lazy(pageImports.TaskCalendarPage);
+const QuestionSummaryPage = lazy(pageImports.QuestionSummaryPage);
 const ExamListPage = lazy(pageImports.ExamListPage);
 const SubjectManage = lazy(pageImports.SubjectManage);
 const DocumentManagePage = lazy(pageImports.DocumentManagePage);
@@ -216,6 +218,14 @@ function App() {
                     element={(
                         <ProtectedPage path="/lich-cong-viec">
                             <TaskCalendarPage />
+                        </ProtectedPage>
+                    )}
+                />
+                <Route
+                    path="/tong-ket"
+                    element={(
+                        <ProtectedPage path="/tong-ket">
+                            <QuestionSummaryPage />
                         </ProtectedPage>
                     )}
                 />

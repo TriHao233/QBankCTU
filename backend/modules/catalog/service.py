@@ -25,11 +25,20 @@ from modules.catalog.schemas import (
     EvaluationPolicyPayload,
     LearningOutcomePayload,
     LearningOutcomeUpdatePayload,
+    PloMapping,
     PromptTemplateActivationPayload,
     PromptTemplatePayload,
     PromptTemplateTestPayload,
     SubjectPayload,
     SubjectUpdatePayload,
+    SyllabusCloDraft,
+    SyllabusChapterDraft,
+    SyllabusImportApplyPayload,
+)
+from modules.catalog.syllabus_import import (
+    SyllabusParseError,
+    extract_pdf_text,
+    parse_ctu_course_outline,
 )
 from modules.generation.llm.factory import get_llm_service
 from modules.generation.llm.model_registry import (
@@ -40,12 +49,14 @@ from modules.generation.llm.model_registry import (
 )
 from modules.generation.prompt_builder import PromptBuilder
 from modules.questions.repository import json_safe, object_id
+from modules.catalog.organization import find_org_unit, find_program
 from modules.catalog.postgres_ai_repository import PostgresAiRepository
 from modules.catalog.postgres_subject_repository import PostgresSubjectRepository, SubjectCodeConflict
 
 logger = logging.getLogger(__name__)
 
-SUBJECT_AUDIT_FIELDS = ("subject_code", "subject_name", "description", "is_active")
+SUBJECT_AUDIT_FIELDS = ("subject_code", "subject_name", "description", "is_active", "program_ids",
+                        "managing_unit_id")
 CHAPTER_AUDIT_FIELDS = ("chapter_code", "chapter_name", "sequence_no", "is_active")
 CLO_AUDIT_FIELDS = ("clo_code", "description", "target_weight", "is_active")
 MODEL_AUDIT_FIELDS = (
@@ -107,7 +118,16 @@ def _with_child_usage(item: dict, usage_counts: dict[str, dict]) -> dict:
 
 
 ADMIN_CATALOG_PERMISSION = "admin.catalog"
-SUBJECT_OWNER_PERMISSION = "catalog.subjects.manage_own"
+SUBJECT_PROPOSE_PERMISSION = "catalog.subjects.propose"
+SUBJECT_STATUSES = ("DE_XUAT", "HOAT_DONG", "TU_CHOI", "NGUNG_HOAT_DONG")
+# Chuyển trạng thái học phần hợp lệ (mục 5.8).
+SUBJECT_TRANSITIONS = {
+    "DE_XUAT": {"HOAT_DONG", "TU_CHOI"},
+    "HOAT_DONG": {"NGUNG_HOAT_DONG"},
+    "NGUNG_HOAT_DONG": {"HOAT_DONG"},
+    "TU_CHOI": set(),
+}
+WEIGHT_TOLERANCE = 0.01
 
 
 CatalogConflictError = SubjectCodeConflict
@@ -120,11 +140,43 @@ def _is_catalog_admin(viewer: Any) -> bool:
     return ADMIN_CATALOG_PERMISSION in set(getattr(viewer, "permissions", ()) or ())
 
 
+def subject_status(record: dict) -> str:
+    return record.get("status") or ("HOAT_DONG" if record.get("is_active", True) else "NGUNG_HOAT_DONG")
+
+
 def _can_manage_subject(record: dict, viewer: Any) -> bool:
+    """Admin manages the catalog; a PHU_TRACH lead manages the chapters of an active subject."""
     if _is_catalog_admin(viewer):
         return True
-    owner_id = record.get("owner_id")
-    return owner_id is not None and owner_id == getattr(viewer, "id", None)
+    if getattr(viewer, "role", None) == "Admin":
+        return False
+    return record.get("_viewer_member_role") == "PHU_TRACH" and subject_status(record) == "HOAT_DONG"
+
+
+def assessable_clos(subject: dict, syllabus_version: str | None = None) -> list[dict]:
+    version = syllabus_version or subject.get("active_syllabus_version") or "default"
+    return [
+        item for item in subject.get("learning_outcomes") or []
+        if (item.get("clo_type") or "KIEN_THUC") != "TU_CHU_TRACH_NHIEM"
+        and (item.get("status") or ("HIEU_LUC" if item.get("is_active", True) else "NGUNG")) == "HIEU_LUC"
+        and (item.get("syllabus_version") or "default") == version
+    ]
+
+
+def activation_problems(subject: dict, lead_count: int) -> list[str]:
+    """Conditions for HOAT_DONG (mục 5.5)."""
+    problems = []
+    clos = assessable_clos(subject)
+    if not clos:
+        problems.append("cần ít nhất 1 CLO Kiến thức hoặc Kỹ năng đang hiệu lực")
+    elif abs(sum(float(item.get("target_weight") or 0) for item in clos) - 1) > WEIGHT_TOLERANCE:
+        problems.append("tổng trọng số các CLO Kiến thức/Kỹ năng đang hiệu lực phải bằng 1")
+    missing_bloom = [item.get("clo_code") for item in clos if not item.get("bloom_target")]
+    if missing_bloom:
+        problems.append("CLO chưa khai báo Bloom mục tiêu: " + ", ".join(map(str, missing_bloom)))
+    if lead_count < 1:
+        problems.append("cần ít nhất 1 giảng viên phụ trách")
+    return problems
 
 
 def _subject_response(
@@ -153,6 +205,14 @@ def _subject_response(
                 for outcome in learning_outcomes
             ],
             "is_active": record.get("is_active", True),
+            "status": subject_status(record),
+            "status_reason": record.get("status_reason"),
+            "credits": record.get("credits"),
+            "active_syllabus_version": record.get("active_syllabus_version") or "default",
+            "program_ids": [str(item) for item in record.get("program_ids") or []],
+            "managing_unit_id": record.get("managing_unit_id"),
+            "members": record.get("_members") or [],
+            "my_member_role": record.get("_viewer_member_role"),
             "usage_counts": usage_counts.get("subject", {}),
             "owner_id": record.get("owner_id"),
             "owner_email": record.get("owner_email", ""),
@@ -224,6 +284,31 @@ class CatalogService:
             "documents",
             {"subject_id": subject_id, "chapter_id": chapter_id, "archived_at": None},
         )
+
+    def _subject_document_ids(self, subject_id) -> list:
+        if settings.document_store == "postgres":
+            from modules.documents.postgres_repository import PostgresDocumentRepository
+            return PostgresDocumentRepository().ids_using_subject(subject_id)
+        collection = getattr(self.db, "documents", None)
+        if collection is None:
+            return []
+        return [
+            item["_id"]
+            for item in collection.find(
+                {"$or": [{"subject_ids": subject_id}, {"subject_id": subject_id}]}, {"_id": 1},
+            )
+        ]
+
+    def _cancel_queued_generation(self, subject: dict) -> None:
+        from modules.generation.mongodb import cancel_queued_generation_jobs_for_documents
+
+        try:
+            cancel_queued_generation_jobs_for_documents(
+                self._subject_document_ids(subject["_id"]),
+                message=f"Đã hủy vì học phần {subject.get('subject_code', '')} ngưng hoạt động",
+            )
+        except Exception:
+            logger.exception("Could not cancel queued generation jobs for subject %s", subject["_id"])
 
     def _count_questions_using(self, *, subject_id=None, chapter_id=None, clo_id=None) -> int:
         if settings.question_store == "postgres":
@@ -303,10 +388,154 @@ class CatalogService:
             raise LookupError("Không tìm thấy học phần")
         return subject
 
+    def _decorate(self, record: dict, viewer: Any) -> dict:
+        from modules.catalog.membership import subject_members
+
+        members = subject_members(self.db, record["_id"])
+        viewer_id = getattr(viewer, "id", None)
+        record = {**record, "_members": [
+            {"user_id": item["user_id"], "member_role": item["member_role"]} for item in members
+        ]}
+        record["_viewer_member_role"] = next(
+            (item["member_role"] for item in members if viewer_id is not None and item["user_id"] == viewer_id),
+            None,
+        )
+        return record
+
+    def _response(self, record: dict, viewer: Any) -> dict:
+        return _subject_response(self._decorate(record, viewer), self._usage_counts(record), viewer)
+
+    def _ensure_can_manage(self, subject: dict, viewer: Any) -> None:
+        if not _can_manage_subject(self._decorate(subject, viewer), viewer):
+            raise PermissionError("Chỉ Admin hoặc giảng viên phụ trách học phần đang hoạt động được chỉnh sửa")
+
     @staticmethod
-    def _ensure_can_manage(subject: dict, viewer: Any) -> None:
-        if not _can_manage_subject(subject, viewer):
-            raise PermissionError("Bạn chỉ có thể chỉnh sửa học phần do mình tạo")
+    def _ensure_catalog_admin(viewer: Any) -> None:
+        if not _is_catalog_admin(viewer):
+            raise PermissionError("Chỉ Admin quản lý danh mục được thực hiện thao tác này")
+
+    def _lead_count(self, subject_id) -> int:
+        from modules.catalog.membership import lead_user_ids
+
+        return len(lead_user_ids(self.db, subject_id))
+
+    def _save_subject_fields(self, subject: dict, fields: dict, viewer: Any, *, action: str) -> dict:
+        previous = _audit_snapshot(subject, SUBJECT_AUDIT_FIELDS)
+        if self.subject_repo:
+            return self.subject_repo.update(subject["_id"], fields, viewer,
+                                            deactivate=action == "catalog.subject_deactivate")
+        record = self.db.subjects.find_one_and_update(
+            {"_id": subject["_id"]},
+            {"$set": {**fields, "updated_at": utc_now()}},
+            return_document=ReturnDocument.AFTER,
+        )
+        self._audit(action, "subject", record, viewer, SUBJECT_AUDIT_FIELDS,
+                    before=previous, label=record["subject_code"])
+        return record
+
+    def propose_subject(self, payload: SubjectPayload, viewer: Any) -> dict:
+        """Teacher proposal (catalog.subjects.propose) -> DE_XUAT; Admin approves (mục 5.5)."""
+        if getattr(viewer, "role", None) == "Admin":
+            raise PermissionError("Admin tạo học phần chính thức thay vì đề xuất")
+        record = self._new_subject_record(payload, viewer, status="DE_XUAT")
+        record["proposed_by_user_id"] = getattr(viewer, "id", None)
+        created = self._insert_subject(record, viewer)
+        self._notify_admins(
+            "SUBJECT_PROPOSED", f"Đề xuất học phần {created['subject_code']}",
+            f"{getattr(viewer, 'email', '')} đề xuất học phần mới cần duyệt.", "/danh-muc", created, viewer,
+        )
+        return self._response(created, viewer)
+
+    def set_subject_status(self, subject_id: str, status: str, reason: str, viewer: Any) -> dict:
+        from modules.catalog.membership import SUBJECT_LEAD, set_member
+
+        self._ensure_catalog_admin(viewer)
+        subject = self._subject_or_404(subject_id)
+        current = subject_status(subject)
+        if status == current:
+            return self._response(subject, viewer)
+        if status not in SUBJECT_TRANSITIONS.get(current, set()):
+            raise ValueError(f"Không chuyển được học phần từ {current} sang {status}")
+        if status == "HOAT_DONG":
+            proposer = subject.get("proposed_by_user_id")
+            if current == "DE_XUAT" and proposer and self._lead_count(subject["_id"]) == 0:
+                set_member(self.db, subject["_id"], proposer, SUBJECT_LEAD, viewer)
+            problems = activation_problems(subject, self._lead_count(subject["_id"]))
+            if problems:
+                raise ValueError("Học phần chưa đủ điều kiện hoạt động: " + "; ".join(problems))
+        record = self._save_subject_fields(
+            subject,
+            {"status": status, "is_active": status == "HOAT_DONG", "status_reason": reason or None},
+            viewer,
+            action="catalog.subject_deactivate" if status == "NGUNG_HOAT_DONG" else "catalog.subject_status",
+        )
+        if status == "NGUNG_HOAT_DONG":
+            self._cancel_queued_generation(subject)
+        proposer = subject.get("proposed_by_user_id")
+        if current == "DE_XUAT" and proposer:
+            approved = status == "HOAT_DONG"
+            self._notify(
+                proposer, "SUBJECT_PROPOSAL_DECIDED",
+                f"Đề xuất học phần {subject['subject_code']} {'được duyệt' if approved else 'bị từ chối'}",
+                reason or "", "/quan-ly-hoc-phan", subject, viewer,
+            )
+        return self._response(record, viewer)
+
+    def list_members(self, subject_id: str, viewer: Any) -> list[dict]:
+        from modules.catalog.membership import subject_members
+
+        subject = self._subject_or_404(subject_id)
+        if not _is_catalog_admin(viewer) and self._decorate(subject, viewer)["_viewer_member_role"] is None:
+            raise PermissionError("Bạn không thuộc học phần này")
+        return json_safe(subject_members(self.db, subject["_id"]))
+
+    def set_member(self, subject_id: str, user_id: str, member_role: str, viewer: Any) -> list[dict]:
+        from modules.catalog.membership import set_member
+
+        self._ensure_catalog_admin(viewer)
+        subject = self._subject_or_404(subject_id)
+        user_oid = object_id(user_id, "user_id")
+        members = set_member(self.db, subject["_id"], user_oid, member_role, viewer)
+        label = "giảng viên phụ trách" if member_role == "PHU_TRACH" else "giảng viên tham gia"
+        self._notify(user_oid, "SUBJECT_ASSIGNED",
+                     f"Bạn được phân công làm {label} học phần {subject['subject_code']}",
+                     subject.get("subject_name", ""), "/quan-ly-hoc-phan", subject, viewer)
+        return json_safe(members)
+
+    def remove_member(self, subject_id: str, user_id: str, viewer: Any) -> list[dict]:
+        from modules.catalog.membership import remove_member
+
+        self._ensure_catalog_admin(viewer)
+        subject = self._subject_or_404(subject_id)
+        user_oid = object_id(user_id, "user_id")
+        members = remove_member(self.db, subject["_id"], user_oid, viewer)
+        self._notify(user_oid, "SUBJECT_UNASSIGNED",
+                     f"Bạn đã được gỡ khỏi học phần {subject['subject_code']}",
+                     subject.get("subject_name", ""), "/quan-ly-hoc-phan", subject, viewer)
+        return json_safe(members)
+
+    def _notify(self, recipient, type_: str, title: str, body: str, link: str, subject: dict, viewer: Any) -> None:
+        from modules.notifications.service import NotificationService
+
+        try:
+            NotificationService(self.db).create(
+                recipient_user_id=recipient, actor_user_id=getattr(viewer, "id", None), type=type_,
+                title=title, body=body, link=link,
+                entity={"type": "SUBJECT", "id": str(subject["_id"])},
+            )
+        except Exception as exc:
+            logger.warning("Failed to send %s notification: %s", type_, exc)
+
+    def _notify_admins(self, type_: str, title: str, body: str, link: str, subject: dict, viewer: Any) -> None:
+        from modules.users.store import active_admin_ids
+
+        try:
+            admin_ids = active_admin_ids(self.db)
+        except Exception as exc:
+            logger.warning("Failed to list admins for %s: %s", type_, exc)
+            return
+        for admin_id in admin_ids:
+            self._notify(admin_id, type_, title, body, link, subject, viewer)
 
     def _find_subject_by_code(self, subject_code: str) -> dict | None:
         if self.subject_repo:
@@ -329,6 +558,42 @@ class CatalogService:
             raise CatalogConflictError("Mã môn học đã tồn tại")
         return normalized
 
+    def _validated_program_ids(self, program_ids: list[str]) -> list[str]:
+        normalized = list(dict.fromkeys(str(item).strip() for item in program_ids if str(item).strip()))
+        for program_id in normalized:
+            program = find_program(self.db, program_id)
+            if not program or not program.get("is_active", True):
+                raise ValueError("Chương trình đào tạo không tồn tại hoặc đã ngưng hoạt động")
+        return normalized
+
+    def _validated_unit_id(self, unit_id: str | None) -> str | None:
+        unit_id = (unit_id or "").strip() or None
+        if unit_id:
+            unit = find_org_unit(self.db, unit_id)
+            if not unit or not unit.get("is_active", True):
+                raise ValueError("Đơn vị quản lý không tồn tại hoặc đã ngưng hoạt động")
+        return unit_id
+
+    def _validated_plo_mappings(self, subject: dict, mappings: list[dict]) -> list[dict]:
+        """CLO chỉ ánh xạ PLO thuộc các CTĐT đã gắn với học phần (mục 5.1, 5.6)."""
+        linked = {str(item) for item in subject.get("program_ids") or []}
+        programs: dict[str, dict | None] = {}
+        result: list[dict] = []
+        for mapping in mappings:
+            program_id = str(mapping.get("program_id") or "").strip()
+            plo_code = str(mapping.get("plo_code") or "").strip().upper()
+            if program_id not in linked:
+                raise ValueError("CLO chỉ ánh xạ PLO của chương trình đào tạo đã gắn với học phần")
+            if program_id not in programs:
+                programs[program_id] = find_program(self.db, program_id)
+            program = programs[program_id] or {}
+            if plo_code not in {str(item.get("plo_code") or "").upper() for item in program.get("plos") or []}:
+                raise ValueError(f"PLO {plo_code} không thuộc chương trình đào tạo {program.get('code', '')}")
+            entry = {"program_id": program_id, "plo_code": plo_code}
+            if entry not in result:
+                result.append(entry)
+        return result
+
     @staticmethod
     def _ensure_child_code_available(
         subject: dict,
@@ -348,58 +613,73 @@ class CatalogService:
         return normalized
 
     def list_subjects(self, viewer: Any = None) -> list[dict]:
+        """Admin sees the whole catalog; a teacher sees the subjects they belong to or proposed."""
+        from modules.catalog.membership import subject_memberships
+
         records = (self.subject_repo.list() if self.subject_repo else
                    self.db.subjects.find().sort("subject_code", 1))
+        if viewer is not None and not _is_catalog_admin(viewer) and getattr(viewer, "role", None) != "Admin":
+            memberships = subject_memberships(self.db, getattr(viewer, "id", None))
+            records = [
+                record for record in records
+                if str(record["_id"]) in memberships
+                or record.get("proposed_by_user_id") == getattr(viewer, "id", None)
+            ]
         return [
-            _subject_response(record, self._usage_counts(record), viewer)
+            self._response(record, viewer)
             for record in records
         ]
 
-    def create_subject(self, payload: SubjectPayload, viewer: Any = None) -> dict:
+    def _new_subject_record(self, payload: SubjectPayload, viewer: Any, *, status: str) -> dict:
         now = utc_now()
-        subject_code = self._ensure_subject_code_available(payload.subject_code)
-        record = {
+        return {
             "_id": ObjectId(),
             "schema_version": SCHEMA_VERSION,
-            "subject_code": subject_code,
+            "subject_code": self._ensure_subject_code_available(payload.subject_code),
             "subject_name": payload.subject_name,
             "description": payload.description,
+            "credits": payload.credits,
+            "program_ids": self._validated_program_ids(payload.program_ids),
+            "managing_unit_id": self._validated_unit_id(payload.managing_unit_id),
             "chapters": [],
             "learning_outcomes": [],
-            "is_active": payload.is_active,
+            "status": status,
+            "is_active": status == "HOAT_DONG",
+            "active_syllabus_version": "default",
             "created_at": now,
             "updated_at": now,
             "owner_id": getattr(viewer, "id", None),
             "owner_email": getattr(viewer, "email", "") or "",
         }
+
+    def _insert_subject(self, record: dict, viewer: Any) -> dict:
         if self.subject_repo:
-            record = self.subject_repo.create(record, viewer)
-        else:
-            try:
-                self.db.subjects.insert_one(record)
-            except DuplicateKeyError as exc:
-                raise CatalogConflictError("Mã môn học đã tồn tại") from exc
-            self._audit("catalog.subject_create", "subject", record, viewer, SUBJECT_AUDIT_FIELDS,
-                        label=record["subject_code"])
-        return _subject_response(record, self._usage_counts(record), viewer)
+            return self.subject_repo.create(record, viewer)
+        try:
+            self.db.subjects.insert_one(record)
+        except DuplicateKeyError as exc:
+            raise CatalogConflictError("Mã môn học đã tồn tại") from exc
+        self._audit("catalog.subject_create", "subject", record, viewer, SUBJECT_AUDIT_FIELDS,
+                    label=record["subject_code"])
+        return record
+
+    def create_subject(self, payload: SubjectPayload, viewer: Any = None) -> dict:
+        """Admin creates an official subject in DE_XUAT; it becomes HOAT_DONG once CLOs and a lead
+        are declared and Admin activates it (mục 5.6)."""
+        self._ensure_catalog_admin(viewer)
+        record = self._new_subject_record(payload, viewer, status="DE_XUAT")
+        return self._response(self._insert_subject(record, viewer), viewer)
 
     def deactivate_subject(self, subject_id: str, viewer: Any = None) -> dict:
-        """Xoá mềm học phần: giữ nguyên dữ liệu lịch sử, chỉ ẩn khỏi danh sách chọn."""
+        """Ngưng hoạt động (chỉ đọc); dữ liệu lịch sử giữ nguyên."""
+        self._ensure_catalog_admin(viewer)
         subject = self._subject_or_404(subject_id)
-        self._ensure_can_manage(subject, viewer)
-        previous = _audit_snapshot(subject, SUBJECT_AUDIT_FIELDS)
-        if self.subject_repo:
-            record = self.subject_repo.update(subject["_id"], {"is_active": False}, viewer,
-                                              deactivate=True)
-        else:
-            record = self.db.subjects.find_one_and_update(
-                {"_id": subject["_id"]},
-                {"$set": {"is_active": False, "updated_at": utc_now()}},
-                return_document=ReturnDocument.AFTER,
-            )
-            self._audit("catalog.subject_deactivate", "subject", record, viewer, SUBJECT_AUDIT_FIELDS,
-                        before=previous, label=record["subject_code"])
-        return _subject_response(record, self._usage_counts(record), viewer)
+        current = subject_status(subject)
+        if current == "NGUNG_HOAT_DONG":
+            return self._response(subject, viewer)
+        if current != "HOAT_DONG":
+            raise ValueError("Chỉ học phần đang hoạt động mới ngưng được; đề xuất cần duyệt hoặc từ chối")
+        return self.set_subject_status(subject_id, "NGUNG_HOAT_DONG", "Admin ngưng hoạt động", viewer)
 
     def update_subject(
         self,
@@ -407,11 +687,17 @@ class CatalogService:
         payload: SubjectUpdatePayload,
         viewer: Any = None,
     ) -> dict:
+        self._ensure_catalog_admin(viewer)
         subject = self._subject_or_404(subject_id)
-        self._ensure_can_manage(subject, viewer)
         previous = _audit_snapshot(subject, SUBJECT_AUDIT_FIELDS)
         fields = payload.model_dump(exclude_unset=True, exclude_none=True)
         confirm_code_change = fields.pop("confirm_code_change", False)
+        requested_active = fields.pop("is_active", None)
+        if requested_active is not None and requested_active != (subject_status(subject) == "HOAT_DONG"):
+            target = "HOAT_DONG" if requested_active else "NGUNG_HOAT_DONG"
+            subject = self._subject_or_404(
+                self.set_subject_status(subject_id, target, "Admin cập nhật trạng thái", viewer)["id"]
+            )
         if "subject_code" in fields:
             fields["subject_code"] = self._ensure_subject_code_available(
                 fields["subject_code"],
@@ -429,8 +715,21 @@ class CatalogService:
                         f"Học phần đang được dùng ({detail}). Các phiên bản câu hỏi đã lưu vẫn ghi mã cũ; "
                         "xác nhận nếu vẫn muốn đổi mã."
                     )
+        if "program_ids" in fields:
+            fields["program_ids"] = self._validated_program_ids(fields["program_ids"])
+            removed = {str(item) for item in subject.get("program_ids") or []} - set(fields["program_ids"])
+            if any(
+                str(mapping.get("program_id")) in removed
+                for clo in subject.get("learning_outcomes") or []
+                for mapping in clo.get("plo_mappings") or []
+            ):
+                raise CatalogConflictError(
+                    "Không gỡ được chương trình đào tạo đang có CLO ánh xạ PLO; hãy sửa ánh xạ CLO trước"
+                )
+        if "managing_unit_id" in fields:
+            fields["managing_unit_id"] = self._validated_unit_id(fields["managing_unit_id"])
         if not fields:
-            return _subject_response(subject, self._usage_counts(subject), viewer)
+            return self._response(subject, viewer)
         if self.subject_repo:
             record = self.subject_repo.update(subject["_id"], fields, viewer)
         else:
@@ -442,7 +741,7 @@ class CatalogService:
             )
             self._audit("catalog.subject_update", "subject", record, viewer, SUBJECT_AUDIT_FIELDS,
                         before=previous, label=record["subject_code"])
-        return _subject_response(record, self._usage_counts(record), viewer)
+        return self._response(record, viewer)
 
     def add_chapter(
         self,
@@ -479,7 +778,7 @@ class CatalogService:
             )
             self._audit("catalog.chapter_create", "chapter", chapter, viewer, CHAPTER_AUDIT_FIELDS,
                         label=chapter["chapter_code"], metadata={"subject_id": str(subject["_id"])})
-        return _subject_response(record, self._usage_counts(record), viewer)
+        return self._response(record, viewer)
 
     def update_chapter(
         self,
@@ -504,7 +803,7 @@ class CatalogService:
                 current_child_id=chapter_oid,
             )
         if not fields:
-            return _subject_response(subject, self._usage_counts(subject), viewer)
+            return self._response(subject, viewer)
         now = utc_now()
         if self.subject_repo:
             chapter = {"_id": chapter_oid, **fields, "updated_at": now}
@@ -529,7 +828,219 @@ class CatalogService:
             self._audit("catalog.chapter_update", "chapter", updated_chapter, viewer, CHAPTER_AUDIT_FIELDS,
                         before=previous,
                         label=updated_chapter["chapter_code"], metadata={"subject_id": str(subject["_id"])})
-        return _subject_response(record, self._usage_counts(record), viewer)
+        return self._response(record, viewer)
+
+    def preview_syllabus_import(
+        self,
+        subject_id: str,
+        file_bytes: bytes,
+        *,
+        filename: str = "",
+        viewer: Any = None,
+    ) -> dict:
+        subject = self._subject_or_404(subject_id)
+        self._ensure_can_manage(subject, viewer)
+        try:
+            text = extract_pdf_text(file_bytes)
+            parsed = parse_ctu_course_outline(text, source_filename=filename)
+        except SyllabusParseError as exc:
+            raise ValueError(str(exc)) from exc
+
+        warnings = list(parsed.get("warnings") or [])
+        outline_code = (parsed.get("subject_code") or "").strip().upper()
+        subject_code = str(subject.get("subject_code") or "").strip().upper()
+        if outline_code and subject_code and outline_code != subject_code:
+            warnings.append(
+                f"Mã trong đề cương ({outline_code}) khác mã học phần đang chọn ({subject_code})."
+            )
+
+        return {
+            "subject_id": str(subject["_id"]),
+            "subject_code": parsed.get("subject_code"),
+            "subject_name": parsed.get("subject_name"),
+            "description": parsed.get("description") or "",
+            "credits": parsed.get("credits"),
+            "chapters": [SyllabusChapterDraft.model_validate(item).model_dump() for item in parsed.get("chapters") or []],
+            "clos": [SyllabusCloDraft.model_validate(item).model_dump() for item in parsed.get("clos") or []],
+            "warnings": warnings,
+            "source_filename": filename or parsed.get("source_filename") or "",
+        }
+
+    def apply_syllabus_import(
+        self,
+        subject_id: str,
+        payload: SyllabusImportApplyPayload,
+        viewer: Any = None,
+    ) -> dict:
+        subject = self._subject_or_404(subject_id)
+        self._ensure_can_manage(subject, viewer)
+        if not payload.chapters and not payload.clos:
+            raise ValueError("Không có chương hoặc CLO để áp dụng từ đề cương")
+
+        warnings: list[str] = []
+        created_chapters: list[str] = []
+        skipped_chapters: list[str] = []
+        created_clos: list[str] = []
+        skipped_clos: list[str] = []
+
+        if payload.fill_subject_meta:
+            meta_fields: dict[str, Any] = {}
+            description = (payload.description or "").strip()
+            if description and not str(subject.get("description") or "").strip():
+                meta_fields["description"] = description[:2000]
+            if payload.credits and not subject.get("credits"):
+                meta_fields["credits"] = payload.credits
+            if meta_fields:
+                if self.subject_repo:
+                    subject = self.subject_repo.update(subject["_id"], meta_fields, viewer)
+                    subject = self._subject_or_404(subject_id)
+                else:
+                    meta_fields["updated_at"] = utc_now()
+                    subject = self.db.subjects.find_one_and_update(
+                        {"_id": subject["_id"]},
+                        {"$set": meta_fields},
+                        return_document=ReturnDocument.AFTER,
+                    ) or subject
+                    self._audit(
+                        "catalog.subject_update",
+                        "subject",
+                        subject,
+                        viewer,
+                        SUBJECT_AUDIT_FIELDS,
+                        label=subject.get("subject_code"),
+                        metadata={"source": "syllabus_import"},
+                    )
+
+        existing_chapter_codes = {
+            str(item.get("chapter_code") or "").strip().upper()
+            for item in subject.get("chapters") or []
+        }
+        for chapter in payload.chapters:
+            code = chapter.chapter_code.strip().upper()
+            if code in existing_chapter_codes:
+                skipped_chapters.append(chapter.chapter_code)
+                continue
+            try:
+                self.add_chapter(
+                    subject_id,
+                    ChapterPayload(
+                        chapter_code=chapter.chapter_code,
+                        chapter_name=chapter.chapter_name,
+                        sequence_no=chapter.sequence_no,
+                        is_active=True,
+                    ),
+                    viewer,
+                )
+            except ValueError as exc:
+                warnings.append(f"Chương {chapter.chapter_code}: {exc}")
+                skipped_chapters.append(chapter.chapter_code)
+                continue
+            created_chapters.append(chapter.chapter_code)
+            existing_chapter_codes.add(code)
+
+        subject = self._subject_or_404(subject_id)
+        chapter_id_by_code = {
+            str(item.get("chapter_code") or "").strip().upper(): str(_subdoc_id(item))
+            for item in subject.get("chapters") or []
+            if _subdoc_id(item) is not None
+        }
+        existing_clo_codes = {
+            str(item.get("clo_code") or "").strip().upper()
+            for item in subject.get("learning_outcomes") or []
+        }
+        program_plo_index = self._program_plo_index(subject)
+
+        for clo in payload.clos:
+            code = clo.clo_code.strip().upper()
+            if code in existing_clo_codes:
+                skipped_clos.append(clo.clo_code)
+                continue
+            chapter_ids = []
+            for chapter_code in clo.chapter_codes:
+                chapter_id = chapter_id_by_code.get(chapter_code.strip().upper())
+                if chapter_id:
+                    chapter_ids.append(chapter_id)
+                else:
+                    warnings.append(
+                        f"CLO {clo.clo_code}: không tìm thấy chương {chapter_code} để gắn."
+                    )
+            plo_mappings = self._match_plo_mappings(clo.plo_codes, program_plo_index, warnings, clo.clo_code)
+            try:
+                self.add_learning_outcome(
+                    subject_id,
+                    LearningOutcomePayload(
+                        clo_code=clo.clo_code,
+                        description=clo.description,
+                        target_weight=clo.target_weight,
+                        is_active=True,
+                        clo_type=clo.clo_type,
+                        bloom_target=clo.bloom_target,
+                        chapter_ids=chapter_ids,
+                        plo_mappings=[PloMapping(**item) for item in plo_mappings],
+                    ),
+                    viewer,
+                )
+            except ValueError as exc:
+                warnings.append(f"CLO {clo.clo_code}: {exc}")
+                skipped_clos.append(clo.clo_code)
+                continue
+            created_clos.append(clo.clo_code)
+            existing_clo_codes.add(code)
+
+        subject = self._subject_or_404(subject_id)
+        return {
+            "subject": self._response(subject, viewer),
+            "created_chapters": created_chapters,
+            "created_clos": created_clos,
+            "skipped_chapters": skipped_chapters,
+            "skipped_clos": skipped_clos,
+            "warnings": warnings,
+        }
+
+    def _program_plo_index(self, subject: dict) -> list[tuple[str, set[str]]]:
+        index: list[tuple[str, set[str]]] = []
+        for program_id in subject.get("program_ids") or []:
+            program = find_program(self.db, str(program_id))
+            if not program:
+                continue
+            codes = {
+                str(item.get("plo_code") or "").strip().upper()
+                for item in program.get("plos") or []
+                if str(item.get("plo_code") or "").strip()
+            }
+            index.append((str(program_id), codes))
+        return index
+
+    @staticmethod
+    def _match_plo_mappings(
+        plo_codes: list[str],
+        program_plo_index: list[tuple[str, set[str]]],
+        warnings: list[str],
+        clo_code: str,
+    ) -> list[dict[str, str]]:
+        mappings: list[dict[str, str]] = []
+        for raw in plo_codes:
+            wanted = str(raw or "").strip().upper()
+            if not wanted:
+                continue
+            matched = False
+            wanted_compact = wanted.replace(".", "")
+            for program_id, codes in program_plo_index:
+                for code in codes:
+                    # Tolerate outline variants like 2.2.1.A vs 2.2.1A.
+                    if code == wanted or code.replace(".", "") == wanted_compact:
+                        entry = {"program_id": program_id, "plo_code": code}
+                        if entry not in mappings:
+                            mappings.append(entry)
+                        matched = True
+                        break
+                if matched:
+                    break
+            if not matched and program_plo_index:
+                warnings.append(
+                    f"CLO {clo_code}: không khớp PLO {raw} với CTĐT đã gắn học phần."
+                )
+        return mappings
 
     def add_learning_outcome(
         self,
@@ -537,9 +1048,12 @@ class CatalogService:
         payload: LearningOutcomePayload,
         viewer: Any = None,
     ) -> dict:
+        """Admin adds a CLO directly (HIEU_LUC); a subject lead proposes one (DE_XUAT, mục 5.7)."""
         now = utc_now()
         subject = self._subject_or_404(subject_id)
-        self._ensure_can_manage(subject, viewer)
+        is_admin = _is_catalog_admin(viewer)
+        if not is_admin:
+            self._ensure_can_manage(subject, viewer)
         clo_code = self._ensure_child_code_available(
             subject,
             "learning_outcomes",
@@ -551,10 +1065,25 @@ class CatalogService:
             "clo_code": clo_code,
             "description": payload.description,
             "target_weight": payload.target_weight,
-            "is_active": payload.is_active,
+            "is_active": payload.is_active and is_admin,
+            "clo_type": payload.clo_type,
+            "bloom_target": payload.bloom_target,
+            "syllabus_version": payload.syllabus_version or subject.get("active_syllabus_version") or "default",
+            "version": 1,
+            "status": "HIEU_LUC" if is_admin else "DE_XUAT",
+            "chapter_ids": [str(object_id(item, "chapter_id")) for item in payload.chapter_ids],
+            "plo_mappings": self._validated_plo_mappings(
+                subject, [item.model_dump() for item in payload.plo_mappings],
+            ),
+            "proposed_by_user_id": None if is_admin else getattr(viewer, "id", None),
             "created_at": now,
             "updated_at": now,
         }
+        if not is_admin:
+            self._notify_admins(
+                "CLO_PROPOSED", f"Đề xuất CLO {clo_code} cho học phần {subject['subject_code']}",
+                payload.description, "/danh-muc", subject, viewer,
+            )
         if self.subject_repo:
             record = self.subject_repo.save_child(subject["_id"], "clo", outcome, viewer,
                                                   create=True)
@@ -566,7 +1095,7 @@ class CatalogService:
             )
             self._audit("catalog.clo_create", "clo", outcome, viewer, CLO_AUDIT_FIELDS,
                         label=outcome["clo_code"], metadata={"subject_id": str(subject["_id"])})
-        return _subject_response(record, self._usage_counts(record), viewer)
+        return self._response(record, viewer)
 
     def update_learning_outcome(
         self,
@@ -575,16 +1104,30 @@ class CatalogService:
         payload: LearningOutcomeUpdatePayload,
         viewer: Any = None,
     ) -> dict:
+        """Admin edits a CLO; changing content/Bloom of a CLO in use creates a new CLO version (mục 5.7)."""
+        self._ensure_catalog_admin(viewer)
         subject = self._subject_or_404(subject_id)
-        self._ensure_can_manage(subject, viewer)
         clo_oid = object_id(clo_id, "clo_id")
         if not any(
             _subdoc_id(item) == clo_oid
             for item in subject.get("learning_outcomes") or []
         ):
             raise LookupError("Không tìm thấy CLO")
-        previous = _audit_snapshot(_child(subject, "learning_outcomes", clo_oid), CLO_AUDIT_FIELDS)
+        current_clo = _child(subject, "learning_outcomes", clo_oid) or {}
+        previous = _audit_snapshot(current_clo, CLO_AUDIT_FIELDS)
         fields = payload.model_dump(exclude_unset=True, exclude_none=True)
+        if "chapter_ids" in fields:
+            fields["chapter_ids"] = [str(object_id(item, "chapter_id")) for item in fields["chapter_ids"]]
+        if "plo_mappings" in fields:
+            fields["plo_mappings"] = self._validated_plo_mappings(subject, fields["plo_mappings"])
+        if "is_active" in fields:
+            fields["status"] = "HIEU_LUC" if fields["is_active"] else "NGUNG"
+        content_changed = any(
+            key in fields and fields[key] != current_clo.get(key)
+            for key in ("description", "bloom_target", "clo_type")
+        )
+        if content_changed and self._count_questions_using(clo_id=clo_oid):
+            fields["version"] = int(current_clo.get("version") or 1) + 1
         if "clo_code" in fields:
             fields["clo_code"] = self._ensure_child_code_available(
                 subject,
@@ -594,7 +1137,7 @@ class CatalogService:
                 current_child_id=clo_oid,
             )
         if not fields:
-            return _subject_response(subject, self._usage_counts(subject), viewer)
+            return self._response(subject, viewer)
         now = utc_now()
         if self.subject_repo:
             outcome = {"_id": clo_oid, **fields, "updated_at": now}
@@ -619,7 +1162,45 @@ class CatalogService:
             self._audit("catalog.clo_update", "clo", updated_clo, viewer, CLO_AUDIT_FIELDS,
                         before=previous,
                         label=updated_clo["clo_code"], metadata={"subject_id": str(subject["_id"])})
-        return _subject_response(record, self._usage_counts(record), viewer)
+        if content_changed or "status" in fields:
+            from modules.questions.flags import flag_questions_for_clo
+
+            try:
+                flag_questions_for_clo(self.db, updated_clo, content_changed=content_changed)
+            except Exception as exc:
+                logger.warning("Failed to flag questions for CLO %s: %s", clo_oid, exc)
+        return self._response(record, viewer)
+
+    def set_clo_status(self, subject_id: str, clo_id: str, status: str, reason: str, viewer: Any) -> dict:
+        """DE_XUAT -> HIEU_LUC | TU_CHOI; HIEU_LUC -> NGUNG (Admin)."""
+        self._ensure_catalog_admin(viewer)
+        subject = self._subject_or_404(subject_id)
+        clo_oid = object_id(clo_id, "clo_id")
+        clo = _child(subject, "learning_outcomes", clo_oid)
+        if not clo:
+            raise LookupError("Không tìm thấy CLO")
+        current = clo.get("status") or ("HIEU_LUC" if clo.get("is_active", True) else "NGUNG")
+        allowed = {"DE_XUAT": {"HIEU_LUC", "TU_CHOI"}, "HIEU_LUC": {"NGUNG"}, "NGUNG": {"HIEU_LUC"}}
+        if status != current and status not in allowed.get(current, set()):
+            raise ValueError(f"Không chuyển được CLO từ {current} sang {status}")
+        return self.update_learning_outcome(
+            subject_id, clo_id, LearningOutcomeUpdatePayload(is_active=status == "HIEU_LUC"), viewer,
+        ) if status in {"HIEU_LUC", "NGUNG"} else self._reject_clo(subject, clo, reason, viewer)
+
+    def _reject_clo(self, subject: dict, clo: dict, reason: str, viewer: Any) -> dict:
+        now = utc_now()
+        fields = {"status": "TU_CHOI", "is_active": False, "status_reason": reason or None}
+        if self.subject_repo:
+            record = self.subject_repo.save_child(subject["_id"], "clo", {"_id": clo["_id"], **fields,
+                                                  "updated_at": now}, viewer, create=False)
+        else:
+            record = self.db.subjects.find_one_and_update(
+                {"_id": subject["_id"], "learning_outcomes._id": clo["_id"]},
+                {"$set": {**{f"learning_outcomes.$.{key}": value for key, value in fields.items()},
+                          "updated_at": now}},
+                return_document=ReturnDocument.AFTER,
+            )
+        return self._response(record, viewer)
 
     def list_ai_models(self) -> list[dict]:
         if self.ai_repo:

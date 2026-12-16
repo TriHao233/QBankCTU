@@ -7,8 +7,10 @@ from core.dependencies import (
     CurrentUser,
     require_admin,
     require_permissions,
-    require_reviewer_or_admin,
-    require_teacher_reviewer_or_admin,
+    require_authenticated,
+    require_question_author,
+    require_question_reviewer,
+    require_review_reader,
 )
 from modules.questions.workflow_schemas import (
     AutoAssignRequest,
@@ -21,6 +23,7 @@ from modules.questions.workflow_schemas import (
     ReviewCreateRequest,
     ReviewDraftUpsertRequest,
     ReviewPolicyPayload,
+    RevisionCancelRequest,
     SecondaryReviewRequest,
 )
 from modules.questions.workflow_service import (
@@ -28,7 +31,7 @@ from modules.questions.workflow_service import (
     get_workflow_service,
 )
 
-require_moodle_publisher = require_permissions("reviews.manage", "questions.export_moodle")
+require_moodle_publisher = require_permissions("questions.export_moodle")
 router = APIRouter(prefix=f"{settings.api_prefix}/questions", tags=["Question workflow"])
 
 
@@ -46,7 +49,7 @@ def _translate_workflow_error(exc: Exception):
 
 @router.get("/review-dashboard")
 def review_dashboard(
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_review_reader),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -81,7 +84,7 @@ def review_subject_suggestions(
 
 @router.get("/review-policy")
 def get_review_policy(
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_review_reader),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     return service.get_review_policy()
@@ -102,7 +105,7 @@ def update_review_policy(
 @router.get("/{question_id}/review-draft")
 def get_review_draft(
     question_id: str,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -115,7 +118,7 @@ def get_review_draft(
 def save_review_draft(
     question_id: str,
     payload: ReviewDraftUpsertRequest,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -127,7 +130,7 @@ def save_review_draft(
 @router.delete("/{question_id}/review-draft")
 def delete_review_draft(
     question_id: str,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -140,7 +143,7 @@ def delete_review_draft(
 def evaluate_question(
     question_id: str,
     payload: EvaluationCreateRequest,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -153,20 +156,41 @@ def evaluate_question(
 async def auto_evaluate_question(
     question_id: str,
     payload: AutoEvaluationRequest,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
-        job = await asyncio.to_thread(
-            service.enqueue_auto_evaluation,
+        return await asyncio.to_thread(
+            service.request_ai_check,
             question_id,
-            expected_version=payload.expected_version,
-            requested_by_user_id=current_user.id,
-            evaluator_model_code=payload.evaluator_model_code,
-            fallback_to_heuristic=payload.fallback_to_heuristic,
-            trigger="REVIEWER_REQUEST",
+            payload,
+            current_user,
         )
-        return job
+    except Exception as exc:
+        _translate_workflow_error(exc)
+
+
+@router.post("/{question_id}/withdraw")
+def withdraw_question(
+    question_id: str,
+    current_user: CurrentUser = Depends(require_authenticated),
+    service: QuestionWorkflowService = Depends(get_workflow_service),
+):
+    try:
+        return service.withdraw_from_review(question_id, current_user)
+    except Exception as exc:
+        _translate_workflow_error(exc)
+
+
+@router.post("/{question_id}/revision/cancel")
+def cancel_question_revision(
+    question_id: str,
+    payload: RevisionCancelRequest,
+    current_user: CurrentUser = Depends(require_question_author),
+    service: QuestionWorkflowService = Depends(get_workflow_service),
+):
+    try:
+        return service.cancel_revision(question_id, payload.expected_version, current_user)
     except Exception as exc:
         _translate_workflow_error(exc)
 
@@ -174,7 +198,7 @@ async def auto_evaluate_question(
 @router.get("/{question_id}/evaluations")
 def evaluation_history(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -187,7 +211,7 @@ def evaluation_history(
 def review_question(
     question_id: str,
     payload: ReviewCreateRequest,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -199,7 +223,7 @@ def review_question(
 @router.post("/{question_id}/review-assignment/claim")
 def claim_review_question(
     question_id: str,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -211,7 +235,7 @@ def claim_review_question(
 @router.post("/{question_id}/review-assignment/release")
 def release_review_question(
     question_id: str,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -223,7 +247,7 @@ def release_review_question(
 @router.post("/{question_id}/review-assignment/renew")
 def renew_review_question(
     question_id: str,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_question_reviewer),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -248,7 +272,7 @@ def assign_review_question(
 @router.get("/{question_id}/reviews")
 def review_history(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -260,7 +284,7 @@ def review_history(
 @router.get("/{question_id}/comments")
 def comment_thread(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -273,7 +297,7 @@ def comment_thread(
 def add_question_comment(
     question_id: str,
     payload: QuestionCommentCreateRequest,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -287,7 +311,7 @@ def update_question_comment(
     question_id: str,
     comment_id: str,
     payload: QuestionCommentUpdateRequest,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -300,7 +324,7 @@ def update_question_comment(
 def delete_question_comment(
     question_id: str,
     comment_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -313,7 +337,7 @@ def delete_question_comment(
 def set_secondary_review(
     question_id: str,
     payload: SecondaryReviewRequest,
-    current_user: CurrentUser = Depends(require_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -330,7 +354,21 @@ def publish_question_to_moodle(
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
-        return service.publish_to_moodle(question_id, payload, current_user.id, current_user.role)
+        return service.publish_to_moodle(
+            question_id, payload, current_user.id, current_user.role, current_user=current_user,
+        )
+    except Exception as exc:
+        _translate_workflow_error(exc)
+
+
+@router.get("/{question_id}/moodle-courses")
+def moodle_courses_for_question(
+    question_id: str,
+    current_user: CurrentUser = Depends(require_moodle_publisher),
+    service: QuestionWorkflowService = Depends(get_workflow_service),
+):
+    try:
+        return {"items": service.moodle_courses(question_id, current_user)}
     except Exception as exc:
         _translate_workflow_error(exc)
 
@@ -338,7 +376,7 @@ def publish_question_to_moodle(
 @router.get("/{question_id}/moodle-publications")
 def moodle_publication_history(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:
@@ -351,7 +389,7 @@ def moodle_publication_history(
 def export_question_to_moodle(
     question_id: str,
     format: str = Query("gift", pattern="^(gift|xml)$"),
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
     try:

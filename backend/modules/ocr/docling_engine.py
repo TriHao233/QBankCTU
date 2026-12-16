@@ -53,9 +53,12 @@ def _ocr_form_data() -> tuple[list[tuple[str, str]], str]:
     return [("ocr_custom_config", json.dumps(custom_config, ensure_ascii=True))], backend
 
 
-def ocr_pdf(file_path: str) -> dict[str, Any]:
+def ocr_pdf(file_path: str, *, force_ocr: bool = True) -> dict[str, Any]:
     """
     Gửi PDF tới Docling qua API bất đồng bộ, chờ kết quả và nhận về Markdown có cấu trúc.
+
+    ``force_ocr=True`` for scanned/inadequate pages; set False only for optional
+    layout enrichment of pages that already have a usable text layer.
     """
     path = Path(file_path)
     if not path.exists():
@@ -69,7 +72,7 @@ def ocr_pdf(file_path: str) -> dict[str, Any]:
         ("to_formats", "md"),
         ("to_formats", "json"),
         ("do_ocr", "true"),
-        ("force_ocr", "false"),
+        ("force_ocr", "true" if force_ocr else "false"),
         ("images_scale", str(settings.docling_images_scale)),
         ("table_mode", settings.docling_table_mode),
         ("do_table_structure", str(settings.docling_do_table_structure).lower()),
@@ -349,7 +352,9 @@ def ocr_pdf_pages(file_path: str, page_numbers: list[int]) -> dict[int, dict[str
     try:
         with handle:
             writer.write(handle)
-        result = ocr_pdf(str(temp_path))
+        # Selected pages are already filtered to OCR/layout needs; force OCR for
+        # scan/inadequate pages so Docling does not trust an empty text layer.
+        result = ocr_pdf(str(temp_path), force_ocr=True)
     finally:
         try:
             os.remove(temp_path)

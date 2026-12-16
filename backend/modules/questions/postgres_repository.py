@@ -14,7 +14,10 @@ from core.postgres_audit import write_postgres_audit_event
 from db.bson_json import restore
 from db.copy_business_data import projected_rows, upsert
 from modules.notifications.postgres_repository import insert_notifications
-from modules.questions.repository import object_id, utc_now
+from modules.questions.ai_check import fields_after_ai_result
+from modules.questions.classification_rules import primary_clo_id
+from modules.questions.repository import edited_evaluation_status, object_id, utc_now
+from modules.questions.revision import revision_status_of
 
 
 def _question(row: dict | None) -> dict | None:
@@ -38,6 +41,14 @@ def _question(row: dict | None) -> dict | None:
         "review_assignment": restore(row["assignment"] or {}),
         "created_at": row["created_at"], "updated_at": row["updated_at"],
     })
+    if "primary_clo_id" in row:
+        record.update({
+            "primary_clo_id": ObjectId(row["primary_clo_id"]) if row["primary_clo_id"] else None,
+            "flags": list(row["flags"] or []),
+            "ai_check_required": bool(row["ai_check_required"]),
+            "ai_check_label": row["ai_check_label"],
+            "revision_status": row["revision_status"],
+        })
     return record
 
 
@@ -59,6 +70,12 @@ def _version(row: dict | None) -> dict | None:
         "created_at": row["created_at"],
     })
     return record
+
+
+def _holds_review_lock(question: dict, now) -> bool:
+    assignment = question.get("review_assignment") or {}
+    expires = assignment.get("lock_expires_at")
+    return assignment.get("status") == "IN_REVIEW" and (expires is None or expires > now)
 
 
 def _escape_like(text: str) -> str:
@@ -139,10 +156,12 @@ class PostgresQuestionRepository:
             for table, row in projected_rows("question_evaluations", evaluation):
                 upsert(conn, table, row)
             before = question.get("quality_summary") or {}
+            transition = fields_after_ai_result(question, evaluation["created_at"])
             question.update(evaluation_status=evaluation_status,
                             quality_summary=quality_summary,
-                            updated_at=evaluation["created_at"])
+                            updated_at=evaluation["created_at"], **transition)
             self._save_question(conn, question)
+            question["_ai_check_transition"] = transition
             write_postgres_audit_event(
                 conn, action="QUESTION_EVALUATED", entity_type="question",
                 entity_id=question["_id"],
@@ -327,13 +346,12 @@ class PostgresQuestionRepository:
                     or question.get("latest_review_id") != expected_latest_review_id):
                 raise RuntimeError("VERSION_CONFLICT")
             actor_id = review["reviewer_user_id"]
-            if actor_role != "Admin":
-                assignment = question.get("review_assignment") or {}
-                expires = assignment.get("lock_expires_at")
-                if (assignment.get("status") != "IN_REVIEW"
-                        or assignment.get("reviewer_user_id") != actor_id
-                        or (expires is not None and expires <= utc_now())):
-                    raise PermissionError("Bạn cần claim câu hỏi trước khi kiểm duyệt")
+            assignment = question.get("review_assignment") or {}
+            expires = assignment.get("lock_expires_at")
+            if (assignment.get("status") != "IN_REVIEW"
+                    or assignment.get("reviewer_user_id") != actor_id
+                    or (expires is not None and expires <= utc_now())):
+                raise PermissionError("Bạn cần nhận duyệt câu hỏi trước khi quyết định")
             interrupted = review.get("interrupted_evaluation_job_ids") or []
             if interrupted:
                 now = review["reviewed_at"]
@@ -381,7 +399,8 @@ class PostgresQuestionRepository:
                     "review_form": review.get("review_form") or {},
                     "secondary_review": question.get("secondary_review") or {},
                     "interrupted_evaluation_job_ids": [str(item) for item in interrupted],
-                    "self_review_reason": review.get("self_review_reason") or "",
+                    "review_label": review.get("review_label"),
+                    "rejection_type": review.get("rejection_type"),
                 },
             )
             insert_notifications(conn, notifications)
@@ -602,13 +621,43 @@ class PostgresQuestionRepository:
             insert_notifications(conn, notifications)
             return True
 
+    def lock_expiry_candidates(self, now, limit: int) -> list[dict]:
+        with postgres_connection() as conn:
+            rows = conn.execute(
+                """SELECT * FROM questions
+                   WHERE lifecycle_status='ACTIVE' AND review_status='PENDING'
+                     AND assignment->>'status' = 'IN_REVIEW'
+                     AND (assignment->>'lock_expires_at')::timestamptz <= %s
+                     AND (assignment->>'lock_expiry_notified_at') IS DISTINCT FROM
+                         assignment->>'lock_expires_at'
+                   ORDER BY (assignment->>'lock_expires_at')::timestamptz, id
+                   LIMIT %s""",
+                (now, limit),
+            ).fetchall()
+        return [_question(row) for row in rows]
+
+    def mark_lock_expiry_notified(self, question_id: ObjectId, lock_expires_at,
+                                  notifications: list[dict] | None = None) -> bool:
+        with postgres_connection() as conn:
+            pair = self._pair(conn, question_id, lock=True)
+            if not pair or pair[0]["review_status"] != "PENDING":
+                return False
+            question = pair[0]
+            assignment = question.get("review_assignment") or {}
+            if (assignment.get("lock_expires_at") != lock_expires_at
+                    or assignment.get("lock_expiry_notified_at") == lock_expires_at):
+                return False
+            question["review_assignment"] = {**assignment, "lock_expiry_notified_at": lock_expires_at}
+            self._save_question(conn, question)
+            insert_notifications(conn, notifications)
+            return True
+
     def record_moodle_publication(self, publication: dict, *,
                                   expected_version_id: ObjectId) -> dict:
         """Ghi publication theo idempotency key và đánh dấu PUBLISHED cùng transaction."""
         with postgres_connection() as conn:
             pair = self._pair(conn, publication["question_id"], lock=True)
-            if (not pair or pair[1]["_id"] != expected_version_id
-                    or pair[0]["review_status"] != "APPROVED"):
+            if not pair or pair[0].get("approved_version_id") != expected_version_id:
                 raise RuntimeError("VERSION_CONFLICT")
             question, _version = pair
             row = conn.execute(
@@ -813,7 +862,9 @@ class PostgresQuestionRepository:
         )
 
     def claim_review(self, question_id: str | ObjectId, *, actor_user_id: ObjectId,
-                     actor_role: str, lock_expires_at, now) -> tuple[dict, dict]:
+                     actor_role: str, lock_expires_at, now,
+                     authorize=None) -> tuple[dict, dict]:
+        """``authorize(question, version)`` raises when the actor may not review it."""
         with postgres_connection() as conn:
             pair = self._pair(conn, question_id, lock=True)
             if not pair:
@@ -825,16 +876,14 @@ class PostgresQuestionRepository:
             if (secondary.get("status") == "AWAITING_SECONDARY"
                     and secondary.get("primary_reviewer_user_id") == actor_user_id):
                 raise PermissionError("Người duyệt lần đầu không được nhận lượt duyệt lần hai")
-            if actor_role != "Admin" and actor_user_id in {
-                question.get("created_by_user_id"), version.get("created_by_user_id"),
-            }:
-                raise PermissionError("Bạn không thể kiểm duyệt câu hỏi do chính mình tạo hoặc chỉnh sửa")
+            if authorize is not None:
+                authorize(question, version)
             previous = question.get("review_assignment") or {}
             expires = previous.get("lock_expires_at")
-            if (actor_role != "Admin" and previous.get("status") != "UNASSIGNED"
+            if (previous.get("status") not in (None, "UNASSIGNED")
                     and previous.get("reviewer_user_id") != actor_user_id
                     and expires is not None and expires > now):
-                raise PermissionError("Câu hỏi đang được Reviewer khác xử lý")
+                raise PermissionError("Câu hỏi đang được giảng viên khác duyệt")
             assignment = {
                 "status": "IN_REVIEW", "reviewer_user_id": actor_user_id,
                 "assigned_by_user_id": previous.get("assigned_by_user_id") or actor_user_id,
@@ -857,9 +906,8 @@ class PostgresQuestionRepository:
                 raise LookupError("Không tìm thấy câu hỏi")
             question, version = pair
             previous = question.get("review_assignment") or {}
-            if (question["review_status"] != "PENDING" or
-                    (actor_role != "Admin" and previous.get("reviewer_user_id") != actor_user_id)):
-                raise PermissionError("Bạn không thể release assignment này")
+            if question["review_status"] != "PENDING" or previous.get("reviewer_user_id") != actor_user_id:
+                raise PermissionError("Bạn không giữ khóa duyệt câu hỏi này")
             question["review_assignment"] = assignment
             question["updated_at"] = now
             self._save_question(conn, question)
@@ -922,7 +970,7 @@ class PostgresQuestionRepository:
         creator_user_id: ObjectId | None = None,
         owner_user_id: ObjectId | None = None,
         visible_to_user_id: ObjectId | None = None,
-        approved_current_only: bool = False,
+        approved_snapshot: bool = False,
         waiting_since=None, overdue_at=None,
         override_only: bool = False,
         created_from=None, created_to=None,
@@ -978,8 +1026,8 @@ class PostgresQuestionRepository:
                 submitted_to)
         if subject_id:
             add("q.subject_id=%s", str(object_id(subject_id, "subject_id")))
-        if approved_current_only:
-            add("q.approved_version_id=q.current_version_id")
+        if approved_snapshot:
+            add("q.approved_version_id IS NOT NULL")
         if creator_user_id is not None:
             add("(q.created_by_user_id=%s OR v.created_by_user_id=%s)",
                 str(creator_user_id), str(creator_user_id))
@@ -1021,7 +1069,8 @@ class PostgresQuestionRepository:
         elif review_status:
             status_clause = " AND q.review_status=%s"
             status_params = [review_status]
-        source = " FROM questions q JOIN question_versions v ON v.id=q.current_version_id WHERE "
+        version_column = "approved_version_id" if approved_snapshot else "current_version_id"
+        source = f" FROM questions q JOIN question_versions v ON v.id=q.{version_column} WHERE "
         submitted = "(q.payload->'review_submission'->>'submitted_at')::timestamptz"
         sla_hours = int(max(1, settings.review_sla_hours))
         order = {
@@ -1057,12 +1106,12 @@ class PostgresQuestionRepository:
                 + " ORDER BY " + order + " LIMIT %s OFFSET %s",
                 [*params, *status_params, page_size, (page - 1) * page_size],
             ).fetchall()
-            version_ids = [row["current_version_id"] for row in rows]
+            version_ids = [row[version_column] for row in rows]
             version_rows = conn.execute(
                 "SELECT * FROM question_versions WHERE id=ANY(%s)", (version_ids,),
             ).fetchall() if version_ids else []
             versions = {row["id"]: _version(row) for row in version_rows}
-            pairs = [(_question(row), versions[row["current_version_id"]]) for row in rows]
+            pairs = [(_question(row), versions[row[version_column]]) for row in rows]
             if include_status_counts:
                 counts = conn.execute(
                     "SELECT q.review_status, count(*) AS n" + source + base_where
@@ -1073,6 +1122,7 @@ class PostgresQuestionRepository:
 
     @staticmethod
     def _save_question(conn, question: dict) -> None:
+        question["revision_status"] = revision_status_of(question)
         for table, row in projected_rows("questions", question):
             upsert(conn, table, row)
 
@@ -1105,6 +1155,22 @@ class PostgresQuestionRepository:
         with postgres_connection() as conn:
             return self._pair(conn, question_id)
 
+    def find_approved_pair(self, question_id: str | ObjectId) -> tuple[dict, dict] | None:
+        """The question with its approved version, which stays usable during a revision."""
+        with postgres_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM questions WHERE id=%s AND lifecycle_status='ACTIVE'"
+                " AND approved_version_id IS NOT NULL",
+                (str(object_id(question_id, "question_id")),),
+            ).fetchone()
+            if not row:
+                return None
+            version_row = conn.execute(
+                "SELECT * FROM question_versions WHERE id=%s AND question_id=%s",
+                (row["approved_version_id"], row["id"]),
+            ).fetchone()
+        return (_question(row), _version(version_row)) if version_row else None
+
     def create(self, aggregate: dict, version: dict) -> tuple[dict, dict]:
         with postgres_connection() as conn:
             self._save_question(conn, aggregate)
@@ -1113,7 +1179,8 @@ class PostgresQuestionRepository:
 
     def create_version(self, question_id: str | ObjectId, expected_version: int,
                        version: dict, *, review_submission: dict | None = None,
-                       notifications: list[dict] | None = None
+                       notifications: list[dict] | None = None,
+                       question_fields: dict | None = None,
                        ) -> tuple[dict, dict] | None:
         with postgres_connection() as conn:
             pair = self._pair(conn, question_id, lock=True)
@@ -1130,10 +1197,10 @@ class PostgresQuestionRepository:
             question.update({
                 "current_version": expected_version + 1,
                 "current_version_id": new_version["_id"],
-                "evaluation_status": "NOT_STARTED",
+                "evaluation_status": edited_evaluation_status(question),
+                "ai_check_label": None,
+                "primary_clo_id": primary_clo_id({}, new_version),
                 "review_status": "DRAFT",
-                "publication_status": ("STALE" if question["publication_status"] == "PUBLISHED"
-                                       else question["publication_status"]),
                 "review_assignment": {
                     "status": "UNASSIGNED", "reviewer_user_id": None,
                     "assigned_by_user_id": None, "assigned_at": None,
@@ -1144,6 +1211,7 @@ class PostgresQuestionRepository:
                 "quality_summary": {},
                 "subject_id": ((new_version.get("classification") or {}).get("subject") or {}).get("id"),
                 "updated_at": now,
+                **(question_fields or {}),
             })
             self._save_version(conn, new_version)
             self._save_question(conn, question)
@@ -1153,7 +1221,9 @@ class PostgresQuestionRepository:
     def update_review_status(self, question_id: str | ObjectId,
                              allowed_statuses: set[str], review_status: str, *,
                              review_submission: dict | None = None,
-                             notifications: list[dict] | None = None
+                             notifications: list[dict] | None = None,
+                             extra_fields: dict | None = None,
+                             require_unlocked: bool = False,
                              ) -> tuple[dict, dict] | None:
         with postgres_connection() as conn:
             pair = self._pair(conn, question_id, lock=True)
@@ -1161,6 +1231,9 @@ class PostgresQuestionRepository:
                 return None
             question, version = pair
             now = utc_now()
+            if require_unlocked and _holds_review_lock(question, now):
+                return None
+            question.update(extra_fields or {})
             question["review_status"] = review_status
             question["review_assignment"] = {
                 "status": "UNASSIGNED", "reviewer_user_id": None,
@@ -1169,7 +1242,7 @@ class PostgresQuestionRepository:
                 "last_released_at": None, "release_reason": None,
             }
             question["updated_at"] = now
-            if review_status == "PENDING" and review_submission:
+            if review_status in {"PENDING", "AI_CHECKING"} and review_submission:
                 submitted = deepcopy(review_submission)
                 submitted["submitted_at"] = now
                 question["review_submission"] = submitted

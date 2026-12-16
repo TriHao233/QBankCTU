@@ -943,34 +943,62 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 8px;
+  align-items: stretch;
 }
 
 .review-page .review-rubric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
   border: 1px solid #eaf3fc;
   border-radius: 8px;
   background: #fafcff;
   padding: 10px;
+  min-width: 0;
 }
 
 .review-page .review-rubric-item label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  flex: 1 1 auto;
   color: #13253f;
   font-size: 0.78rem;
   font-weight: 800;
-  margin-bottom: 8px;
+  line-height: 1.35;
+  margin: 0;
+  min-height: 2.7em;
+  cursor: pointer;
+}
+
+.review-page .review-rubric-item label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0.1em 0 0;
+  padding: 0;
+  flex: none;
+  accent-color: #0c78d4;
+  cursor: pointer;
+}
+
+.review-page .review-rubric-item label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .review-page .review-rubric-item input[type="text"],
-.review-page .review-rubric-item input:not([type]) {
+.review-page .review-rubric-item > input:not([type]) {
   width: 100%;
   min-height: 34px;
+  margin-top: auto; /* các ô ghi chú cùng hàng thẳng đáy card */
   border: 1px solid #d9e6f2;
   border-radius: 8px;
   background: #fff;
   color: #13253f;
   padding: 7px 9px;
+  box-sizing: border-box;
 }
 
 .review-page .review-form-field {
@@ -1131,6 +1159,18 @@
 .review-page .review-issue-row button {
   grid-column: -2 / -1;
   align-self: start;
+}
+
+.review-page .review-form-hint {
+  color: #0c5a8a;
+  background: #eef7ff;
+  border: 1px solid #c7e2f8;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0 0 12px;
+  padding: 8px 10px;
 }
 
 .review-page .review-form-error {
@@ -1629,6 +1669,72 @@
   gap: 8px;
 }
 
+/* Custom subject menu: avoid Windows native <select> popup offset / compositor blanking. */
+.review-page .review-filter-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.review-page .review-filter-menu__trigger {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #d9e6f2;
+  border-radius: 8px;
+  padding: 7px 28px 7px 10px;
+  background: #fafcff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2351667c' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: #13253f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-page .review-filter-menu.is-open .review-filter-menu__trigger,
+.review-page .review-filter-menu__trigger:focus-visible {
+  border-color: #78b8ec;
+  background-color: #fff;
+  outline: none;
+}
+
+.review-page .review-filter-menu__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid #d9e6f2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(5, 40, 90, 0.12);
+  max-height: 240px;
+  overflow: auto;
+}
+
+.review-page .review-filter-menu__list button {
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #13253f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.review-page .review-filter-menu__list button:hover,
+.review-page .review-filter-menu__list button.is-selected {
+  background: #eaf5ff;
+  color: #005bac;
+}
+
 .review-page .review-filter-primary > input:first-child {
   grid-column: 1 / -1;
 }
@@ -1906,22 +2012,31 @@
 
 .review-page .review-criterion-list {
   display: grid;
+  grid-template-columns: minmax(0, 1.35fr) 5.75rem 7.5rem minmax(0, 1fr) 14rem;
   gap: 8px;
 }
 
 .review-page .review-criterion-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.2fr) 70px 150px minmax(180px, 1fr) 180px;
-  align-items: center;
-  gap: 8px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: end; /* cùng đường đáy như hai ô cuối: điểm/select/input thẳng hàng */
+  column-gap: 8px;
+  row-gap: 6px;
   border: 1px solid #e2ecf5;
   border-radius: 9px;
-  padding: 10px;
+  padding: 10px 12px;
   background: #fbfdff;
+}
+
+.review-page .review-criterion-row > * {
+  min-width: 0;
 }
 
 .review-page .review-criterion-row > div:first-child {
   display: grid;
+  align-content: center;
+  align-self: stretch;
   gap: 4px;
 }
 
@@ -1936,32 +2051,85 @@
   line-height: 1.35;
 }
 
-.review-page .review-criterion-ai {
+.review-page .review-criterion-ai,
+.review-page .review-criterion-field {
   display: grid;
+  grid-template-rows: 1.1rem 36px;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.review-page .review-criterion-ai {
+  justify-items: center;
   text-align: center;
 }
 
+.review-page .review-criterion-ai b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+  color: #16344f;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 .review-page .review-criterion-ai span,
-.review-page .review-criterion-row label > span {
+.review-page .review-criterion-field > span {
   color: #60758a;
   font-size: 0.66rem;
   font-weight: 800;
-}
-
-.review-page .review-criterion-row label {
-  display: grid;
-  gap: 3px;
+  line-height: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .review-page .review-criterion-row input,
 .review-page .review-criterion-row select {
   width: 100%;
+  max-width: 100%;
+  height: 36px;
   min-height: 36px;
+  box-sizing: border-box;
   border: 1px solid #d6e3ef;
   border-radius: 8px;
   background: #fff;
   color: #17324d;
-  padding: 7px 9px;
+  padding: 7px 14px;
+}
+
+/* Windows/Chrome bỏ qua padding của <select> native → chữ bị bo góc cắt.
+   appearance:none để padding-left thực sự có hiệu lực. */
+.review-page .review-criterion-row select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 7px 2.1rem 7px 14px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235a7188' d='M1.2 1.3L6 6.1l4.8-4.8L12 2.5 6 8.5 0 2.5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 12px 8px;
+}
+
+/* Fallback when subgrid is unavailable: fixed tracks still keep columns aligned. */
+@supports not (grid-template-columns: subgrid) {
+  .review-page .review-criterion-list {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: none;
+  }
+
+  .review-page .review-criterion-row {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1.35fr) 5.75rem 7.5rem minmax(0, 1fr) 14rem;
+  }
 }
 
 .review-page .review-type-guidance {
@@ -2038,9 +2206,15 @@
 }
 
 @media (max-width: 1280px) {
-  .review-page .review-criterion-row { grid-template-columns: 1fr 70px 150px; }
-  .review-page .review-criterion-row > input,
-.review-page .review-criterion-row > select { grid-column: span 1; }
+  .review-page .review-criterion-list {
+    grid-template-columns: minmax(0, 1.2fr) 5.25rem 7rem minmax(0, 1fr) 12.5rem;
+  }
+
+  @supports not (grid-template-columns: subgrid) {
+    .review-page .review-criterion-row {
+      grid-template-columns: minmax(0, 1.2fr) 5.25rem 7rem minmax(0, 1fr) 12.5rem;
+    }
+  }
 }
 
 @media (max-width: 1080px) {
@@ -2048,20 +2222,35 @@
   .review-page .review-detail-panel { max-height: none; overflow: visible; }
   .review-page .review-detail-tabs { top: 0; }
   .review-page .review-filter-advanced { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-page .review-criterion-list {
+    grid-template-columns: minmax(0, 1fr) 5rem 6.75rem;
+  }
+  .review-page .review-criterion-row > .review-criterion-field:nth-last-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+
+  @supports not (grid-template-columns: subgrid) {
+    .review-page .review-criterion-row {
+      grid-template-columns: minmax(0, 1fr) 5rem 6.75rem;
+    }
+  }
 }
 
 @media (max-width: 720px) {
   .review-page .review-workspace-tabs { width: 100%; overflow-x: auto; }
   .review-page .review-workspace-tabs button { white-space: nowrap; }
   .review-page .review-filter-primary,
-.review-page .review-filter-advanced,
-.review-page .question-answer-panel__meta,
-.review-page .review-calibration-criteria,
-.review-page .review-criterion-row { grid-template-columns: 1fr; }
+  .review-page .review-filter-advanced,
+  .review-page .question-answer-panel__meta,
+  .review-page .review-calibration-criteria { grid-template-columns: 1fr; }
+  .review-page .review-criterion-list { grid-template-columns: 1fr; }
+  .review-page .review-criterion-row > .review-criterion-field { grid-column: auto; }
   .review-page .review-detail-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-page .detail-actions { position: static; }
-  .review-page .review-criterion-row > input,
-.review-page .review-criterion-row > select { grid-column: auto; }
+
+  @supports not (grid-template-columns: subgrid) {
+    .review-page .review-criterion-row { grid-template-columns: 1fr; }
+  }
 }
 
 .review-page .review-policy-panel { margin: 20px 0; padding: 24px; background: #fff; border: 1px solid #dce5eb; border-radius: 12px; }

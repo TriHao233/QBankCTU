@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -10,6 +11,9 @@ from typing import Any
 from core.config import resolve_path, settings
 
 logger = logging.getLogger(__name__)
+
+_READER_LOCK = threading.Lock()
+_READER_CACHE: dict[tuple[Any, ...], Any] = {}
 
 
 def _line_text(items: list[tuple[list[list[float]], str, float]]) -> str:
@@ -50,8 +54,6 @@ def _line_text(items: list[tuple[list[list[float]], str, float]]) -> str:
 
 
 def _release_cuda_memory() -> None:
-    if not settings.easyocr_unload_after_use:
-        return
     try:
         import torch
 
@@ -60,6 +62,40 @@ def _release_cuda_memory() -> None:
             torch.cuda.ipc_collect()
     except Exception as exc:  # cleanup must not discard a successful OCR result
         logger.debug("Could not release EasyOCR CUDA cache: %s", exc)
+
+
+def _reader_cache_key() -> tuple[Any, ...]:
+    model_dir = str(resolve_path(settings.easyocr_model_storage_directory))
+    return (tuple(settings.easyocr_languages), bool(settings.easyocr_gpu), model_dir)
+
+
+def _get_reader():
+    import easyocr
+
+    key = _reader_cache_key()
+    with _READER_LOCK:
+        reader = _READER_CACHE.get(key)
+        if reader is not None:
+            return reader
+        model_dir = resolve_path(settings.easyocr_model_storage_directory)
+        model_dir.mkdir(parents=True, exist_ok=True)
+        reader = easyocr.Reader(
+            list(settings.easyocr_languages),
+            gpu=settings.easyocr_gpu,
+            model_storage_directory=str(model_dir),
+            download_enabled=settings.easyocr_download_enabled,
+            verbose=False,
+        )
+        _READER_CACHE[key] = reader
+        return reader
+
+
+def clear_reader_cache() -> None:
+    """Drop cached EasyOCR readers and free CUDA memory."""
+
+    with _READER_LOCK:
+        _READER_CACHE.clear()
+    _release_cuda_memory()
 
 
 def ocr_pdf_pages(
@@ -72,29 +108,19 @@ def ocr_pdf_pages(
     if not page_numbers:
         return {}
     try:
-        import easyocr
         import numpy as np
         import pypdfium2 as pdfium
     except ImportError as exc:
         raise RuntimeError("EasyOCR dependencies are missing; install backend requirements") from exc
 
-    model_dir = resolve_path(settings.easyocr_model_storage_directory)
-    model_dir.mkdir(parents=True, exist_ok=True)
     pdf = pdfium.PdfDocument(file_path)
     selected = sorted(set(page_numbers))
     if selected[0] < 1 or selected[-1] > len(pdf):
         raise ValueError("Selected OCR page is outside the PDF page range")
 
-    reader = None
     results: dict[int, dict[str, Any]] = {}
     try:
-        reader = easyocr.Reader(
-            settings.easyocr_languages,
-            gpu=settings.easyocr_gpu,
-            model_storage_directory=str(model_dir),
-            download_enabled=settings.easyocr_download_enabled,
-            verbose=False,
-        )
+        reader = _get_reader()
         for page_number in selected:
             page = pdf[page_number - 1]
             bitmap = page.render(scale=settings.easyocr_render_scale)
@@ -122,12 +148,13 @@ def ocr_pdf_pages(
                     "languages": settings.easyocr_languages,
                     "detections": len(detections),
                     "accepted_detections": len(accepted),
+                    "render_scale": settings.easyocr_render_scale,
+                    "batch_size": settings.easyocr_batch_size,
                 },
             }
             page.close()
     finally:
         pdf.close()
         if settings.easyocr_unload_after_use:
-            del reader
-            _release_cuda_memory()
+            clear_reader_cache()
     return results

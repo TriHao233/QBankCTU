@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import os
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -12,11 +14,14 @@ from docx.text.paragraph import Paragraph
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from core.config import resolve_path, settings
+from core.config import settings
+from core.database import get_database
 from core.dependencies import CurrentUser, require_document_manager
 from modules.documents.service import DocumentService, get_document_service
 from modules.documents.storage import artifact_storage, storage_for_provider
+from modules.documents.store import get_document_repository
 from modules.documents.ingest.base import UnsupportedDocumentError
+from modules.notifications.service import NotificationService
 from modules.ocr.mongodb import (
     attach_original_artifact,
     attach_processing_artifact,
@@ -32,10 +37,11 @@ router = APIRouter(prefix=f"{settings.api_prefix}/ocr", tags=["OCR"])
 logger = logging.getLogger(__name__)
 gpu_semaphore = asyncio.Semaphore(1)
 
-_UPLOAD_DIR = resolve_path(settings.upload_dir)
-_OUTPUT_DIR = resolve_path(settings.ocr_output_dir)
-_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+def _ocr_workdir(document_id: str, job_id: str) -> tuple[Path, Path]:
+    """Temporary workspace for OCR markdown/raw files before they enter GridFS/DB."""
+    root = Path(tempfile.mkdtemp(prefix=f"ocr-{document_id}-"))
+    return root, root / f"{document_id}_{job_id}_result.md"
 
 DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 SUPPORTED_UPLOAD_TYPES = {
@@ -78,16 +84,34 @@ def _ocr_job_cancelled(job_id: str) -> bool:
     return ((status or {}).get("job") or {}).get("status") == "CANCELLED"
 
 
+def _notify_quality_failed(document_id: str, document_title: str, message: str) -> None:
+    """Best-effort DOCUMENT_QUALITY_FAILED notice to the document owner (nghiệp vụ V2 mục 16)."""
+    try:
+        database = get_database()
+        document = get_document_repository(database).find_by_id(document_id)
+        NotificationService(database).create(
+            recipient_user_id=(document or {}).get("uploaded_by_user_id"),
+            type="DOCUMENT_QUALITY_FAILED",
+            title=f"Tài liệu {document_title} không đạt kiểm tra chất lượng",
+            body=message[:500],
+            link="/quan-ly-tai-lieu",
+            entity={"type": "DOCUMENT", "id": str(document_id)},
+        )
+    except Exception as exc:
+        logger.warning("Failed to send DOCUMENT_QUALITY_FAILED for %s: %s", document_id, exc)
+
+
 async def process_ocr_background(
     document_id: str,
     job_id: str,
     upload_path: str,
-    output_path: str,
-    document_title: str,
+    output_path: str | None = None,
+    document_title: str = "",
     source_file_name: str | None = None,
     mime_type: str | None = None,
     source_provider: str = "LOCAL",
 ):
+    work_root = None
     try:
         async with gpu_semaphore:
             if _ocr_job_cancelled(job_id):
@@ -95,13 +119,18 @@ async def process_ocr_background(
             update_document_status(document_id, job_id, status="processing")
             started_at = time.time()
             started_perf = time.perf_counter()
-            # OCR libraries need a real file; object storage is copied locally
+            if output_path:
+                resolved_output = Path(output_path)
+                resolved_output.parent.mkdir(parents=True, exist_ok=True)
+            else:
+                work_root, resolved_output = _ocr_workdir(document_id, job_id)
+            # OCR libraries need a real file; GridFS/S3 is copied locally
             # for the duration of the pipeline only.
             with storage_for_provider(source_provider).local_copy(upload_path) as local_source:
                 result = await run_in_threadpool(
                     run_ocr_pipeline,
                     pdf_path=str(local_source),
-                    output_path=output_path,
+                    output_path=str(resolved_output),
                     document_title=document_title,
                     document_id=document_id,
                     source_file_name=source_file_name or Path(upload_path).name,
@@ -135,6 +164,7 @@ async def process_ocr_background(
                     artifact_type=artifact_type,
                     mime_type=artifact_mime,
                     provider=blob["provider"],
+                    gridfs_file_id=blob.get("gridfs_file_id"),
                 )
             timings_ms = stats.setdefault("timings_ms", {})
             timings_ms["mongo_page_persist"] = round((time.perf_counter() - persist_started) * 1000, 2)
@@ -154,6 +184,7 @@ async def process_ocr_background(
             stats={"quality_status": "quality_failed", "quality": exc.report},
             error_message=str(exc),
         )
+        _notify_quality_failed(document_id, document_title, str(exc))
     except UnsupportedDocumentError as exc:
         logger.error("OCR job %s failed closed at document adapter: %s", job_id, exc)
         if _ocr_job_cancelled(job_id):
@@ -165,6 +196,7 @@ async def process_ocr_background(
             stats={"quality_status": "quality_failed", "adapter_error": exc.to_dict()},
             error_message=str(exc),
         )
+        _notify_quality_failed(document_id, document_title, str(exc))
     except Exception as exc:
         logger.exception("OCR job %s failed", job_id)
         if _ocr_job_cancelled(job_id):
@@ -175,6 +207,9 @@ async def process_ocr_background(
             status="failed",
             error_message=str(exc),
         )
+    finally:
+        if work_root is not None:
+            shutil.rmtree(work_root, ignore_errors=True)
 
 
 def _iter_docx_blocks(document: Document):
@@ -295,12 +330,11 @@ async def queue_document_upload(
         file.file.close()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     job_id = create_ocr_job(document_id, config={"source_format": upload_type["source_format"]})
-    upload_path = _UPLOAD_DIR / f"{document_id}_{safe_filename}"
-    output_path = _OUTPUT_DIR / f"{document_id}_{job_id}_result.md"
+    stored_name = f"{document_id}_{safe_filename}"
 
     try:
         saved = artifact_storage("uploads").save_stream(
-            upload_path.name, file.file, content_type=upload_type["mime_type"],
+            stored_name, file.file, content_type=upload_type["mime_type"],
         )
         attach_original_artifact(
             document_id,
@@ -310,13 +344,14 @@ async def queue_document_upload(
             artifact_type=upload_type["artifact_type"],
             mime_type=upload_type["mime_type"],
             provider=saved["provider"],
+            gridfs_file_id=saved.get("gridfs_file_id"),
         )
     except Exception as exc:
         update_document_status(
             document_id,
             job_id,
             status="failed",
-            error_message="Lỗi lưu file vật lý",
+            error_message="Lỗi lưu file vào kho lưu trữ",
         )
         raise HTTPException(status_code=500, detail="Lỗi lưu file") from exc
     finally:
@@ -327,7 +362,7 @@ async def queue_document_upload(
         document_id=document_id,
         job_id=job_id,
         upload_path=saved["uri"],
-        output_path=str(output_path),
+        output_path=None,
         document_title=title,
         source_file_name=safe_filename,
         mime_type=upload_type["mime_type"],

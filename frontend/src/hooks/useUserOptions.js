@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listUsers } from '../api/users';
 
-const ROLE_LABEL = { Admin: 'Quản trị viên', Teacher: 'Giảng viên', Reviewer: 'Người duyệt' };
+const ROLE_LABEL = { Admin: 'Quản trị viên', Teacher: 'Giảng viên', Reviewer: 'Giảng viên' };
 
 export function userOptionText(user) {
   const name = user.display_name || user.email || user.id;

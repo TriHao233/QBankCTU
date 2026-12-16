@@ -8,7 +8,7 @@ const issues = [
   { id: 'subject', title: 'Không thấy học phần', steps: ['Mở Quản lý học phần và kiểm tra học phần đã được tạo, còn hoạt động.', 'Quay lại Sinh câu hỏi và tải lại trang khi không có tác vụ đang chạy.', 'Nếu tài khoản không có quyền quản lý học phần, liên hệ quản trị viên.'], link: '/quan-ly-hoc-phan', action: 'Quản lý học phần' },
   { id: 'document', title: 'Không thấy tài liệu cũ', steps: ['Chọn Chọn tài liệu đã xử lý, rồi bấm Tải lại.', 'Kiểm tra tài liệu đã xử lý thành công và tài khoản có quyền truy cập.', 'Nếu chưa có tài liệu đủ điều kiện, dùng Tải tài liệu mới và chờ xử lý hoàn tất.'], link: '/sinh-cau-hoi', action: 'Sinh câu hỏi' },
   { id: 'ocr', title: 'Lỗi xử lý tài liệu / OCR', steps: ['Kiểm tra file mở được, không có mật khẩu và thuộc PDF, DOC/DOCX, Markdown hoặc TXT.', 'Với bản scan, kiểm tra chữ rõ nét, trang đúng chiều và đủ nội dung.', 'Chuẩn bị lại file rồi thử xử lý lại. Nếu lỗi lặp lại, ghi thông báo lỗi và tên tài liệu để được hỗ trợ.'], link: '/sinh-cau-hoi', action: 'Sinh câu hỏi' },
-  { id: 'generate', title: 'Không sinh được câu hỏi', steps: ['Kiểm tra tài liệu đã sẵn sàng, tổng số câu từ 1 đến 7 và không có tác vụ đang chạy.', 'Chọn phạm vi có đủ dữ kiện trong tài liệu; thử giảm số câu hoặc điều chỉnh ma trận.', 'Kiểm tra mô hình đã chọn và đọc thông báo lỗi. Thử lại khi trang cho phép; ghi tên mô hình và lỗi nếu vẫn thất bại.'], link: '/sinh-cau-hoi', action: 'Sinh câu hỏi' },
+  { id: 'generate', title: 'Không sinh được câu hỏi', steps: ['Kiểm tra tài liệu đã sẵn sàng, tổng số câu từ 1 đến 10 khi chạy ngay (đến 50 khi xếp lịch qua đêm) và không có tác vụ đang chạy.', 'Chọn phạm vi có đủ dữ kiện trong tài liệu; thử giảm số câu hoặc điều chỉnh ma trận.', 'Kiểm tra mô hình đã chọn và đọc thông báo lỗi. Thử lại khi trang cho phép; ghi tên mô hình và lỗi nếu vẫn thất bại.'], link: '/sinh-cau-hoi', action: 'Sinh câu hỏi' },
   { id: 'code', title: 'Câu hỏi thiếu mã nguồn', steps: ['Chưa gửi duyệt. Đối chiếu dẫn chứng để xác định đoạn mã và dữ kiện cần thiết.', 'Dùng Sửa để bổ sung đoạn mã, rồi kiểm tra lại đáp án và giải thích.', 'Nếu không xác minh được, dùng Bỏ câu. Khi tạo lại, chọn Có mã nguồn và nguồn có đoạn mã đầy đủ.'], link: '/sinh-cau-hoi', action: 'Sinh câu hỏi' },
   { id: 'revision', title: 'Câu hỏi cần sửa sau duyệt', steps: ['Mở Quản lý câu hỏi, tìm câu có trạng thái Cần sửa và đọc góp ý.', 'Sửa đúng dữ kiện, đáp án hoặc tiêu chí được phản hồi; đối chiếu lại tài liệu.', 'Gửi duyệt lại sau khi rà soát và theo dõi phản hồi mới.'], link: '/quan-ly', action: 'Quản lý câu hỏi' },
 ];
@@ -17,7 +17,7 @@ export function GuideConfigSandbox() {
   const [config, setConfig] = useState(initialConfig);
   const allowed = allowedBloomLevels(config.type);
   const count = Number(config.count);
-  const countValid = config.count !== '' && Number.isInteger(count) && count >= 1 && count <= 7;
+  const countValid = config.count !== '' && Number.isInteger(count) && count >= 1 && count <= 10;
   const change = (key, value) => setConfig((previous) => ({ ...previous, [key]: value }));
   const changeType = (type) => setConfig((previous) => ({ ...previous, type, bloom: normalizeBloomForQuestionType(type, previous.bloom) }));
   const selectedType = QUESTION_TYPES.find((type) => type.id === config.type);
@@ -32,8 +32,8 @@ export function GuideConfigSandbox() {
             <label htmlFor="guide-bloom">Mức nhận thức Bloom<select id="guide-bloom" value={config.bloom} onChange={(event) => change('bloom', event.target.value)} aria-describedby="guide-bloom-help">{BLOOM_LEVELS.map((level) => <option key={level.id} value={level.id} disabled={!allowed.some((item) => item.id === level.id)}>{level.label}{allowed.some((item) => item.id === level.id) ? '' : ' · Không phù hợp'}</option>)}</select></label>
             <p id="guide-bloom-help" className="guide-field-help">{selectedType.label} hỗ trợ {allowed.map((level) => level.label.replace(/^\d\. /, '')).join(', ')}. Khi đổi dạng câu hỏi, mức không phù hợp được chuyển sang mức hợp lệ.</p>
             <label htmlFor="guide-difficulty">Độ khó<select id="guide-difficulty" value={config.difficulty} onChange={(event) => change('difficulty', event.target.value)}>{DIFFICULTIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-            <label htmlFor="guide-count">Số câu<input id="guide-count" type="number" min="1" max="7" step="1" value={config.count} onChange={(event) => change('count', event.target.value)} aria-invalid={!countValid} aria-describedby="guide-count-help" /></label>
-            <p id="guide-count-help" className={`guide-field-help ${countValid ? '' : 'guide-field-error'}`}>{countValid ? 'Tổng số câu mỗi lượt: từ 1 đến 7.' : 'Nhập số nguyên từ 1 đến 7 để có cấu hình hợp lệ.'}</p>
+            <label htmlFor="guide-count">Số câu<input id="guide-count" type="number" min="1" max="10" step="1" value={config.count} onChange={(event) => change('count', event.target.value)} aria-invalid={!countValid} aria-describedby="guide-count-help" /></label>
+            <p id="guide-count-help" className={`guide-field-help ${countValid ? '' : 'guide-field-error'}`}>{countValid ? 'Chạy ngay: từ 1 đến 10 câu mỗi lượt. Xếp lịch qua đêm cho phép đến 50 câu.' : 'Nhập số nguyên từ 1 đến 10 để có cấu hình hợp lệ.'}</p>
             <label htmlFor="guide-content">Nội dung<select id="guide-content" value={config.content} onChange={(event) => change('content', event.target.value)}>{Object.entries(contentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </div>
           <aside className="guide-config-result" aria-label="Nhận xét cấu hình">

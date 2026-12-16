@@ -16,6 +16,7 @@ import {
   getQuestionSources,
   listQuestionEvaluations,
   listQuestionComments,
+  listQuestionMoodleCourses,
   listQuestionMoodlePublications,
   listQuestionReviews,
   listQuestions,
@@ -43,7 +44,18 @@ import {
   mergeAiSuggestionsIntoDraft,
 } from '../utils/reviewAiSuggestions';
 import { hasEffectivePermission } from '../auth/permissions';
-import { overrideRequired, isAiRunning, selfReviewReasonRequired } from '../utils/reviewDecisionRules';
+import { chooseMoodlePublicationFields } from '../utils/moodleCourses';
+import {
+  AI_CHECK_LABELS,
+  REJECTION_TYPES,
+  REVIEW_CHECKLIST,
+  isAiRunning,
+  isSelfReview,
+  manualApprovalReasonRequired,
+  missingChecklistItems,
+  overrideRequired,
+  requiredChecklistKeys,
+} from '../utils/reviewDecisionRules';
 import { shouldRenewLock, renewIntervalMs } from '../utils/reviewLock';
 import { scoreToPercent, percentToScore } from '../utils/reviewPolicy';
 import { assignmentReasonLabel, reviewerFlagLabel } from '../utils/reviewAssignment';
@@ -100,7 +112,7 @@ const ASSIGNMENT_STATUS_LABEL = {
   IN_REVIEW: 'Đang xử lý',
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 5;
 
 const SCORE_COMPONENTS = [
   {
@@ -189,18 +201,12 @@ const citationEntailmentLabel = (citation) => (
 const USER_ROLE_LABEL = {
   Admin: 'Quản trị viên',
   Teacher: 'Giảng viên',
-  Reviewer: 'Người duyệt',
+  Reviewer: 'Giảng viên',
   Student: 'Sinh viên',
   User: 'Người dùng',
 };
 
-const REVIEW_RUBRIC = [
-  { key: 'source_alignment', label: 'Bám sát nguồn' },
-  { key: 'answer_correctness', label: 'Đáp án đúng' },
-  { key: 'bloom_clo_alignment', label: 'Đúng Bloom/CLO' },
-  { key: 'language_quality', label: 'Diễn đạt rõ' },
-  { key: 'moodle_readiness', label: 'Sẵn sàng Moodle' },
-];
+const REVIEW_RUBRIC = REVIEW_CHECKLIST.map(({ key, label }) => ({ key, label }));
 
 const QUESTION_TYPE_GUIDANCE = {
   dung_sai: [
@@ -223,12 +229,14 @@ function defaultReviewDraft(question, decision) {
     decision,
     overallNote: '',
     overrideReason: '',
-    selfReviewReason: '',
+    manualApprovalReason: '',
+    rejectionType: '',
     secondaryRequired: false,
     secondaryReason: '',
+    // Người duyệt phải tự đánh dấu từng mục bắt buộc (mục 10.3).
     checklist: REVIEW_RUBRIC.map((item) => ({
       ...item,
-      passed: decision === 'APPROVED',
+      passed: false,
       note: '',
     })),
     criteria: REVIEW_CRITERIA.map((item) => ({
@@ -507,6 +515,7 @@ function ReviewQueuePage() {
   const [bloomFilter, setBloomFilter] = useState('all');
   const [colorFilter, setColorFilter] = useState('all');
   const [subjectFilter, setSubjectFilter] = useState('all');
+  const [subjectMenuOpen, setSubjectMenuOpen] = useState(false);
   const [chapterFilter, setChapterFilter] = useState('all');
   const [cloFilter, setCloFilter] = useState('all');
   const [evaluationStatusFilter, setEvaluationStatusFilter] = useState('all');
@@ -578,6 +587,7 @@ function ReviewQueuePage() {
   const lastActivityAt = useRef(Date.now());
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
+  const subjectMenuRef = useRef(null);
   const lockTimeout = reviewPolicy?.lock_timeout_minutes || 30;
   const lockLostMessage = 'Bạn không còn giữ câu này — người khác đã nhận. Bản nháp đánh giá vẫn được lưu.';
   const applyRenewedQuestion = (fresh) => {
@@ -959,10 +969,29 @@ function ReviewQueuePage() {
 
   const updateSubjectFilter = (value) => {
     setSubjectFilter(value);
+    setSubjectMenuOpen(false);
     setChapterFilter('all');
     setCloFilter('all');
     setPage(1);
   };
+
+  useEffect(() => {
+    if (!subjectMenuOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (subjectMenuRef.current && !subjectMenuRef.current.contains(event.target)) {
+        setSubjectMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSubjectMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [subjectMenuOpen]);
 
   const openSource = (source, index) => {
     setActiveSourceIndex(index);
@@ -1267,21 +1296,35 @@ function ReviewQueuePage() {
       setReviewFormError('Cần ghi lý do khi duyệt câu mà AI đề xuất xem lại.');
       return;
     }
-    if (reviewDraft.decision === 'REJECTED' && !overallNote && revisionIssues.length === 0) {
-      setReviewFormError('Cần ghi lý do khi từ chối câu hỏi.');
+    if (reviewDraft.decision === 'APPROVED') {
+      const missing = missingChecklistItems(selected, reviewDraft.checklist);
+      if (missing.length) {
+        setReviewFormError(`Phiếu duyệt còn mục bắt buộc chưa Đạt: ${missing.join('; ')}`);
+        return;
+      }
+    }
+    if (reviewDraft.decision === 'REJECTED' && !reviewDraft.rejectionType) {
+      setReviewFormError('Từ chối cần chọn loại lỗi.');
+      return;
+    }
+    if (reviewDraft.decision === 'REJECTED' && overallNote.length < 10) {
+      setReviewFormError('Lý do từ chối phải có ít nhất 10 ký tự. Câu bị từ chối không thể sửa tiếp.');
       return;
     }
     if (reviewDraft.decision === 'NEEDS_REVISION' && revisionIssues.length === 0) {
       setReviewFormError('Cần thêm ít nhất một lỗi để giảng viên sửa.');
       return;
     }
-    if (selfReviewReasonRequired(selected, user) && !reviewDraft.selfReviewReason?.trim()) {
-      setReviewFormError('Cần ghi lý do tự duyệt vì bạn là người tạo/sửa câu này.'); return;
+    const needsManualReason = manualApprovalReasonRequired(selected, reviewDraft.decision);
+    if (needsManualReason && !reviewDraft.manualApprovalReason?.trim()) {
+      setReviewFormError('Câu chưa có kết quả AI kiểm định: cần ghi lý do duyệt tay.');
+      return;
     }
     if (isAiRunning(selected) && !window.confirm('AI đang đánh giá câu này. Chốt kết quả sẽ dừng lượt đánh giá AI. Tiếp tục?')) return;
     const payload = {
-      ...(selfReviewReasonRequired(selected, user) ? { self_review_reason: reviewDraft.selfReviewReason.trim() } : {}),
       expected_version: selected.current_version,
+      ...(reviewDraft.decision === 'REJECTED' ? { rejection_type: reviewDraft.rejectionType } : {}),
+      ...(needsManualReason ? { manual_approval_reason: reviewDraft.manualApprovalReason.trim() } : {}),
       decision: reviewDraft.decision,
       note: overallNote,
       review_form: {
@@ -1338,10 +1381,14 @@ function ReviewQueuePage() {
   const publish = async (question) => {
     setBusyId(question.id);
     try {
+      const courses = (await listQuestionMoodleCourses(question.id)).items || [];
+      const courseFields = chooseMoodlePublicationFields(courses, (message) => window.prompt(message));
+      if (courseFields === null) return;
       await publishQuestionToMoodle(question.id, {
         expected_version: question.current_version,
         export_format: 'BOTH',
         mock: true,
+        ...courseFields,
       });
       await refreshAfterAction(question);
     } catch (err) {
@@ -1632,8 +1679,8 @@ function ReviewQueuePage() {
           </form>}
           {reviewPolicy && <p>Cập nhật lần cuối: {formatDate(reviewPolicy.updated_at)}</p>}
           {user?.role === 'Admin' && Boolean(dashboard?.reviewers?.length) && <>
-            <h2>Người duyệt</h2><div className="review-reviewers-table-wrap"><table className="review-reviewers-table"><thead><tr>{['Người duyệt', 'Đang giữ', '7 ngày / 30 ngày', 'Tỷ lệ duyệt', 'Duyệt khác AI', 'Khớp AI', 'TB xử lý', 'Học phần', 'Cảnh báo'].map((label) => <th key={label}>{label}</th>)}</tr></thead><tbody>
-              {dashboard.reviewers.map((row) => <tr key={row.user_id}><td>{row.display_name}<small>{row.email}</small></td><td>{row.holding}{row.holding_sla_breached > 0 && <small>{row.holding_sla_breached} quá hạn</small>}</td><td>{row.reviews_7d} / {row.reviews_30d}</td><td>{percent(row.approval_rate)}</td><td>{percent(row.override_rate)}</td><td>{percent(row.ai_agreement_rate)}<small>{row.ai_sample_size} mẫu</small></td><td>{hours(row.average_review_hours)}</td><td>{row.review_subject_ids?.length ? row.review_subject_ids.map((id) => subjectOptionLabel(catalogSubjectById.get(String(id))) || id).join(', ') : 'Mọi học phần'}</td><td>{(row.flags || []).map((flag) => <span className="review-reviewer-flag" key={flag}>{reviewerFlagLabel(flag)}{flag === 'NO_SUBJECTS' && <button type="button" className="btn btn--outline" onClick={() => navigate('/quan-ly-nguoi-dung')}>Gán học phần</button>}</span>)}</td></tr>)}
+            <h2>Giảng viên phụ trách duyệt</h2><div className="review-reviewers-table-wrap"><table className="review-reviewers-table"><thead><tr>{['Giảng viên', 'Đang giữ', '7 ngày / 30 ngày', 'Tỷ lệ duyệt', 'Duyệt khác AI', 'Khớp AI', 'Tự duyệt', 'TB xử lý', 'Học phần phụ trách', 'Cảnh báo'].map((label) => <th key={label}>{label}</th>)}</tr></thead><tbody>
+              {dashboard.reviewers.map((row) => <tr key={row.user_id}><td>{row.display_name}<small>{row.email}</small></td><td>{row.holding}{row.holding_sla_breached > 0 && <small>{row.holding_sla_breached} quá hạn</small>}</td><td>{row.reviews_7d} / {row.reviews_30d}</td><td>{percent(row.approval_rate)}</td><td>{percent(row.override_rate)}</td><td>{percent(row.ai_agreement_rate)}<small>{row.ai_sample_size} mẫu</small></td><td>{row.self_review_count || 0}</td><td>{hours(row.average_review_hours)}</td><td>{(row.review_subject_ids || []).map((id) => subjectOptionLabel(catalogSubjectById.get(String(id))) || id).join(', ') || '—'}</td><td>{(row.flags || []).map((flag) => <span className="review-reviewer-flag" key={flag}>{reviewerFlagLabel(flag)}</span>)}</td></tr>)}
             </tbody></table></div>
           </>}
         </section>
@@ -1801,14 +1848,48 @@ function ReviewQueuePage() {
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
-              <select aria-label="Môn học" value={subjectFilter} onChange={(event) => updateSubjectFilter(event.target.value)}>
-                <option value="all">Tất cả môn học</option>
-                {catalogSubjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.subject_code} - {subject.subject_name}
-                  </option>
-                ))}
-              </select>
+              <div className={`review-filter-menu${subjectMenuOpen ? ' is-open' : ''}`} ref={subjectMenuRef}>
+                <button
+                  type="button"
+                  className="review-filter-menu__trigger"
+                  aria-label="Học phần"
+                  aria-haspopup="listbox"
+                  aria-expanded={subjectMenuOpen}
+                  onClick={() => setSubjectMenuOpen((open) => !open)}
+                >
+                  {subjectFilter === 'all'
+                    ? 'Tất cả môn học'
+                    : subjectOptionLabel(catalogSubjects.find((subject) => subject.id === subjectFilter)) || 'Học phần'}
+                </button>
+                {subjectMenuOpen ? (
+                  <ul className="review-filter-menu__list" role="listbox" aria-label="Học phần">
+                    <li role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={subjectFilter === 'all'}
+                        className={subjectFilter === 'all' ? 'is-selected' : ''}
+                        onClick={() => updateSubjectFilter('all')}
+                      >
+                        Tất cả môn học
+                      </button>
+                    </li>
+                    {catalogSubjects.map((subject) => (
+                      <li key={subject.id} role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={subjectFilter === subject.id}
+                          className={subjectFilter === subject.id ? 'is-selected' : ''}
+                          onClick={() => updateSubjectFilter(subject.id)}
+                        >
+                          {subjectOptionLabel(subject)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
               <select aria-label="Trạng thái kiểm duyệt" value={statusFilter} onChange={(event) => updateFilter(setStatusFilter)(event.target.value)}>
                 {Object.entries(REVIEW_STATUS_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -1856,11 +1937,11 @@ function ReviewQueuePage() {
               </select>
               <select value={chapterFilter} onChange={(event) => updateFilter(setChapterFilter)(event.target.value)} disabled={subjectFilter === 'all'}>
                 <option value="all">Mọi chương</option>
-                {chapterFilterOptions.map((chapter) => <option key={childId(chapter)} value={childId(chapter)}>{chapter.chapter_code} - {chapter.chapter_name}</option>)}
+                {chapterFilterOptions.map((chapter) => <option key={refId(chapter)} value={refId(chapter)}>{chapter.chapter_code} - {chapter.chapter_name}</option>)}
               </select>
               <select value={cloFilter} onChange={(event) => updateFilter(setCloFilter)(event.target.value)} disabled={subjectFilter === 'all'}>
                 <option value="all">Mọi CLO</option>
-                {cloFilterOptions.map((clo) => <option key={childId(clo)} value={childId(clo)}>{clo.clo_code}</option>)}
+                {cloFilterOptions.map((clo) => <option key={refId(clo)} value={refId(clo)}>{clo.clo_code}</option>)}
               </select>
               <select value={evaluationStatusFilter} onChange={(event) => updateFilter(setEvaluationStatusFilter)(event.target.value)}>
                 <option value="all">Mọi kết quả do AI đánh giá</option>
@@ -2522,19 +2603,25 @@ function ReviewQueuePage() {
                       <span>AI gợi ý</span>
                       <b>{notApplicableCriteria.has(item.key) ? 'Không áp dụng' : score(latestScores[item.key])}</b>
                     </div>
-                    <label>
+                    <label className="review-criterion-field">
                       <span>Người duyệt</span>
                       <select value={item.rating} onChange={(event) => updateCriterion(item.key, { rating: event.target.value })}>
                         {Object.entries(CRITERION_RATING_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </label>
-                    <input value={item.note} onChange={(event) => updateCriterion(item.key, { note: event.target.value })} placeholder="Lý do hoặc ghi chú" />
-                    <select value={item.source_chunk_id} onChange={(event) => updateCriterion(item.key, { source_chunk_id: event.target.value })}>
-                      <option value="">Không gắn nguồn</option>
-                      {sourceItems.map((source, index) => (
-                        <option key={source.chunk_id || index} value={source.chunk_id || ''}>Nguồn #{source.citation_order} · {pageRangeLabel(source.page_range)}</option>
-                      ))}
-                    </select>
+                    <label className="review-criterion-field">
+                      <span>Lý do hoặc ghi chú</span>
+                      <input value={item.note} onChange={(event) => updateCriterion(item.key, { note: event.target.value })} placeholder="Nhập ghi chú" />
+                    </label>
+                    <label className="review-criterion-field">
+                      <span>Nguồn</span>
+                      <select value={item.source_chunk_id} onChange={(event) => updateCriterion(item.key, { source_chunk_id: event.target.value })}>
+                        <option value="">Không gắn nguồn</option>
+                        {sourceItems.map((source, index) => (
+                          <option key={source.chunk_id || index} value={source.chunk_id || ''}>Nguồn #{source.citation_order} · {pageRangeLabel(source.page_range)}</option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 ))}
               </div>
@@ -2545,7 +2632,7 @@ function ReviewQueuePage() {
               <ul className="review-type-guidance">
                 {(QUESTION_TYPE_GUIDANCE[assessmentType(selected)] || []).map((item) => <li key={item}>{item}</li>)}
               </ul>
-              <h4>Kiểm tra trước khi chốt</h4>
+              <h4>Phiếu kiểm tra trước khi chốt{reviewDraft.decision === 'APPROVED' ? ' (mục có * bắt buộc Đạt để duyệt)' : ''}</h4>
               <div className="review-rubric-grid">
                 {reviewDraft.checklist.map((item) => (
                   <div className="review-rubric-item" key={item.key}>
@@ -2555,7 +2642,7 @@ function ReviewQueuePage() {
                         checked={item.passed}
                         onChange={(event) => updateChecklistItem(item.key, { passed: event.target.checked })}
                       />
-                      <span>{item.label}</span>
+                      <span>{item.label}{requiredChecklistKeys(selected).includes(item.key) ? ' *' : ''}</span>
                     </label>
                     <input
                       value={item.note}
@@ -2595,8 +2682,24 @@ function ReviewQueuePage() {
                   ))}
                 </div>
               </div>
+              {isSelfReview(selected, user) && (
+                <p className="review-form-hint">Bạn là tác giả câu này: quyết định được ghi nhận là tự duyệt (TU_DUYET).</p>
+              )}
+              {reviewDraft.decision === 'REJECTED' && (
+                <label className="review-form-field">
+                  <span>Loại lỗi (bắt buộc; câu bị từ chối không sửa tiếp được)</span>
+                  <select
+                    value={reviewDraft.rejectionType || ''}
+                    onChange={(event) => updateReviewDraft({ rejectionType: event.target.value })}
+                    required
+                  >
+                    <option value="">Chọn loại lỗi</option>
+                    {Object.entries(REJECTION_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              )}
               <label className="review-form-field">
-                <span>Ghi chú tổng</span>
+                <span>{reviewDraft.decision === 'REJECTED' ? 'Lý do từ chối (ít nhất 10 ký tự)' : 'Ghi chú tổng'}</span>
                 <textarea
                   value={reviewDraft.overallNote}
                   onChange={(event) => updateReviewDraft({ overallNote: event.target.value })}
@@ -2623,7 +2726,17 @@ function ReviewQueuePage() {
                   )}
                 </div>
               )}
-              {selfReviewReasonRequired(selected, user) && <label className="review-form-field"><span>Lý do tự duyệt (bạn là người tạo/sửa câu này)</span><textarea required rows={3} value={reviewDraft.selfReviewReason || ''} onChange={(event) => updateReviewDraft({ selfReviewReason: event.target.value })} /></label>}
+              {manualApprovalReasonRequired(selected, reviewDraft.decision) && (
+                <label className="review-form-field">
+                  <span>Lý do duyệt tay ({AI_CHECK_LABELS.NO_AI_RESULT.toLowerCase()})</span>
+                  <textarea
+                    required
+                    rows={3}
+                    value={reviewDraft.manualApprovalReason || ''}
+                    onChange={(event) => updateReviewDraft({ manualApprovalReason: event.target.value })}
+                  />
+                </label>
+              )}
               {reviewNeedsOverride && (
                 <label className="review-form-field">
                   <span>Lý do vẫn duyệt dù AI đề xuất xem lại</span>

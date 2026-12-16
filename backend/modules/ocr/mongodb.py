@@ -38,6 +38,7 @@ def attach_original_artifact(
     artifact_type: str = "ORIGINAL_PDF",
     mime_type: str = "application/pdf",
     provider: str = "LOCAL",
+    gridfs_file_id: str | None = None,
 ) -> None:
     _repository().attach_original_artifact(
         document_id,
@@ -47,6 +48,7 @@ def attach_original_artifact(
         sha256=sha256,
         artifact_type=artifact_type,
         mime_type=mime_type,
+        gridfs_file_id=gridfs_file_id,
     )
 
 
@@ -60,6 +62,7 @@ def attach_processing_artifact(
     artifact_type: str,
     mime_type: str,
     provider: str = "LOCAL",
+    gridfs_file_id: str | None = None,
 ) -> None:
     _repository().attach_processing_artifact(
         document_id,
@@ -70,6 +73,7 @@ def attach_processing_artifact(
         sha256=sha256,
         artifact_type=artifact_type,
         mime_type=mime_type,
+        gridfs_file_id=gridfs_file_id,
     )
 
 

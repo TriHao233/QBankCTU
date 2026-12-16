@@ -28,6 +28,7 @@ from modules.notifications.service import (
     safe_notify_secondary_review_pending,
     safe_notify_secondary_review_available,
 )
+from modules.questions.moodle_xml_export import build_moodle_xml, build_moodle_xml_question
 from modules.questions.repository import MongoQuestionRepository, json_safe, object_id, serialize_question, utc_now
 from modules.rag.search import get_evaluation_evidence
 from modules.questions.workflow_schemas import (
@@ -844,6 +845,12 @@ class QuestionWorkflowService:
                     return cls._clamp(float(raw_scores[candidate]))
             raise ValueError(f"AI evaluation thiếu điểm bắt buộc: {key}")
 
+        answer_correctness = None
+        if "answer_correctness" in raw_scores:
+            try:
+                answer_correctness = cls._clamp(float(raw_scores["answer_correctness"]))
+            except (TypeError, ValueError):
+                answer_correctness = None
         scores = EvaluationScores(
             faithfulness=score_value("faithfulness"),
             contextual_relevancy=score_value("contextual_relevancy"),
@@ -852,6 +859,7 @@ class QuestionWorkflowService:
             answer_relevancy=score_value("answer_relevancy", "answer_relevality"),
             bloom_alignment=score_value("bloom_alignment"),
             clo_alignment=score_value("clo_alignment"),
+            answer_correctness=answer_correctness,
         )
         feedback = dict(parsed.get("feedback")) if isinstance(parsed.get("feedback"), dict) else {}
         action = str(feedback.get("action") or parsed.get("action") or "").strip().upper()
@@ -870,8 +878,9 @@ class QuestionWorkflowService:
         feedback["missing"] = missing if isinstance(missing, list) else ([missing] if missing else [])
         evidence = parsed.get("evidence") if isinstance(parsed.get("evidence"), dict) else {}
         moodle_readiness = str(evidence.get("moodle_readiness") or "").strip().upper()
+        # Cloud evaluators sometimes omit readiness; infer a safe default from action.
         if moodle_readiness not in {"READY", "NEEDS_FIX"}:
-            raise ValueError("AI evaluation thiếu moodle_readiness hợp lệ")
+            moodle_readiness = "READY" if action == "APPROVE" else "NEEDS_FIX"
         if not str(evidence.get("reasoning") or evidence.get("supporting_excerpt") or "").strip():
             raise ValueError("AI evaluation thiếu minh chứng hoặc lý do chấm điểm")
         evidence["moodle_readiness"] = moodle_readiness
@@ -1276,13 +1285,16 @@ class QuestionWorkflowService:
         action = str(feedback.get("action") or "").strip().upper()
         severity = str(feedback.get("severity") or "").strip().upper()
         other_scores = [
-            value for key, value in scores.model_dump().items() if key != CLO_CRITERION
+            float(value)
+            for key, value in scores.model_dump().items()
+            if key != CLO_CRITERION and value is not None
         ]
         if (
             action == "NEEDS_REVISION"
             and severity != "HIGH"
             and not remaining
             and not evidence.get("unsupported_claims")
+            and other_scores
             and min(other_scores) >= DEFAULT_THRESHOLDS["pass_min"]
         ):
             updated.update({"action": "APPROVE", "severity": "LOW"})
@@ -1319,8 +1331,13 @@ class QuestionWorkflowService:
         weights = effective_weights(policy, evidence)
         thresholds = policy.get("thresholds") or DEFAULT_THRESHOLDS
         pass_min = thresholds.get("pass_min", DEFAULT_THRESHOLDS["pass_min"])
-        overall = round(sum(score_values[key] * weights[key] for key in DEFAULT_WEIGHTS), 4)
-        return overall, pass_min
+        if pass_min is None:
+            pass_min = DEFAULT_THRESHOLDS["pass_min"]
+        overall = round(
+            sum(float(score_values[key] or 0.0) * float(weights[key] or 0.0) for key in DEFAULT_WEIGHTS),
+            4,
+        )
+        return overall, float(pass_min)
 
     @classmethod
     def _decision_contradictions(
@@ -1408,8 +1425,8 @@ class QuestionWorkflowService:
         if contradictions:
             raise ValueError("AI evaluation tự mâu thuẫn: " + "; ".join(contradictions))
 
-        values = list(score_values.values())
-        score_spread = round(max(values) - min(values), 4)
+        values = [float(value) for value in score_values.values() if value is not None]
+        score_spread = round(max(values) - min(values), 4) if values else 0.0
         return {
             "validated": True,
             "calculated_overall": overall,
@@ -1418,7 +1435,9 @@ class QuestionWorkflowService:
             "weak_criteria": [
                 key
                 for key, value in score_values.items()
-                if value < pass_min and key not in not_applicable_criteria(evidence)
+                if value is not None
+                and float(value) < pass_min
+                and key not in not_applicable_criteria(evidence)
             ],
         }
 
@@ -3443,14 +3462,19 @@ class QuestionWorkflowService:
             raise ValueError(
                 "AI đề xuất xem lại: phải ghi rõ lý do (override) khi vẫn duyệt"
             )
-        self_review_reason = payload.self_review_reason.strip()
-        is_author = current_user.id in {question.get("created_by_user_id"), version.get("created_by_user_id")}
+        self_review_reason = (payload.self_review_reason or "").strip()
+        author_ids = {
+            str(question.get("created_by_user_id") or ""),
+            str(version.get("created_by_user_id") or ""),
+        }
+        author_ids.update(str(item) for item in (question.get("author_user_ids") or []))
+        author_ids.discard("")
+        is_author = str(current_user.id) in author_ids
         if is_author and current_user.role == "Admin":
             # Quản trị viên chỉ tự duyệt câu của mình khi ghi rõ lý do (hoặc override cũ).
             if not (self_review_reason or payload.override.applied):
                 raise PermissionError("Bạn là người tạo/sửa câu này: ghi lý do tự duyệt để tiếp tục")
-        else:
-            self._ensure_not_author(question, version, current_user)
+        # Teacher/Reviewer tự duyệt câu của mình được phép (nhãn TU_DUYET); không chặn tác giả.
         now = utc_now()
         self._ensure_review_lock(question, current_user, now)
         secondary = question.get("secondary_review") or {}
@@ -3488,6 +3512,7 @@ class QuestionWorkflowService:
             "override": payload.override.model_dump(),
             "review_form": review_form,
             "self_review_reason": self_review_reason if is_author else "",
+            "review_label": "TU_DUYET" if is_author else None,
             "revision_issues": review_form.get("revision_issues", []),
             "review_stage": "SECONDARY" if awaiting_secondary else "PRIMARY",
             "bulk": bool(payload.bulk),
@@ -4127,86 +4152,11 @@ class QuestionWorkflowService:
 
     @classmethod
     def _moodle_xml_question(cls, question: dict, version: dict) -> str:
-        question_data = version.get("question_data") or {}
-        options = question_data.get("options")
-        correct_answer = question_data.get("correct_answer")
-        explanation = cls._xml_text(question_data.get("explanation"))
-        qtype = cls._question_type(version)
-        code = cls._xml_text(question.get("question_code"))
-        content = cls._xml_text(version.get("content"))
-
-        def answer_node(text, fraction):
-            return (
-                f'    <answer fraction="{fraction}">\n'
-                f"      <text>{cls._xml_text(text)}</text>\n"
-                f"      <feedback><text>{explanation}</text></feedback>\n"
-                f"    </answer>"
-            )
-
-        if qtype == "dung_sai":
-            is_true = str(correct_answer).strip().upper() in {"A", "TRUE", "ĐÚNG", "DUNG"}
-            return f"""  <question type="truefalse">
-    <name><text>{code}</text></name>
-    <questiontext format="html"><text>{content}</text></questiontext>
-{answer_node("true", 100 if is_true else 0)}
-{answer_node("false", 0 if is_true else 100)}
-  </question>"""
-
-        if qtype == "dien_khuyet":
-            return f"""  <question type="shortanswer">
-    <name><text>{code}</text></name>
-    <questiontext format="html"><text>{content}</text></questiontext>
-    <usecase>0</usecase>
-{answer_node(correct_answer, 100)}
-  </question>"""
-
-        if qtype == "ghep_cot" and isinstance(options, dict):
-            pairs = re.findall(r"([A-Za-z0-9]+)\s*-\s*([A-Za-z0-9]+)", str(correct_answer or ""))
-            subquestions = "\n".join(
-                f"""    <subquestion format="html">
-      <text>{cls._xml_text(cls._option_text(options, left))}</text>
-      <answer><text>{cls._xml_text(cls._option_text(options, right))}</text></answer>
-    </subquestion>"""
-                for left, right in pairs
-            )
-            if subquestions:
-                return f"""  <question type="matching">
-    <name><text>{code}</text></name>
-    <questiontext format="html"><text>{content}</text></questiontext>
-{subquestions}
-  </question>"""
-
-        if isinstance(options, dict):
-            correct_keys = set(cls._answer_keys(correct_answer))
-            multiple = qtype == "nhieu_lua_chon" and len(correct_keys) > 1
-            correct_fraction = round(100 / len(correct_keys), 4) if multiple else 100
-            answers = "\n".join(
-                answer_node(value, correct_fraction if str(key).strip().upper() in correct_keys else 0)
-                for key, value in options.items()
-            )
-            single = "false" if multiple else "true"
-            return f"""  <question type="multichoice">
-    <name><text>{code}</text></name>
-    <questiontext format="html"><text>{content}</text></questiontext>
-    <single>{single}</single>
-    <shuffleanswers>true</shuffleanswers>
-{answers}
-  </question>"""
-
-        return f"""  <question type="shortanswer">
-    <name><text>{code}</text></name>
-    <questiontext format="html"><text>{content}</text></questiontext>
-    <usecase>0</usecase>
-{answer_node(correct_answer, 100)}
-  </question>"""
+        return build_moodle_xml_question(question, version)
 
     @classmethod
     def _moodle_xml(cls, question: dict, version: dict) -> str:
-        return f"""<?xml version="1.0" encoding="UTF-8"?>
-<quiz>
-{cls._moodle_xml_question(question, version)}
-</quiz>
-"""
+        return build_moodle_xml(question, version)
 
     @classmethod
     def _moodle_exports(cls, question: dict, version: dict, export_format: str = "BOTH") -> dict:

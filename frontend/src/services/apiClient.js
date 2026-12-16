@@ -88,8 +88,20 @@ export async function apiRequest(
     const fallbackMessage = [502, 503, 504].includes(response.status)
       ? "Không thể kết nối máy chủ. Vui lòng thử lại."
       : "Yêu cầu API thất bại";
+    const detail = payload?.detail;
+    let detailMessage = "";
+    if (typeof detail === "string") {
+      detailMessage = detail;
+    } else if (Array.isArray(detail)) {
+      detailMessage = detail
+        .map((item) => item?.msg || item?.message || JSON.stringify(item))
+        .filter(Boolean)
+        .join("; ");
+    } else if (detail && typeof detail === "object") {
+      detailMessage = detail.message || detail.error || "";
+    }
     throw new ApiError(
-      payload?.detail || payload?.message || fallbackMessage,
+      detailMessage || payload?.message || payload?.error || fallbackMessage,
       response.status,
       payload,
     );

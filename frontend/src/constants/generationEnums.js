@@ -17,30 +17,33 @@ export const BLOOM_LEVELS = [
   { id: 'create', level: 6, label: '6. Sáng tạo', caption: 'Thiết kế giải pháp', backend: '6_sang_tao' },
 ];
 
-// Ma trận tương thích đã được chốt theo loại câu hỏi của dự án.
-// Các giá trị là UI id để giao diện có thể khóa ngay trước khi tạo request.
+// Đồng bộ với backend/modules/questions/classification_rules.py (BLOOM_RANGE_BY_TYPE, mục 5.3).
 export const QUESTION_TYPE_BLOOM_MATRIX = Object.freeze({
-  mcq: Object.freeze(['remember', 'understand', 'apply', 'analyze']),
-  multi: Object.freeze(['remember', 'understand', 'apply', 'analyze']),
-  tf: Object.freeze(['remember', 'understand']),
-  fill: Object.freeze(['remember', 'understand']),
+  mcq: Object.freeze(['remember', 'understand', 'apply', 'analyze', 'evaluate']),
+  multi: Object.freeze(['remember', 'understand', 'apply', 'analyze', 'evaluate']),
+  tf: Object.freeze(['remember', 'understand', 'apply']),
+  fill: Object.freeze(['remember', 'understand', 'apply']),
   match: Object.freeze(['remember', 'understand']),
   order: Object.freeze(['remember', 'understand', 'apply']),
   scenario: Object.freeze(['apply', 'analyze', 'evaluate', 'create']),
 });
 
-export function allowedBloomLevels(questionTypeId) {
+export function allowedBloomLevels(questionTypeId, bloomTarget = null) {
   const allowedIds = new Set(QUESTION_TYPE_BLOOM_MATRIX[questionTypeId] || []);
-  return BLOOM_LEVELS.filter((level) => allowedIds.has(level.id));
+  const levels = BLOOM_LEVELS.filter((level) => allowedIds.has(level.id));
+  if (bloomTarget == null || bloomTarget === '') return levels;
+  const target = Number(bloomTarget);
+  if (!Number.isFinite(target)) return levels;
+  return levels.filter((level) => level.level <= target);
 }
 
-export function isBloomAllowedForQuestionType(questionTypeId, bloomId) {
-  return QUESTION_TYPE_BLOOM_MATRIX[questionTypeId]?.includes(bloomId) === true;
+export function isBloomAllowedForQuestionType(questionTypeId, bloomId, bloomTarget = null) {
+  return allowedBloomLevels(questionTypeId, bloomTarget).some((level) => level.id === bloomId);
 }
 
-export function normalizeBloomForQuestionType(questionTypeId, bloomId) {
-  if (isBloomAllowedForQuestionType(questionTypeId, bloomId)) return bloomId;
-  return allowedBloomLevels(questionTypeId)[0]?.id || BLOOM_LEVELS[0].id;
+export function normalizeBloomForQuestionType(questionTypeId, bloomId, bloomTarget = null) {
+  if (isBloomAllowedForQuestionType(questionTypeId, bloomId, bloomTarget)) return bloomId;
+  return allowedBloomLevels(questionTypeId, bloomTarget)[0]?.id || BLOOM_LEVELS[0].id;
 }
 
 const questionTypeByUi = Object.fromEntries(QUESTION_TYPES.map((item) => [item.id, item]));
@@ -81,4 +84,25 @@ export function toBackendDifficulty(uiId) {
 export function difficultyLabel(value) {
   if (!value) return '';
   return difficultyByValue[String(value).trim()]?.label || '';
+}
+
+export function isSelectableClo(outcome = {}) {
+  const cloType = outcome.clo_type || 'KIEN_THUC';
+  const status = outcome.status || (outcome.is_active === false ? 'NGUNG' : 'HIEU_LUC');
+  return (
+    (cloType === 'KIEN_THUC' || cloType === 'KY_NANG')
+    && status === 'HIEU_LUC'
+    && outcome.is_active !== false
+  );
+}
+
+export function selectableClos(subject) {
+  return (subject?.learning_outcomes || [])
+    .filter((item) => item && (item.id || item._id) && isSelectableClo(item))
+    .map((item) => ({
+      id: String(item.id || item._id),
+      clo_code: item.clo_code || item.code || '',
+      description: item.description || '',
+      bloom_target: item.bloom_target ?? null,
+    }));
 }

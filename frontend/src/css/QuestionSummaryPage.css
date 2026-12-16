@@ -1,0 +1,25 @@
+.summary-stack {
+  display: grid;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.summary-panel {
+  padding-bottom: 16px;
+}
+
+.summary-table tbody tr {
+  cursor: default;
+}
+
+.summary-table .summary-cell--missing {
+  background: #fff4e5;
+  color: #b45309;
+  font-weight: 800;
+}
+
+.summary-table .summary-cell--disabled {
+  color: #a0aec0;
+  background: #f7fafd;
+}

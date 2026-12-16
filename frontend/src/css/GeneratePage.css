@@ -596,8 +596,9 @@
 .generate-page .preset-toggle {
   display: flex;
   align-items: center;
+  gap: var(--gen-space-xs);
   width: 100%;
-  padding: var(--gen-space-xs);
+  padding: var(--gen-space-sm) var(--gen-space-md);
   border: 0;
   background: transparent;
   color: var(--gen-ink);
@@ -616,7 +617,7 @@
 
 .generate-page .preset-toggle-label {
   display: grid;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
   font-size: 0.84rem;
@@ -670,15 +671,26 @@
 
 .generate-page .preset-section-body {
   display: grid;
+  gap: var(--gen-space-sm);
+  padding: var(--gen-space-sm) var(--gen-space-md) var(--gen-space-md);
+  border-top: 1px solid var(--gen-rule);
+}
+
+.generate-page .preset-section-body .field-label-row {
+  margin-bottom: 0;
+  align-items: center;
+}
+
+.generate-page .preset-control-row {
   gap: var(--gen-space-xs);
-  padding: 0 var(--gen-space-xs) var(--gen-space-xs);
+  align-items: center;
 }
 
 .generate-page .preset-save-btn,
 .generate-page .preset-delete-btn,
 .generate-page .mini-submit-btn {
-  min-height: 34px;
-  padding-inline: var(--gen-space-xs);
+  min-height: 36px;
+  padding-inline: var(--gen-space-sm);
   font-size: 0.76rem;
 }
 
@@ -927,9 +939,18 @@
   background: var(--gen-green-wash);
 }
 
-.generate-page .gen-summary-list--warning .gen-summary-item {
-  border-color: color-mix(in oklch, var(--gen-amber) 42%, var(--gen-rule));
-  background: var(--gen-amber-wash);
+.generate-page .gen-summary-item--ok {
+  border-color: color-mix(in oklch, var(--gen-green) 38%, var(--gen-rule));
+  background: var(--gen-green-wash);
+}
+
+.generate-page .gen-summary-item--fail {
+  border-color: color-mix(in oklch, var(--gen-red) 48%, var(--gen-rule));
+  background: var(--gen-red-wash);
+}
+
+.generate-page .gen-summary-item--fail strong {
+  color: var(--gen-red);
 }
 
 .generate-page .gen-summary-item strong {

@@ -13,10 +13,17 @@ from core.config import settings
 from core.database import mongo_transaction
 from modules.catalog.postgres_subject_repository import subject_record
 from modules.documents.store import get_document_repository
+from modules.questions.classification_rules import primary_clo_id
+from modules.questions.revision import revision_status_of
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def edited_evaluation_status(question: dict) -> str:
+    """A new version invalidates the previous AI result (STALE) instead of erasing it."""
+    return "STALE" if question.get("evaluation_status") in {"PASSED", "FAILED"} else "NOT_STARTED"
 
 
 def object_id(value: str | ObjectId, field_name: str = "id") -> ObjectId:
@@ -89,7 +96,7 @@ def serialize_question(question: dict, version: dict) -> dict:
             "review_submission": review_submission,
             "submitted_by_user_id": submitted_by_user_id,
             "submitted_at": submitted_at,
-            # Người tạo câu và người tạo phiên bản hiện tại: không được tự duyệt (trừ Admin có lý do).
+            # Người tạo câu và người tạo phiên bản hiện tại (người tự duyệt TU_DUYET).
             "author_user_ids": list(
                 dict.fromkeys(
                     str(item)
@@ -100,7 +107,13 @@ def serialize_question(question: dict, version: dict) -> dict:
             "lifecycle_status": question["lifecycle_status"],
             "evaluation_status": question["evaluation_status"],
             "review_status": question["review_status"],
+            "revision_status": revision_status_of(question),
             "publication_status": question["publication_status"],
+            "ai_check_required": bool(question.get("ai_check_required")),
+            "ai_check_label": question.get("ai_check_label"),
+            "flags": question.get("flags") or [],
+            "primary_clo_id": primary_clo_id(question, version),
+            "origin": version.get("origin"),
             "content": version["content"],
             "question_data": version["question_data"],
             "classification": version["classification"],
@@ -121,6 +134,8 @@ def serialize_question(question: dict, version: dict) -> dict:
 
 class QuestionRepository(Protocol):
     def find_pair(self, question_id: str | ObjectId) -> tuple[dict, dict] | None: ...
+
+    def find_approved_pair(self, question_id: str | ObjectId) -> tuple[dict, dict] | None: ...
 
     def list(
         self,
@@ -145,7 +160,7 @@ class QuestionRepository(Protocol):
         creator_user_id: ObjectId | None = None,
         owner_user_id: ObjectId | None = None,
         visible_to_user_id: ObjectId | None = None,
-        approved_current_only: bool = False,
+        approved_snapshot: bool = False,
         waiting_since: datetime | None = None,
         overdue_at: datetime | None = None,
         override_only: bool = False,
@@ -296,6 +311,20 @@ class MongoQuestionReferenceRepository:
     def find_subject(self, subject_id: ObjectId) -> dict | None:
         return subject_record(self.db, subject_id, active_only=True)
 
+    def find_generation_run(self, run_id: ObjectId) -> dict | None:
+        if settings.generation_store == "postgres":
+            from core.postgres import postgres_connection
+            with postgres_connection() as conn:
+                row = conn.execute(
+                    "SELECT requested_by_user_id, document_id, status FROM generation_runs WHERE id=%s",
+                    (str(run_id),),
+                ).fetchone()
+            return dict(row) if row else None
+        return self.db.generation_runs.find_one(
+            {"_id": run_id},
+            {"requested_by_user_id": 1, "document_id": 1, "status": 1},
+        )
+
 
 class MongoQuestionRepository:
     def __init__(self, database: Database):
@@ -315,6 +344,23 @@ class MongoQuestionRepository:
         if not version:
             raise RuntimeError("Question aggregate bị thiếu current version")
         return question, version
+
+    def find_approved_pair(self, question_id: str | ObjectId) -> tuple[dict, dict] | None:
+        """The question with its approved version, which stays usable during a revision."""
+        question = self.db.questions.find_one(
+            {
+                "_id": object_id(question_id, "question_id"),
+                "schema_version": SCHEMA_VERSION,
+                "lifecycle_status": "ACTIVE",
+                "approved_version_id": {"$ne": None},
+            }
+        )
+        if not question:
+            return None
+        version = self.db.question_versions.find_one(
+            {"_id": question["approved_version_id"], "question_id": question["_id"]}
+        )
+        return (question, version) if version else None
 
     def list(
         self,
@@ -339,7 +385,7 @@ class MongoQuestionRepository:
         creator_user_id: ObjectId | None = None,
         owner_user_id: ObjectId | None = None,
         visible_to_user_id: ObjectId | None = None,
-        approved_current_only: bool = False,
+        approved_snapshot: bool = False,
         waiting_since: datetime | None = None,
         overdue_at: datetime | None = None,
         override_only: bool = False,
@@ -415,26 +461,20 @@ class MongoQuestionRepository:
             match["review_submission.submitted_at"] = submitted_at_match
         if subject_id:
             match["subject_id"] = object_id(subject_id, "subject_id")
+        if approved_snapshot:
+            match["approved_version_id"] = {"$ne": None}
         pipeline: list[dict] = [
             {"$match": match},
             {
                 "$lookup": {
                     "from": "question_versions",
-                    "localField": "current_version_id",
+                    "localField": "approved_version_id" if approved_snapshot else "current_version_id",
                     "foreignField": "_id",
                     "as": "version",
                 }
             },
             {"$unwind": "$version"},
         ]
-        if approved_current_only:
-            pipeline.append(
-                {
-                    "$match": {
-                        "$expr": {"$eq": ["$approved_version_id", "$current_version_id"]}
-                    }
-                }
-            )
         if owner_user_id is not None:
             pipeline.append(
                 {
@@ -598,6 +638,7 @@ class MongoQuestionRepository:
         version: dict,
         *,
         review_submission: dict | None = None,
+        question_fields: dict | None = None,
     ) -> tuple[dict, dict] | None:
         pair = self.find_pair(question_id)
         if not pair:
@@ -614,15 +655,14 @@ class MongoQuestionRepository:
         aggregate_fields = {
             "current_version": expected_version + 1,
             "current_version_id": new_version["_id"],
-            "evaluation_status": "NOT_STARTED",
+            "evaluation_status": edited_evaluation_status(question),
+            "ai_check_label": None,
+            "primary_clo_id": primary_clo_id({}, new_version),
             # Editing always creates a draft version.  A new version must be
             # submitted explicitly instead of silently re-entering review.
+            # approved_version_id and the publication stay on the approved
+            # version until a revision is approved (mục 9.1).
             "review_status": "DRAFT",
-            "publication_status": (
-                "STALE"
-                if question["publication_status"] == "PUBLISHED"
-                else question["publication_status"]
-            ),
             "review_assignment": {
                 "status": "UNASSIGNED",
                 "reviewer_user_id": None,
@@ -640,6 +680,7 @@ class MongoQuestionRepository:
                 ((new_version.get("classification") or {}).get("subject") or {}).get("id")
             ),
             "updated_at": now,
+            **(question_fields or {}),
         }
         with mongo_transaction() as session:
             self.db.question_versions.insert_one(new_version, session=session)
@@ -664,10 +705,13 @@ class MongoQuestionRepository:
         review_status: str,
         *,
         review_submission: dict | None = None,
+        extra_fields: dict | None = None,
+        require_unlocked: bool = False,
     ) -> tuple[dict, dict] | None:
         question_oid = object_id(question_id, "question_id")
         now = utc_now()
         fields = {
+            **(extra_fields or {}),
             "review_status": review_status,
             "review_assignment": {
                 "status": "UNASSIGNED",
@@ -681,19 +725,22 @@ class MongoQuestionRepository:
             },
             "updated_at": now,
         }
-        if review_status == "PENDING" and review_submission:
+        if review_status in {"PENDING", "AI_CHECKING"} and review_submission:
             normalized_submission = deepcopy(review_submission)
             normalized_submission["submitted_at"] = now
             fields["review_submission"] = normalized_submission
-        result = self.db.questions.update_one(
-            {
-                "_id": question_oid,
-                "schema_version": SCHEMA_VERSION,
-                "lifecycle_status": "ACTIVE",
-                "review_status": {"$in": list(allowed_statuses)},
-            },
-            {"$set": fields},
-        )
+        query = {
+            "_id": question_oid,
+            "schema_version": SCHEMA_VERSION,
+            "lifecycle_status": "ACTIVE",
+            "review_status": {"$in": list(allowed_statuses)},
+        }
+        if require_unlocked:
+            query["$or"] = [
+                {"review_assignment.status": {"$ne": "IN_REVIEW"}},
+                {"review_assignment.lock_expires_at": {"$lte": now}},
+            ]
+        result = self.db.questions.update_one(query, {"$set": fields})
         if not result.matched_count:
             return None
         return self.find_pair(question_oid)

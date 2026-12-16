@@ -1,9 +1,11 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 import { apiRequest } from "../services/apiClient";
+import { listPublicOrgUnits } from "../api/catalog";
+import { departmentsUnder, schoolsOf } from "../utils/orgUnits";
 
 import {
   faArrowLeft,
@@ -11,6 +13,8 @@ import {
   faLock,
   faCheck,
   faSpinner,
+  faIdCard,
+  faBuilding,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   faUser,
@@ -41,15 +45,43 @@ function DangKy() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  const [formData, setFormData] = useState({
+  const emptyForm = {
     fullName: "",
     email: "",
     password: "",
-    confirmPassword: ""
-  });
+    confirmPassword: "",
+    staffCode: "",
+    schoolUnitId: "",
+    departmentUnitId: "",
+  };
+  const [formData, setFormData] = useState(emptyForm);
+  const [orgUnits, setOrgUnits] = useState([]);
+  const [orgUnitsError, setOrgUnitsError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    listPublicOrgUnits()
+      .then((data) => {
+        if (!cancelled) setOrgUnits(data?.items || []);
+      })
+      .catch(() => {
+        if (!cancelled) setOrgUnitsError("Không tải được danh mục đơn vị. Vui lòng tải lại trang.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const schools = schoolsOf(orgUnits);
+  const departments = departmentsUnder(orgUnits, formData.schoolUnitId);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "schoolUnitId" ? { departmentUnitId: "" } : {}),
+    }));
   };
 
   const getStrength = (pw) => {
@@ -77,7 +109,7 @@ function DangKy() {
     setNotice(null);
     try {
       if (!auth || !googleProvider) {
-        throw new Error("Firebase web app chưa khởi tạo được với project nckh-e6817. Vui lòng rebuild frontend và tải lại trang.");
+        throw new Error("Firebase web app chưa được cấu hình. Kiểm tra biến môi trường VITE_FIREBASE_* rồi tải lại trang.");
       }
       const result = await signInWithPopup(auth, googleProvider);
       const appUser = await login(result.user);
@@ -104,6 +136,10 @@ function DangKy() {
       setNotice({ type: "error", message: "Mật khẩu xác nhận không khớp." });
       return;
     }
+    if (!formData.staffCode.trim() || !formData.schoolUnitId || !formData.departmentUnitId) {
+      setNotice({ type: "error", message: "Vui lòng nhập MSCB và chọn Trường, Khoa/Bộ môn." });
+      return;
+    }
 
     setLoading(true);
     setNotice(null);
@@ -114,12 +150,15 @@ function DangKy() {
         body: {
           email: formData.email.trim(),
           password: formData.password,
-          full_name: formData.fullName.trim()
+          full_name: formData.fullName.trim(),
+          staff_code: formData.staffCode.trim().toUpperCase(),
+          school_unit_id: formData.schoolUnitId,
+          department_unit_id: formData.departmentUnitId,
         },
         authRequired: false,
       });
 
-      setFormData({ fullName: "", email: "", password: "", confirmPassword: "" });
+      setFormData(emptyForm);
       setNotice({
         type: "success",
         message: "Đăng ký thành công. Tài khoản đang chờ quản trị viên kích hoạt; bạn sẽ đăng nhập được sau khi được duyệt.",
@@ -276,6 +315,70 @@ function DangKy() {
                       required
                     />
                   </div>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="register-staff-code">Mã số cán bộ (MSCB)</label>
+                  <div className="field-wrap">
+                    <FontAwesomeIcon icon={faIdCard} className="field-icon" />
+                    <input
+                      type="text"
+                      id="register-staff-code"
+                      name="staffCode"
+                      className="field-input"
+                      placeholder="Ví dụ: 002345"
+                      maxLength={20}
+                      pattern="[A-Za-z0-9._\-]+"
+                      title="Chỉ gồm chữ, số và . _ -"
+                      value={formData.staffCode}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="register-school">Trường</label>
+                  <div className="field-wrap">
+                    <FontAwesomeIcon icon={faBuilding} className="field-icon" />
+                    <select
+                      id="register-school"
+                      name="schoolUnitId"
+                      className="field-input"
+                      value={formData.schoolUnitId}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="">Chọn Trường</option>
+                      {schools.map((unit) => (
+                        <option key={unit.id} value={unit.id}>{unit.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="register-department">Khoa / Bộ môn</label>
+                  <div className="field-wrap">
+                    <FontAwesomeIcon icon={faBuilding} className="field-icon" />
+                    <select
+                      id="register-department"
+                      name="departmentUnitId"
+                      className="field-input"
+                      value={formData.departmentUnitId}
+                      onChange={handleChange}
+                      disabled={!formData.schoolUnitId}
+                      required
+                    >
+                      <option value="">{formData.schoolUnitId ? "Chọn Khoa/Bộ môn" : "Chọn Trường trước"}</option>
+                      {departments.map((unit) => (
+                        <option key={unit.id} value={unit.id}>
+                          {`${"— ".repeat(unit.depth)}${unit.name}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {orgUnitsError && <p className="auth-notice auth-notice--error" role="alert">{orgUnitsError}</p>}
                 </div>
 
                 <div className="field-group">

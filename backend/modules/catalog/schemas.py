@@ -1,5 +1,5 @@
 import math
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -11,11 +11,107 @@ class ChapterPayload(BaseModel):
     is_active: bool = True
 
 
+CloType = Literal["KIEN_THUC", "KY_NANG", "TU_CHU_TRACH_NHIEM"]
+CloStatus = Literal["DE_XUAT", "HIEU_LUC", "TU_CHOI", "NGUNG"]
+SubjectStatus = Literal["DE_XUAT", "HOAT_DONG", "TU_CHOI", "NGUNG_HOAT_DONG"]
+
+
+class PloMapping(BaseModel):
+    program_id: str = Field(..., min_length=1, max_length=40)
+    plo_code: str = Field(..., min_length=1, max_length=40)
+
+
 class LearningOutcomePayload(BaseModel):
     clo_code: str = Field(..., min_length=1, max_length=40)
     description: str = Field(..., min_length=1, max_length=500)
     target_weight: float = Field(1.0, ge=0, le=1)
     is_active: bool = True
+    clo_type: CloType = "KIEN_THUC"
+    # Kiểm tra khi kích hoạt học phần: CLO Kiến thức/Kỹ năng phải có Bloom mục tiêu (mục 5.3, 5.5).
+    bloom_target: int | None = Field(None, ge=1, le=6)
+    syllabus_version: str | None = Field(None, min_length=1, max_length=40)
+    chapter_ids: list[str] = Field(default_factory=list, max_length=100)
+    plo_mappings: list[PloMapping] = Field(default_factory=list, max_length=100)
+
+
+OrgUnitType = Literal["SCHOOL", "DEPARTMENT"]
+
+
+def _normalize_code(value: str | None) -> str:
+    return (value or "").strip().upper()
+
+
+class OrgUnitPayload(BaseModel):
+    code: str = Field(..., min_length=1, max_length=40)
+    name: str = Field(..., min_length=1, max_length=200)
+    unit_type: OrgUnitType
+    parent_id: str | None = Field(None, max_length=40)
+    is_active: bool = True
+
+    @model_validator(mode="after")
+    def normalize(self):
+        self.code = _normalize_code(self.code)
+        self.name = self.name.strip()
+        self.parent_id = (self.parent_id or "").strip() or None
+        if not self.code or not self.name:
+            raise ValueError("Mã và tên đơn vị không được để trống")
+        if (self.unit_type == "SCHOOL") != (self.parent_id is None):
+            raise ValueError("Trường không có đơn vị cha; Khoa/Bộ môn phải thuộc một đơn vị cha")
+        return self
+
+
+class OrgUnitUpdatePayload(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    is_active: bool | None = None
+
+
+class PloPayload(BaseModel):
+    plo_code: str = Field(..., min_length=1, max_length=40)
+    description: str = Field("", max_length=1000)
+
+    @model_validator(mode="after")
+    def normalize(self):
+        self.plo_code = _normalize_code(self.plo_code)
+        self.description = self.description.strip()
+        if not self.plo_code:
+            raise ValueError("Mã PLO không được để trống")
+        return self
+
+
+def _unique_plos(plos: list[PloPayload] | None) -> None:
+    codes = [item.plo_code for item in plos or []]
+    if len(codes) != len(set(codes)):
+        raise ValueError("Mã PLO bị trùng trong chương trình đào tạo")
+
+
+class ProgramPayload(BaseModel):
+    code: str = Field(..., min_length=1, max_length=40)
+    name: str = Field(..., min_length=1, max_length=200)
+    org_unit_id: str | None = Field(None, max_length=40)
+    plos: list[PloPayload] = Field(default_factory=list, max_length=100)
+    is_active: bool = True
+
+    @model_validator(mode="after")
+    def normalize(self):
+        self.code = _normalize_code(self.code)
+        self.name = self.name.strip()
+        self.org_unit_id = (self.org_unit_id or "").strip() or None
+        if not self.code or not self.name:
+            raise ValueError("Mã và tên chương trình đào tạo không được để trống")
+        _unique_plos(self.plos)
+        return self
+
+
+class ProgramUpdatePayload(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    org_unit_id: str | None = Field(None, max_length=40)
+    plos: list[PloPayload] | None = Field(None, max_length=100)
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def normalize(self):
+        _unique_plos(self.plos)
+        return self
 
 
 class SubjectPayload(BaseModel):
@@ -23,6 +119,10 @@ class SubjectPayload(BaseModel):
     subject_name: str = Field(..., min_length=1, max_length=200)
     description: str = ""
     is_active: bool = True
+    credits: int | None = Field(None, ge=1, le=20)
+    # CTĐT có học phần này và đơn vị quản lý (mục 5.5, 5.6).
+    program_ids: list[str] = Field(default_factory=list, max_length=20)
+    managing_unit_id: str | None = Field(None, max_length=40)
 
     @model_validator(mode="after")
     def normalize_subject_fields(self):
@@ -41,8 +141,35 @@ class SubjectUpdatePayload(BaseModel):
     subject_name: str | None = Field(None, min_length=1, max_length=200)
     description: str | None = None
     is_active: bool | None = None
+    credits: int | None = Field(None, ge=1, le=20)
+    program_ids: list[str] | None = Field(None, max_length=20)
+    managing_unit_id: str | None = Field(None, max_length=40)
+    active_syllabus_version: str | None = Field(None, min_length=1, max_length=40)
     # Bắt buộc khi đổi mã học phần đang được dùng: bản lưu cũ của câu hỏi vẫn giữ mã cũ.
     confirm_code_change: bool = False
+
+
+class SubjectStatusPayload(BaseModel):
+    """Admin lifecycle transition (mục 5.8); reason is required for TU_CHOI/NGUNG_HOAT_DONG."""
+    status: SubjectStatus
+    reason: str = Field("", max_length=1000)
+
+    @model_validator(mode="after")
+    def require_reason(self):
+        self.reason = self.reason.strip()
+        if self.status in {"TU_CHOI", "NGUNG_HOAT_DONG"} and len(self.reason) < 5:
+            raise ValueError("Cần ghi lý do khi từ chối hoặc ngưng hoạt động học phần")
+        return self
+
+
+class SubjectMemberPayload(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=40)
+    member_role: Literal["PHU_TRACH", "THAM_GIA"]
+
+
+class CloStatusPayload(BaseModel):
+    status: CloStatus
+    reason: str = Field("", max_length=1000)
 
 
 class ChapterUpdatePayload(BaseModel):
@@ -57,6 +184,10 @@ class LearningOutcomeUpdatePayload(BaseModel):
     description: str | None = Field(None, min_length=1, max_length=500)
     target_weight: float | None = Field(None, ge=0, le=1)
     is_active: bool | None = None
+    clo_type: CloType | None = None
+    bloom_target: int | None = Field(None, ge=1, le=6)
+    chapter_ids: list[str] | None = Field(None, max_length=100)
+    plo_mappings: list[PloMapping] | None = Field(None, max_length=100)
 
 
 class SubjectResponse(BaseModel):
@@ -67,10 +198,64 @@ class SubjectResponse(BaseModel):
     chapters: list[dict[str, Any]] = Field(default_factory=list)
     learning_outcomes: list[dict[str, Any]] = Field(default_factory=list)
     is_active: bool
+    status: str = "HOAT_DONG"
+    status_reason: str | None = None
+    credits: int | None = None
+    active_syllabus_version: str = "default"
+    program_ids: list[str] = Field(default_factory=list)
+    managing_unit_id: str | None = None
+    members: list[dict[str, Any]] = Field(default_factory=list)
+    my_member_role: str | None = None
     usage_counts: dict[str, Any] = Field(default_factory=dict)
     owner_id: str | None = None
     owner_email: str = ""
     can_manage: bool = True
+
+
+class SyllabusChapterDraft(BaseModel):
+    chapter_code: str = Field(..., min_length=1, max_length=40)
+    chapter_name: str = Field(..., min_length=1, max_length=200)
+    sequence_no: int = Field(1, ge=1)
+    clo_codes: list[str] = Field(default_factory=list, max_length=40)
+
+
+class SyllabusCloDraft(BaseModel):
+    clo_code: str = Field(..., min_length=1, max_length=40)
+    description: str = Field(..., min_length=1, max_length=500)
+    clo_type: CloType = "KIEN_THUC"
+    bloom_target: int | None = Field(None, ge=1, le=6)
+    target_weight: float = Field(1.0, ge=0, le=1)
+    chapter_codes: list[str] = Field(default_factory=list, max_length=100)
+    plo_codes: list[str] = Field(default_factory=list, max_length=40)
+
+
+class SyllabusImportPreviewResponse(BaseModel):
+    subject_id: str
+    subject_code: str | None = None
+    subject_name: str | None = None
+    description: str = ""
+    credits: int | None = None
+    chapters: list[SyllabusChapterDraft] = Field(default_factory=list)
+    clos: list[SyllabusCloDraft] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    source_filename: str = ""
+
+
+class SyllabusImportApplyPayload(BaseModel):
+    fill_subject_meta: bool = True
+    description: str = Field("", max_length=2000)
+    credits: int | None = Field(None, ge=1, le=20)
+    chapters: list[SyllabusChapterDraft] = Field(default_factory=list, max_length=100)
+    clos: list[SyllabusCloDraft] = Field(default_factory=list, max_length=100)
+
+
+class SyllabusImportApplyResponse(BaseModel):
+    subject: SubjectResponse
+    created_chapters: list[str] = Field(default_factory=list)
+    created_clos: list[str] = Field(default_factory=list)
+    skipped_chapters: list[str] = Field(default_factory=list)
+    skipped_clos: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class AiModelPayload(BaseModel):

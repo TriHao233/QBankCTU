@@ -8,9 +8,10 @@ from fastapi.responses import FileResponse, StreamingResponse
 from core.config import settings
 from core.dependencies import (
     CurrentUser,
+    require_any_permission,
     require_bank_sharing,
     require_question_author,
-    require_teacher_reviewer_or_admin,
+    require_authenticated,
 )
 from modules.questions.schemas import (
     QuestionCreateRequest,
@@ -18,14 +19,15 @@ from modules.questions.schemas import (
     QuestionResponse,
     QuestionSharingRequest,
     QuestionSourceViewerResponse,
+    QuestionSubmitRequest,
     QuestionVersionResponse,
     QuestionUpdateRequest,
 )
 from modules.documents.storage import storage_for_provider
 from modules.questions.service import QuestionService, get_question_service
+from modules.questions.summary import QuestionSummaryService, get_question_summary_service
 from modules.notifications.service import (
     NotificationService,
-    safe_notify_exam_owners_question_reopened,
     safe_notify_question_resubmitted,
     safe_notify_question_submitted,
 )
@@ -37,6 +39,7 @@ from modules.questions.workflow_service import (
 
 router = APIRouter(prefix=f"{settings.api_prefix}/questions", tags=["Questions"])
 logger = logging.getLogger(__name__)
+require_summary_reader = require_any_permission("questions.manage_own", "admin.overview")
 
 
 def _content_disposition(filename: str) -> str:
@@ -95,7 +98,7 @@ def list_questions(
     sort_by: str = Query("priority"),
     source_presence: str | None = Query(None),
     secondary_status: str | None = Query(None),
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionService = Depends(get_question_service),
 ):
     try:
@@ -136,6 +139,22 @@ def list_questions(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.get("/summary")
+def question_summary(
+    subject_id: str | None = Query(None),
+    created_from: datetime | None = Query(None),
+    created_to: datetime | None = Query(None),
+    current_user: CurrentUser = Depends(require_summary_reader),
+    service: QuestionSummaryService = Depends(get_question_summary_service),
+):
+    try:
+        return service.summary(
+            current_user, subject_id=subject_id, created_from=created_from, created_to=created_to,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.post("", response_model=QuestionResponse, status_code=status.HTTP_201_CREATED)
 def create_question(
     payload: QuestionCreateRequest,
@@ -158,7 +177,7 @@ def create_question(
 @router.get("/{question_id}", response_model=QuestionResponse)
 def get_question(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionService = Depends(get_question_service),
 ):
     try:
@@ -196,7 +215,7 @@ def duplicate_question(
 @router.get("/{question_id}/versions", response_model=list[QuestionVersionResponse])
 def list_question_versions(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionService = Depends(get_question_service),
 ):
     try:
@@ -213,7 +232,7 @@ def list_question_versions(
 @router.get("/{question_id}/sources", response_model=QuestionSourceViewerResponse)
 def get_question_sources(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionService = Depends(get_question_service),
 ):
     try:
@@ -230,7 +249,7 @@ def get_question_sources(
 @router.get("/{question_id}/source-pdf")
 def get_question_source_pdf(
     question_id: str,
-    current_user: CurrentUser = Depends(require_teacher_reviewer_or_admin),
+    current_user: CurrentUser = Depends(require_authenticated),
     service: QuestionService = Depends(get_question_service),
 ):
     try:
@@ -264,17 +283,7 @@ def update_question(
     payload: QuestionUpdateRequest,
     current_user: CurrentUser = Depends(require_question_author),
     service: QuestionService = Depends(get_question_service),
-    workflow_service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
-    outbox = _collect_notifications(
-        workflow_service,
-        lambda notifier: notifier.notify_exam_owners_question_reopened(
-            question_id=question_id,
-            question_code=(workflow_service.questions.find_pair(question_id) or [{}])[0]
-            .get("question_code") or "Câu hỏi",
-            actor_user_id=current_user.id,
-        ),
-    )
     try:
         question = service.update(
             question_id,
@@ -282,7 +291,6 @@ def update_question(
             current_user.id,
             actor_role=current_user.role,
             current_user=current_user,
-            notifications=outbox,
         )
     except RuntimeError as exc:
         if str(exc) == "VERSION_CONFLICT":
@@ -294,15 +302,6 @@ def update_question(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not question:
         raise HTTPException(status_code=404, detail="Không tìm thấy câu hỏi")
-    # The edit created a new version, so open exams pinned to the old one can
-    # no longer be finalized until it is reviewed and re-selected.
-    if outbox is None:
-        safe_notify_exam_owners_question_reopened(
-            database=workflow_service.db,
-            question_id=question_id,
-            question_code=question.get("question_code") or "Câu hỏi",
-            actor_user_id=current_user.id,
-        )
     return question
 
 
@@ -327,10 +326,12 @@ def update_question_sharing(
 @router.post("/{question_id}/submit-review", response_model=QuestionResponse)
 def submit_question_for_review(
     question_id: str,
+    payload: QuestionSubmitRequest | None = None,
     current_user: CurrentUser = Depends(require_question_author),
     service: QuestionService = Depends(get_question_service),
     workflow_service: QuestionWorkflowService = Depends(get_workflow_service),
 ):
+    without_ai_result = bool(payload and payload.without_ai_result)
     try:
         previous_question = service.get(question_id, current_user)
         previous_review_status = previous_question.get("review_status") if previous_question else None
@@ -341,12 +342,16 @@ def submit_question_for_review(
                 actor_user_id=current_user.id,
             ),
         )
-        question = service.submit_for_review(question_id, current_user, notifications=outbox)
+        question = service.submit_for_review(
+            question_id, current_user, notifications=outbox, without_ai_result=without_ai_result,
+        )
         if question:
-            if (
-                previous_review_status != "PENDING"
-                and question.get("evaluation_status") != "PASSED"
-            ):
+            # Câu vào AI_CHECKING: thông báo hàng đợi được gửi khi có kết quả AI.
+            entered_ai_check = (
+                previous_review_status not in {"PENDING", "AI_CHECKING"}
+                and question.get("review_status") == "AI_CHECKING"
+            )
+            if entered_ai_check:
                 try:
                     workflow_service.enqueue_auto_evaluation(
                         question_id,
@@ -375,7 +380,7 @@ def submit_question_for_review(
                             question_id,
                         )
                 question = service.get(question_id, current_user)
-            if outbox is None:
+            if outbox is None and question.get("review_status") == "PENDING" and previous_review_status != "PENDING":
                 safe_notify_question_submitted(
                     database=workflow_service.db,
                     question_id=question_id,

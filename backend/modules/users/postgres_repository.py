@@ -92,6 +92,13 @@ class PostgresUserRepository:
                 "SELECT * FROM users WHERE lower(email) = lower(%s)", (email,)
             ).fetchone())
 
+    def find_by_staff_code(self, staff_code: str) -> dict | None:
+        with postgres_connection() as conn:
+            return _user(conn.execute(
+                "SELECT * FROM users WHERE upper(btrim(profile->>'staff_code')) = upper(btrim(%s))",
+                (staff_code,),
+            ).fetchone())
+
     def create(self, data: dict) -> dict:
         now = _utc_now()
         user_id = str(ObjectId())
@@ -202,7 +209,9 @@ class PostgresUserRepository:
                      count(*) FILTER (WHERE is_active) AS active,
                      count(*) FILTER (WHERE is_active AND role='Admin') AS admins,
                      count(*) FILTER (WHERE is_active AND role='Teacher') AS teachers,
-                     count(*) FILTER (WHERE is_active AND role='Reviewer') AS reviewers,
+                     count(*) FILTER (WHERE is_active AND role='Teacher' AND EXISTS (
+                         SELECT 1 FROM subject_members m
+                         WHERE m.user_id=users.id AND m.member_role='PHU_TRACH')) AS reviewers,
                      count(*) FILTER (WHERE approval_status='PENDING') AS pending
                    FROM users"""
             ).fetchone())

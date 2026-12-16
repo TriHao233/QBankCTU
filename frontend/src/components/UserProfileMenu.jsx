@@ -13,7 +13,7 @@ import {
   faEnvelope,
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthContext } from '../context/AuthContext';
-import { canAccessPath } from '../auth/permissions';
+import { canAccessPath, normalizeRole } from '../auth/permissions';
 import { buildFallbackAvatar, normalizeAvatarUrl } from '../utils/avatarUrl';
 import './UserProfileMenu.css';
 
@@ -21,8 +21,8 @@ import './UserProfileMenu.css';
 const ACCOUNT_LINKS = [
   { to: '/quan-ly-hoc-phan', label: 'Học phần của tôi', icon: faBook },
   { to: '/quan-ly-tai-lieu', label: 'Quản lý tài liệu', icon: faFileLines, skipRoles: ['Teacher'] },
-  { to: '/lich-cong-viec', label: 'Lịch công việc', icon: faCalendarCheck, skipRoles: ['Reviewer'] },
-  { to: '/lien-he?tab=all', label: 'Yêu cầu liên hệ', icon: faEnvelope, skipRoles: ['Teacher', 'Reviewer'] },
+  { to: '/lich-cong-viec', label: 'Lịch công việc', icon: faCalendarCheck },
+  { to: '/lien-he?tab=all', label: 'Yêu cầu liên hệ', icon: faEnvelope, skipRoles: ['Teacher'] },
   { to: '/nhat-ky-he-thong', label: 'Nhật ký hệ thống', icon: faClockRotateLeft },
   { to: '/quan-ly-job', label: 'Hàng đợi tác vụ', icon: faListCheck },
 ];
@@ -70,12 +70,12 @@ const UserProfileMenu = () => {
   const roleLabel = {
     Admin: 'Quản trị viên',
     Teacher: 'Giảng viên',
-    Reviewer: 'Người duyệt',
   };
   const displayName = user.display_name || 'Người dùng';
-  const displayRole = roleLabel[user.role] || user.role || 'Người dùng';
+  const role = normalizeRole(user.role);
+  const displayRole = roleLabel[role] || user.role || 'Người dùng';
   const menuLinks = ACCOUNT_LINKS.filter((link) => (
-    !link.skipRoles?.includes(user.role) && canAccessPath(user, link.to.split('?')[0])
+    !link.skipRoles?.includes(role) && canAccessPath(user, link.to.split('?')[0])
   ));
   
   // Tự động generate avatar dựa trên tên người dùng

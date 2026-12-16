@@ -11,6 +11,12 @@ class EvaluationScores(BaseModel):
     answer_relevancy: float = Field(..., ge=0, le=1)
     bloom_alignment: float = Field(..., ge=0, le=1)
     clo_alignment: float = Field(..., ge=0, le=1)
+    # Tiêu chí "Đúng đáp án" (mục 11.2); kết quả cũ không có tiêu chí này.
+    answer_correctness: float | None = Field(None, ge=0, le=1)
+
+
+class RevisionCancelRequest(BaseModel):
+    expected_version: int = Field(..., ge=1)
 
 
 class EvaluationCreateRequest(BaseModel):
@@ -53,6 +59,7 @@ class ReviewCriterionAssessment(BaseModel):
     key: Literal[
         "faithfulness",
         "contextual_relevancy",
+        "answer_correctness",
         "answer_relevancy",
         "bloom_alignment",
         "clo_alignment",
@@ -74,7 +81,7 @@ class ReviewRevisionIssue(BaseModel):
 
 class StructuredReviewForm(BaseModel):
     checklist: list[ReviewRubricItem] = Field(default_factory=list, max_length=12)
-    criterion_assessments: list[ReviewCriterionAssessment] = Field(default_factory=list, max_length=5)
+    criterion_assessments: list[ReviewCriterionAssessment] = Field(default_factory=list, max_length=6)
     overall_note: str = Field("", max_length=2000)
     revision_issues: list[ReviewRevisionIssue] = Field(default_factory=list, max_length=20)
 
@@ -111,19 +118,30 @@ class ReviewCreateRequest(BaseModel):
     review_form: StructuredReviewForm = Field(default_factory=StructuredReviewForm)
     secondary_required: bool = False
     secondary_reason: str = Field("", max_length=500)
-    # Set by list-level bulk approval: the checklist was not filled per item,
-    # so these reviews are kept out of human-vs-AI calibration.
+    # Set by list-level bulk approval: these reviews are kept out of
+    # human-vs-AI calibration.
     bulk: bool = False
+    # Bắt buộc khi từ chối: loại lỗi (mục 10.2).
+    rejection_type: Literal[
+        "SAI_CHUYEN_MON", "SAI_DAP_AN", "KHONG_BAM_NGUON", "SAI_CLO_BLOOM", "TRUNG_LAP", "KHAC",
+    ] | None = None
+    # Lý do duyệt tay khi câu mang nhãn "chưa có kết quả AI" (mục 10.3).
+    manual_approval_reason: str = Field("", max_length=1000)
     # Quản trị viên tự duyệt câu do chính mình tạo/sửa phải ghi lý do (được lưu và ghi nhật ký).
     self_review_reason: str = Field("", max_length=500)
 
+    def reason_text(self) -> str:
+        return (self.note.strip() or self.review_form.overall_note.strip())
+
     @model_validator(mode="after")
     def require_structured_reason(self):
-        has_reason = bool(self.note.strip()) or self.review_form.has_reason()
-        if self.decision == "REJECTED" and not has_reason:
-            raise ValueError("Reject cần ghi rõ lý do")
+        if self.decision == "REJECTED":
+            if not self.rejection_type:
+                raise ValueError("Từ chối cần chọn loại lỗi")
+            if len(self.reason_text()) < 10:
+                raise ValueError("Lý do từ chối phải có ít nhất 10 ký tự")
         if self.decision == "NEEDS_REVISION" and not self.review_form.revision_issues:
-            raise ValueError("Cần ít nhất một lỗi cần Teacher sửa")
+            raise ValueError("Cần ít nhất một vấn đề cần tác giả sửa")
         return self
 
 
@@ -152,10 +170,6 @@ class AutoAssignRequest(BaseModel):
     question_ids: list[str] = Field(default_factory=list, max_length=500)
     limit: int = Field(100, ge=1, le=500)
     max_load_per_reviewer: int = Field(20, ge=1, le=500)
-    # "prefer": specialists first, reviewers without subjects as fallback.
-    # "strict": only reviewers whose review_subject_ids cover the question.
-    subject_mode: Literal["prefer", "strict"] = "prefer"
-    include_admins: bool = False
 
 
 class ReviewPolicyPayload(BaseModel):

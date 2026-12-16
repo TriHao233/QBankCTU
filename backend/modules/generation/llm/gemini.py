@@ -67,9 +67,18 @@ class GeminiProvider(LLMProvider):
         return response.text or ""
 
     def _generate_sync(self, prompt: str) -> str:
+        # Prefer generateContent: the Interactions endpoint currently shares
+        # overloaded Gemini 3.8 capacity and often returns 503 even when the
+        # requested model is flash-lite / 3.6. Fall back to Interactions only
+        # when generateContent returns empty for a Gemini 3 model.
+        text = self._generate_with_generate_content(prompt)
+        if text and text.strip():
+            return text
         if self.model_name.startswith("gemini-3"):
-            return self._generate_with_interactions(prompt)
-        return self._generate_with_generate_content(prompt)
+            text = self._generate_with_interactions(prompt)
+            if text and text.strip():
+                return text
+        return text or ""
 
     async def generate_text(self, prompt: str) -> str:
         try:

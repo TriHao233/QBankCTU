@@ -19,6 +19,8 @@ const TYPE_ALIASES = {
   blank: 'dien_khuyet',
   shortanswer: 'dien_khuyet',
   short_answer: 'dien_khuyet',
+  gapselect: 'dien_khuyet',
+  selectmissingwords: 'dien_khuyet',
   dien_khuyet: 'dien_khuyet',
   match: 'ghep_cot',
   matching: 'ghep_cot',
@@ -29,6 +31,8 @@ const TYPE_ALIASES = {
   scenario: 'tinh_huong',
   case: 'tinh_huong',
   tinh_huong: 'tinh_huong',
+  essay: 'tinh_huong',
+  tu_luan: 'tinh_huong',
 };
 
 const CSV_FIELD_ALIASES = {
@@ -235,17 +239,115 @@ function xmlUnescape(value) {
     .trim();
 }
 
-function xmlTextTag(tag, value) {
-  return `<${tag}><text>${xmlEscape(value)}</text></${tag}>`;
+function xmlCdataHtml(value) {
+  let text = textValue(value).trim();
+  text = text.replace(/]]>/g, ']]]]><![CDATA[>');
+  if (text && !/^\s*</.test(text)) {
+    text = `<p>${xmlEscape(text)}</p>`;
+  } else if (!text) {
+    text = '<p></p>';
+  }
+  return `<![CDATA[${text}]]>`;
 }
 
-function moodleAnswerXml(answerText, fraction, feedback = '') {
+const MOODLE_FEEDBACK_CORRECT = '<p>Câu trả lời của bạn đúng</p>';
+const MOODLE_FEEDBACK_PARTIAL = '<p>Câu trả lời của bạn đúng một phần.</p>';
+const MOODLE_FEEDBACK_INCORRECT = '<p>Câu trả lời của bạn sai.</p>';
+
+function moodleCommonHeader(name, content, {
+  generalFeedback = '',
+  defaultGrade = '1.0000000',
+  penalty = '0.3333333',
+  idnumber = '',
+} = {}) {
+  const feedbackInner = textValue(generalFeedback).trim()
+    ? `<text>${xmlCdataHtml(generalFeedback)}</text>`
+    : '<text></text>';
   return [
-    `<answer fraction="${fraction}">`,
-    `<text>${xmlEscape(answerText)}</text>`,
-    xmlTextTag('feedback', feedback),
+    '<name>',
+    `<text>${xmlEscape(name)}</text>`,
+    '</name>',
+    '<questiontext format="html">',
+    `<text>${xmlCdataHtml(content)}</text>`,
+    '</questiontext>',
+    '<generalfeedback format="html">',
+    feedbackInner,
+    '</generalfeedback>',
+    `<defaultgrade>${defaultGrade}</defaultgrade>`,
+    `<penalty>${penalty}</penalty>`,
+    '<hidden>0</hidden>',
+    `<idnumber>${xmlEscape(idnumber)}</idnumber>`,
+  ].join('');
+}
+
+function moodleStandardFeedbacks() {
+  return [
+    '<correctfeedback format="html">',
+    `<text>${xmlCdataHtml(MOODLE_FEEDBACK_CORRECT)}</text>`,
+    '</correctfeedback>',
+    '<partiallycorrectfeedback format="html">',
+    `<text>${xmlCdataHtml(MOODLE_FEEDBACK_PARTIAL)}</text>`,
+    '</partiallycorrectfeedback>',
+    '<incorrectfeedback format="html">',
+    `<text>${xmlCdataHtml(MOODLE_FEEDBACK_INCORRECT)}</text>`,
+    '</incorrectfeedback>',
+    '<shownumcorrect/>',
+  ].join('');
+}
+
+function moodleHtmlAnswer(answerText, fraction) {
+  return [
+    `<answer fraction="${fraction}" format="html">`,
+    `<text>${xmlCdataHtml(answerText)}</text>`,
+    '<feedback format="html"><text></text></feedback>',
     '</answer>',
   ].join('');
+}
+
+function moodleTrueFalseAnswer(value, fraction) {
+  return [
+    `<answer fraction="${fraction}" format="moodle_auto_format">`,
+    `<text>${xmlEscape(value)}</text>`,
+    '<feedback format="html"><text></text></feedback>',
+    '</answer>',
+  ].join('');
+}
+
+function moodleCategoryQuestion(categoryPath, info = '') {
+  const leaf = textValue(categoryPath).split('/').pop() || 'NCKH';
+  const infoText = info || `Danh mục mặc định cho các câu hỏi được chia sẻ trong bối cảnh '${leaf}'.`;
+  return [
+    '<question type="category">',
+    '<category>',
+    `<text>${xmlEscape(categoryPath)}</text>`,
+    '</category>',
+    '<info format="moodle_auto_format">',
+    `<text>${xmlEscape(infoText)}</text>`,
+    '</info>',
+    '<idnumber></idnumber>',
+    '</question>',
+  ].join('');
+}
+
+function gapselectContent(content) {
+  const text = textValue(content);
+  if (text.includes('_____')) return text.replace('_____', '[[1]]');
+  if (text.includes('[[1]]')) return text;
+  return `${text} [[1]]`.trim();
+}
+
+function ghepCotPairs(options, correctAnswer) {
+  const pairs = Array.from(textValue(correctAnswer).matchAll(/([A-Za-z0-9]+)\s*-\s*([A-Za-z0-9]+)/g));
+  return pairs.map((match) => [
+    textValue(options[match[1]] || options[String(match[1])] || match[1]),
+    textValue(options[match[2]] || options[String(match[2])] || match[2]),
+  ]).filter(([left, right]) => left && right);
+}
+
+function sapXepPairs(options, correctAnswer) {
+  const keys = answerValues(correctAnswer);
+  const ordered = keys.length > 0 ? keys : sortedOptionEntries(options).map(([key]) => key);
+  return ordered.map((key, index) => [`Bước ${index + 1}`, textValue(options[key] || key)]);
 }
 
 function questionToMoodleXml(question, index) {
@@ -254,53 +356,123 @@ function questionToMoodleXml(question, index) {
   const content = question.content || '';
   const explanation = question.question_data?.explanation || '';
   const correct = answerValues(question.question_data?.correct_answer);
+  const options = questionOptions(question);
 
   if (type === 'dung_sai') {
     const correctText = correct[0]?.toUpperCase();
-    const trueCorrect = ['A', 'TRUE', 'T', 'DUNG', 'ĐÚNG'].includes(correctText);
+    const trueCorrect = ['A', 'TRUE', 'T', 'DUNG', 'ĐÚNG', 'ĐUNG'].includes(correctText);
     return [
       '<question type="truefalse">',
-      xmlTextTag('name', name),
-      `<questiontext format="html"><text>${xmlEscape(content)}</text></questiontext>`,
-      moodleAnswerXml('true', trueCorrect ? 100 : 0, explanation),
-      moodleAnswerXml('false', trueCorrect ? 0 : 100, explanation),
+      moodleCommonHeader(name, content, { generalFeedback: explanation, penalty: '1.0000000' }),
+      moodleTrueFalseAnswer('true', trueCorrect ? 100 : 0),
+      moodleTrueFalseAnswer('false', trueCorrect ? 0 : 100),
       '</question>',
     ].join('');
   }
 
   if (type === 'dien_khuyet') {
+    const answers = correct.length > 0 ? correct : [''];
     return [
-      '<question type="shortanswer">',
-      xmlTextTag('name', name),
-      `<questiontext format="html"><text>${xmlEscape(content)}</text></questiontext>`,
-      correct.map((answer) => moodleAnswerXml(answer, 100, explanation)).join(''),
+      '<question type="gapselect">',
+      moodleCommonHeader(name, gapselectContent(content), { generalFeedback: explanation }),
+      '<shuffleanswers>0</shuffleanswers>',
+      moodleStandardFeedbacks(),
+      ...answers.filter(Boolean).map((answer) => [
+        '<selectoption>',
+        `<text>${xmlEscape(answer)}</text>`,
+        '<group>1</group>',
+        '</selectoption>',
+      ].join('')),
       '</question>',
     ].join('');
   }
 
-  const entries = sortedOptionEntries(questionOptions(question));
-  const correctKeys = new Set(correct);
-  const multipleCorrect = correctKeys.size > 1 || type === 'nhieu_lua_chon';
-  const correctFraction = multipleCorrect ? Math.max(1, Math.floor(100 / Math.max(correctKeys.size, 1))) : 100;
+  if (type === 'ghep_cot') {
+    const pairs = ghepCotPairs(options, question.question_data?.correct_answer);
+    if (pairs.length > 0) {
+      return [
+        '<question type="matching">',
+        moodleCommonHeader(name, content, {
+          generalFeedback: explanation,
+          defaultGrade: Number(pairs.length).toFixed(7),
+        }),
+        '<shuffleanswers>true</shuffleanswers>',
+        moodleStandardFeedbacks(),
+        ...pairs.map(([left, right]) => [
+          '<subquestion format="html">',
+          `<text>${xmlCdataHtml(left)}</text>`,
+          '<answer>',
+          `<text>${xmlEscape(right)}</text>`,
+          '</answer>',
+          '</subquestion>',
+        ].join('')),
+        '</question>',
+      ].join('');
+    }
+  }
+
+  if (type === 'sap_xep') {
+    const pairs = sapXepPairs(options, question.question_data?.correct_answer);
+    if (pairs.length > 0) {
+      return [
+        '<question type="matching">',
+        moodleCommonHeader(name, content, {
+          generalFeedback: explanation,
+          defaultGrade: Number(pairs.length).toFixed(7),
+        }),
+        '<shuffleanswers>true</shuffleanswers>',
+        moodleStandardFeedbacks(),
+        ...pairs.map(([left, right]) => [
+          '<subquestion format="html">',
+          `<text>${xmlCdataHtml(left)}</text>`,
+          '<answer>',
+          `<text>${xmlEscape(right)}</text>`,
+          '</answer>',
+          '</subquestion>',
+        ].join('')),
+        '</question>',
+      ].join('');
+    }
+  }
+
+  const entries = sortedOptionEntries(options);
+  const correctKeys = new Set(correct.map((item) => item.toUpperCase()));
+  const multipleCorrect = type === 'nhieu_lua_chon' || correctKeys.size > 1;
+  const correctFraction = multipleCorrect
+    ? Math.max(1, Math.round((100 / Math.max(correctKeys.size, 1)) * 1e7) / 1e7)
+    : 100;
   return [
     '<question type="multichoice">',
-    xmlTextTag('name', name),
-    `<questiontext format="html"><text>${xmlEscape(content)}</text></questiontext>`,
+    moodleCommonHeader(name, content, { generalFeedback: explanation }),
     `<single>${multipleCorrect ? 'false' : 'true'}</single>`,
-    entries.map(([key, value]) => (
-      moodleAnswerXml(value, correctKeys.has(key) ? correctFraction : 0, explanation)
-    )).join(''),
+    '<shuffleanswers>true</shuffleanswers>',
+    '<answernumbering>abc</answernumbering>',
+    '<showstandardinstruction>1</showstandardinstruction>',
+    moodleStandardFeedbacks(),
+    ...entries.map(([key, value]) => (
+      moodleHtmlAnswer(value, correctKeys.has(key.toUpperCase()) ? correctFraction : 0)
+    )),
     '</question>',
   ].join('');
 }
 
-export function questionsToMoodleXml(questions = []) {
-  return [
+export function questionsToMoodleXml(questions = [], { category } = {}) {
+  // Không ép category `$course$/...`: Moodle sẽ đưa câu vào danh mục đang chọn lúc nhập.
+  // Chỉ ghi category khi caller truyền tên tường minh (dùng `$module$/top/...` như mẫu CTU).
+  const categoryPath = textValue(category).trim();
+  const parts = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<quiz>',
-    ...questions.map(questionToMoodleXml),
-    '</quiz>',
-  ].join('\n');
+  ];
+  if (categoryPath) {
+    const fullPath = categoryPath.includes('$')
+      ? categoryPath
+      : `$module$/top/${categoryPath}`;
+    parts.push(moodleCategoryQuestion(fullPath));
+  }
+  parts.push(...questions.map(questionToMoodleXml));
+  parts.push('</quiz>');
+  return parts.join('\n');
 }
 
 export function timestampedQuestionBankFilename(prefix, extension, now = new Date()) {
@@ -700,8 +872,8 @@ function parseXmlRecords(text) {
   questionMatches.forEach((match, index) => {
     const attrs = match[1] || '';
     const block = match[2] || '';
-    const type = attrs.match(/type=["']([^"']+)["']/i)?.[1] || '';
-    if (type.toLowerCase() === 'category') return;
+    const type = (attrs.match(/type=["']([^"']+)["']/i)?.[1] || '').toLowerCase();
+    if (type === 'category') return;
     const rowNumber = index + 1;
     const content = firstXmlText(block, 'questiontext');
     const explanation = firstXmlText(block, 'generalfeedback');
@@ -723,8 +895,21 @@ function parseXmlRecords(text) {
         rowNumber,
         content,
         questionType: 'dung_sai',
-        options: { A: 'True', B: 'False' },
+        options: { A: 'Đúng', B: 'Sai' },
         correctAnswer: correct,
+        explanation,
+      });
+      return;
+    }
+
+    if (type === 'essay') {
+      // Moodle essay = tự luận; hệ thống không có loại essay riêng → tình huống (nháp, chưa có phương án).
+      records.push({
+        rowNumber,
+        content,
+        questionType: 'tinh_huong',
+        options: { A: '(Cần bổ sung phương án)', B: '(Cần bổ sung phương án)', C: '(Cần bổ sung phương án)', D: '(Cần bổ sung phương án)' },
+        correctAnswer: 'A',
         explanation,
       });
       return;
@@ -736,6 +921,45 @@ function parseXmlRecords(text) {
         content,
         questionType: 'dien_khuyet',
         correctAnswer: correctAnswers.map((answer) => answer.text).join(', '),
+        explanation,
+      });
+      return;
+    }
+
+    if (type === 'gapselect') {
+      const options = Array.from(block.matchAll(/<selectoption\b[^>]*>([\s\S]*?)<\/selectoption>/gi))
+        .map((optionMatch) => xmlUnescape(optionMatch[1].match(/<text\b[^>]*>([\s\S]*?)<\/text>/i)?.[1] || ''))
+        .filter(Boolean);
+      const gapContent = content.replace(/\[\[\d+\]\]/g, '_____');
+      records.push({
+        rowNumber,
+        content: gapContent,
+        questionType: 'dien_khuyet',
+        correctAnswer: options[0] || '',
+        explanation,
+      });
+      return;
+    }
+
+    if (type === 'matching') {
+      const subquestions = Array.from(block.matchAll(/<subquestion\b[^>]*>([\s\S]*?)<\/subquestion>/gi));
+      const options = {};
+      const pairAnswers = [];
+      subquestions.forEach((subMatch, subIndex) => {
+        const left = xmlUnescape(subMatch[1].match(/<text\b[^>]*>([\s\S]*?)<\/text>/i)?.[1] || '');
+        const right = xmlUnescape(subMatch[1].match(/<answer\b[^>]*>[\s\S]*?<text\b[^>]*>([\s\S]*?)<\/text>[\s\S]*?<\/answer>/i)?.[1] || '');
+        const leftKey = String(subIndex + 1);
+        const rightKey = OPTION_KEYS[subIndex] || String.fromCharCode(97 + subIndex);
+        options[leftKey] = left;
+        options[rightKey] = right;
+        pairAnswers.push(`${leftKey}-${rightKey}`);
+      });
+      records.push({
+        rowNumber,
+        content,
+        questionType: 'ghep_cot',
+        options,
+        correctAnswer: pairAnswers.join(', '),
         explanation,
       });
       return;

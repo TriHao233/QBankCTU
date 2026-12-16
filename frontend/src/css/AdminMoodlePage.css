@@ -304,6 +304,47 @@
   padding: 0;
 }
 
+.admin-moodle-page .course-mapping-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #5c6f89;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.admin-moodle-page .course-mapping-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-moodle-page .course-mapping-group button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d9e6f2;
+  border-radius: 8px;
+  background: #fff;
+  color: #0c78d4;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-moodle-page .course-mapping-group > button {
+  align-self: flex-start;
+}
+
+.admin-moodle-page .course-mapping-group small {
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .admin-moodle-page .course-mapping-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .admin-moodle-page .form-actions {
   display: flex;
   justify-content: space-between;

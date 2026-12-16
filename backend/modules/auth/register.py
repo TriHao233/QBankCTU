@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from firebase_admin import auth
 
 from modules.users.schemas import PublicRegisterRequest, UserResponse
-from modules.users.service import get_user_service
+from modules.users.service import StaffCodeConflictError, get_user_service
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -17,6 +17,10 @@ def register_user(payload: PublicRegisterRequest):
         return get_user_service().register_teacher(payload)
     except auth.EmailAlreadyExistsError as exc:
         raise HTTPException(status_code=409, detail="Email này đã được sử dụng") from exc
+    except StaffCodeConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         logger.exception("Public registration failed for %s", payload.email)
         raise HTTPException(status_code=500, detail="Không thể đăng ký tài khoản") from exc

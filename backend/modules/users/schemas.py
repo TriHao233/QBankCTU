@@ -9,10 +9,20 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class RoleEnum(str, Enum):
     ADMIN = "Admin"
     TEACHER = "Teacher"
-    REVIEWER = "Reviewer"
 
 
 _URL_PATTERN = re.compile(r"^(?:https?://[^\s]+|/api/[^\s]+)$", re.IGNORECASE)
+
+AcademicTitle = Literal["", "CN", "KS", "ThS", "TS", "PGS.TS", "GS.TS"]
+# MSCB, Trường và Khoa/Bộ môn: chính chủ khai khi đăng ký; sau kích hoạt chỉ Admin sửa (mục 4.3).
+ADMIN_LOCKED_PROFILE_FIELDS = ("staff_code", "school_unit_id", "department_unit_id")
+STAFF_PROFILE_FIELDS = (
+    "staff_code", "academic_title", "position_title", "school_unit_id", "department_unit_id", "phone",
+)
+
+
+def normalize_staff_code(value: str | None) -> str:
+    return (value or "").strip().upper()
 
 
 class UserProfile(BaseModel):
@@ -22,11 +32,23 @@ class UserProfile(BaseModel):
     # Địa chỉ nhận email thông báo (rỗng = dùng users.email). Bật/tắt riêng cho email.
     notification_email: str = Field("", max_length=320)
     email_notifications_enabled: bool = True
+    staff_code: str = Field("", max_length=20, pattern=r"^[A-Z0-9._-]*$")
+    academic_title: AcademicTitle = ""
+    position_title: str = Field("", max_length=100)
+    school_unit_id: str = Field("", max_length=40)
+    department_unit_id: str = Field("", max_length=40)
+    phone: str = Field("", max_length=20, pattern=r"^[0-9+() .-]*$")
 
-    @field_validator("school", "address", mode="before")
+    @field_validator("school", "address", "position_title", "school_unit_id", "department_unit_id", "phone",
+                     mode="before")
     @classmethod
     def _trim(cls, value: str | None) -> str:
         return (value or "").strip()
+
+    @field_validator("staff_code", mode="before")
+    @classmethod
+    def _normalize_staff_code(cls, value: str | None) -> str:
+        return normalize_staff_code(value)
 
     @field_validator("avatar", mode="before")
     @classmethod
@@ -95,6 +117,19 @@ class PublicRegisterRequest(BaseModel):
     )
     password: str = Field(..., min_length=8, max_length=128)
     full_name: str = Field(..., min_length=1, max_length=120)
+    staff_code: str = Field(..., min_length=1, max_length=20, pattern=r"^[A-Z0-9._-]+$")
+    school_unit_id: str = Field(..., min_length=1, max_length=40)
+    department_unit_id: str = Field(..., min_length=1, max_length=40)
+
+    @field_validator("staff_code", mode="before")
+    @classmethod
+    def _normalize_staff_code(cls, value: str | None) -> str:
+        return normalize_staff_code(value)
+
+    @field_validator("school_unit_id", "department_unit_id", mode="before")
+    @classmethod
+    def _trim_unit(cls, value: str | None) -> str:
+        return (value or "").strip()
 
     @field_validator("password")
     @classmethod
@@ -135,8 +170,6 @@ class UserAdminUpdateRequest(UserSelfUpdateRequest):
     role: Optional[RoleEnum] = None
     is_active: Optional[bool] = None
     permissions: Optional[list[str]] = Field(None, max_length=50)
-    # Subjects a reviewer specialises in; empty means "can review any subject".
-    review_subject_ids: Optional[list[str]] = Field(None, max_length=100)
 
 
 class PasswordResetResponse(BaseModel):
@@ -169,6 +202,7 @@ class TeacherOptionResponse(BaseModel):
     email: str
     display_name: str
     is_active: bool = True
+    # Học phần mà người này là giảng viên phụ trách (PHU_TRACH).
     review_subject_ids: list[str] = Field(default_factory=list)
 
 
@@ -291,7 +325,6 @@ class UserResponse(BaseModel):
     # Khác biệt so với mặc định của vai trò, để giao diện hiện rõ ngoại lệ.
     permission_grants: list[str] = Field(default_factory=list)
     permission_revokes: list[str] = Field(default_factory=list)
-    review_subject_ids: list[str] = Field(default_factory=list)
     profile: UserProfile
     is_active: bool
     approval_status: Literal["PENDING", "APPROVED"] = "APPROVED"

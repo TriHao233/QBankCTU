@@ -162,6 +162,107 @@
   margin-bottom: 16px;
 }
 
+.catalog-page .catalog-notice {
+  max-width: 1280px;
+  margin: 0 auto 16px;
+  padding: 10px 12px;
+  border: 1px solid #b7efcf;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: #087443;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.catalog-page .catalog-syllabus-import {
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid #d9e6f2;
+  border-radius: 8px;
+  background: #fafcff;
+}
+
+.catalog-page .catalog-syllabus-import__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-page .catalog-syllabus-import h4 {
+  margin: 0 0 6px;
+}
+
+.catalog-page .catalog-syllabus-import p {
+  margin: 0;
+  color: #5c6f89;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.catalog-page .catalog-syllabus-import__status {
+  margin-top: 8px !important;
+  color: #0c78d4 !important;
+}
+
+.catalog-page .catalog-syllabus-import__error {
+  margin-top: 8px !important;
+  color: #b42318 !important;
+}
+
+.catalog-page .catalog-syllabus-preview {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #eaf3fc;
+}
+
+.catalog-page .catalog-syllabus-preview__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.catalog-page .catalog-syllabus-preview h5 {
+  margin: 0 0 8px;
+  color: #003a75;
+  font-size: 0.84rem;
+}
+
+.catalog-page .catalog-syllabus-preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.catalog-page .catalog-syllabus-preview li {
+  border: 1px solid #eaf3fc;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  color: #13253f;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.catalog-page .catalog-syllabus-preview li span {
+  display: block;
+  margin-top: 4px;
+  color: #5c6f89;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .catalog-page .catalog-syllabus-import__head,
+  .catalog-page .catalog-syllabus-preview__grid {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+}
+
 .catalog-page .catalog-detail-head p {
   color: #5c6f89;
   font-size: 0.78rem;
@@ -193,6 +294,34 @@
 .catalog-page .catalog-model-field {
   display: grid;
   gap: 8px;
+}
+
+.catalog-page fieldset.catalog-model-field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.catalog-page fieldset.catalog-model-field > span {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.catalog-page fieldset.catalog-model-field > small {
+  color: #5c6f89;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.catalog-page .catalog-check-list {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #e8f0f8;
+  border-radius: 10px;
+  background: #f8fbfe;
 }
 
 .catalog-page .catalog-model-field > span,
@@ -258,28 +387,73 @@
 }
 
 .catalog-page .catalog-check {
-  min-height: 36px;
-  border: 1px solid #d9e6f2;
+  min-height: 34px;
+  border: 0;
   border-radius: 8px;
-  background: #fafcff;
+  background: transparent;
   color: #13253f;
   display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.catalog-page .catalog-check:hover {
+  background: rgba(12, 120, 212, 0.06);
+}
+
+.catalog-page .catalog-check:has(input:checked) {
+  background: rgba(12, 120, 212, 0.1);
+  color: #003a75;
+  font-weight: 750;
 }
 
 .catalog-page .catalog-check input {
   width: auto;
-  margin: 0;
+  min-width: 1rem;
+  flex: 0 0 auto;
+  margin: 0.15em 0 0;
+  accent-color: #0c78d4;
+}
+
+/* Capability toggles still need a light card look. */
+.catalog-page .catalog-model-capabilities .catalog-check {
+  border: 1px solid #e8f0f8;
+  background: #fff;
+  font-weight: 700;
+}
+
+.catalog-page .catalog-model-capabilities .catalog-check:hover,
+.catalog-page .catalog-model-capabilities .catalog-check:has(input:checked) {
+  border-color: #b9d8f2;
+  background: #f0f7ff;
 }
 
 .catalog-page .catalog-ghost-button {
   background: #fff;
   color: #0c78d4;
   border-color: #b9d8f2;
+}
+
+.catalog-page label.catalog-ghost-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #b9d8f2;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.catalog-page .catalog-inline-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .catalog-page .catalog-form-actions {

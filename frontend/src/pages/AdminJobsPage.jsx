@@ -46,6 +46,7 @@ const JOB_TYPE_LABEL = {
 };
 
 const STATUS_LABEL = {
+  scheduled: 'Đã xếp lịch qua đêm',
   queued: 'Đang chờ',
   processing: 'Đang xử lý',
   failed: 'Thất bại',
@@ -100,7 +101,7 @@ function statusClass(status) {
   const normalized = String(status || 'unknown').toLowerCase();
   if (['failed', 'error', 'cancelled'].includes(normalized)) return 'danger';
   if (normalized === 'stale') return 'warning';
-  if (['queued', 'processing'].includes(normalized)) return 'active';
+  if (['scheduled', 'queued', 'processing'].includes(normalized)) return 'active';
   if (normalized === 'completed') return 'success';
   return 'muted';
 }

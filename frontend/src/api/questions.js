@@ -74,6 +74,16 @@ export function listQuestions({
   return apiRequest(`/questions?${params.toString()}`);
 }
 
+// Bảng tổng kết (mục 12): Giảng viên thấy học phần mình là thành viên và câu của mình; Admin thấy toàn hệ thống.
+export function getQuestionSummary({ subjectId = '', createdFrom = '', createdTo = '' } = {}) {
+  const params = new URLSearchParams();
+  if (subjectId) params.set('subject_id', subjectId);
+  if (createdFrom) params.set('created_from', createdFrom);
+  if (createdTo) params.set('created_to', createdTo);
+  const query = params.toString();
+  return apiRequest(`/questions/summary${query ? `?${query}` : ''}`);
+}
+
 export function getQuestion(id) {
   return apiRequest(`/questions/${id}`);
 }
@@ -137,8 +147,24 @@ export function listQuestionVersions(id) {
   return apiRequest(`/questions/${id}/versions`);
 }
 
-export function submitQuestionForReview(id) {
-  return apiRequest(`/questions/${id}/submit-review`, { method: 'POST' });
+// withoutAiResult: gửi duyệt với nhãn "Chưa có kết quả AI" sau khi AI kiểm định lỗi.
+export function submitQuestionForReview(id, { withoutAiResult = false } = {}) {
+  return apiRequest(`/questions/${id}/submit-review`, {
+    method: 'POST',
+    ...(withoutAiResult ? { body: { without_ai_result: true } } : {}),
+  });
+}
+
+export function withdrawQuestionFromReview(id) {
+  return apiRequest(`/questions/${id}/withdraw`, { method: 'POST' });
+}
+
+// Hủy bản sửa đổi: câu trở lại phiên bản đã duyệt cũ.
+export function cancelQuestionRevision(id, expectedVersion) {
+  return apiRequest(`/questions/${id}/revision/cancel`, {
+    method: 'POST',
+    body: { expected_version: expectedVersion },
+  });
 }
 
 export function deleteQuestion(id) {
@@ -211,6 +237,10 @@ export function getReviewDashboard() {
 
 export function publishQuestionToMoodle(id, payload) {
   return apiRequest(`/questions/${id}/moodle-publications`, { method: 'POST', body: payload });
+}
+
+export function listQuestionMoodleCourses(id) {
+  return apiRequest(`/questions/${id}/moodle-courses`);
 }
 
 export function listQuestionMoodlePublications(id) {

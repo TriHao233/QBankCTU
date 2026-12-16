@@ -63,6 +63,8 @@ export function mapGeneratedQuestions(questions = []) {
     documentId: question.document_id || null,
     generationRunId: question.generation_run_id || null,
     sourceChunkIds: question.source_chunk_ids || [],
-    cloIds: question.clo_ids || [],
+    cloIds: question.clo_ids?.length
+      ? question.clo_ids
+      : (question.primary_clo_id ? [question.primary_clo_id] : []),
   }));
 }

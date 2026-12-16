@@ -10,6 +10,7 @@ Phải giữ action và severity bên trong feedback, không đặt ở cấp ng
   "scores": {{
     "faithfulness": 0.0,
     "contextual_relevancy": 0.0,
+    "answer_correctness": 0.0,
     "answer_relevancy": 0.0,
     "bloom_alignment": 0.0,
     "clo_alignment": 0.0

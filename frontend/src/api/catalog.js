@@ -12,6 +12,34 @@ export function listSubjects() {
   return apiRequest('/catalog/subjects');
 }
 
+export function listPublicOrgUnits() {
+  return apiRequest('/catalog/org-units/public', { authRequired: false });
+}
+
+export function listOrgUnits() {
+  return apiRequest('/catalog/org-units');
+}
+
+export function createOrgUnit(payload) {
+  return apiRequest('/catalog/org-units', { method: 'POST', body: payload });
+}
+
+export function updateOrgUnit(unitId, payload) {
+  return apiRequest(`/catalog/org-units/${unitId}`, { method: 'PATCH', body: payload });
+}
+
+export function listPrograms() {
+  return apiRequest('/catalog/programs');
+}
+
+export function createProgram(payload) {
+  return apiRequest('/catalog/programs', { method: 'POST', body: payload });
+}
+
+export function updateProgram(programId, payload) {
+  return apiRequest(`/catalog/programs/${programId}`, { method: 'PATCH', body: payload });
+}
+
 export function saveSubject(payload) {
   return apiRequest('/catalog/subjects', { method: 'POST', body: payload });
 }
@@ -22,6 +50,36 @@ export function updateSubject(subjectId, payload) {
 
 export function deactivateSubject(subjectId) {
   return apiRequest(`/catalog/subjects/${subjectId}`, { method: 'DELETE' });
+}
+
+export function proposeSubject(payload) {
+  return apiRequest('/catalog/subjects/proposals', { method: 'POST', body: payload });
+}
+
+export function setSubjectStatus(subjectId, status, reason = '') {
+  return apiRequest(`/catalog/subjects/${subjectId}/status`, { method: 'POST', body: { status, reason } });
+}
+
+export function listSubjectMembers(subjectId) {
+  return apiRequest(`/catalog/subjects/${subjectId}/members`);
+}
+
+export function setSubjectMember(subjectId, userId, memberRole) {
+  return apiRequest(`/catalog/subjects/${subjectId}/members`, {
+    method: 'PUT',
+    body: { user_id: userId, member_role: memberRole },
+  });
+}
+
+export function removeSubjectMember(subjectId, userId) {
+  return apiRequest(`/catalog/subjects/${subjectId}/members/${userId}`, { method: 'DELETE' });
+}
+
+export function setLearningOutcomeStatus(subjectId, cloId, status, reason = '') {
+  return apiRequest(`/catalog/subjects/${subjectId}/learning-outcomes/${cloId}/status`, {
+    method: 'POST',
+    body: { status, reason },
+  });
 }
 
 export function addSubjectChapter(subjectId, payload) {
@@ -38,6 +96,16 @@ export function addSubjectLearningOutcome(subjectId, payload) {
 
 export function updateSubjectLearningOutcome(subjectId, cloId, payload) {
   return apiRequest(`/catalog/subjects/${subjectId}/learning-outcomes/${cloId}`, { method: 'PATCH', body: payload });
+}
+
+export function previewSubjectSyllabusImport(subjectId, file) {
+  const body = new FormData();
+  body.append('file', file);
+  return apiRequest(`/catalog/subjects/${subjectId}/syllabus-import/preview`, { method: 'POST', body });
+}
+
+export function applySubjectSyllabusImport(subjectId, payload) {
+  return apiRequest(`/catalog/subjects/${subjectId}/syllabus-import/apply`, { method: 'POST', body: payload });
 }
 
 export function listAiModels() {
@@ -82,6 +150,25 @@ export function listEvaluationPolicies() {
 
 export function saveEvaluationPolicy(payload) {
   return apiRequest('/catalog/evaluation-policies', { method: 'POST', body: payload });
+}
+
+export function listEvaluatorVersions() {
+  return apiRequest('/catalog/evaluator-versions');
+}
+
+export function createEvaluatorVersion(payload) {
+  return apiRequest('/catalog/evaluator-versions', { method: 'POST', body: payload });
+}
+
+export function attachEvaluatorBenchmark(code, report) {
+  return apiRequest(`/catalog/evaluator-versions/${encodeURIComponent(code)}/benchmark`, { method: 'PUT', body: report });
+}
+
+export function activateEvaluatorVersion(code, approvalNote) {
+  return apiRequest(`/catalog/evaluator-versions/${encodeURIComponent(code)}/activate`, {
+    method: 'POST',
+    body: { approval_note: approvalNote },
+  });
 }
 
 export function activateEvaluationPolicy(payload) {

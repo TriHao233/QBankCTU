@@ -38,9 +38,17 @@ from modules.users.schemas import (
     UserResponse,
     UserSelfUpdateRequest,
 )
-from modules.users.service import UserService, get_user_service
+from modules.users.service import StaffCodeConflictError, UserService, get_user_service
 
 router = APIRouter(prefix=f"{settings.api_prefix}/users", tags=["Users"])
+
+
+def _profile_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, StaffCodeConflictError):
+        return HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, PermissionError):
+        return HTTPException(status_code=403, detail=str(exc))
+    return HTTPException(status_code=400, detail=str(exc))
 
 AVATAR_UPLOAD_DIR = resolve_path(settings.upload_dir) / "avatars"
 AVATAR_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -76,7 +84,10 @@ def update_me(
     current_user: CurrentUser = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ):
-    user = service.update_self(str(current_user.id), payload)
+    try:
+        user = service.update_self(str(current_user.id), payload)
+    except (PermissionError, ValueError) as exc:
+        raise _profile_error(exc) from exc
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     return user
@@ -275,6 +286,8 @@ def create_user(
 ):
     try:
         return service.create_user(payload)
+    except StaffCodeConflictError as exc:
+        raise _profile_error(exc) from exc
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -287,6 +300,8 @@ def invite_user(
 ):
     try:
         return service.invite_user(payload, admin)
+    except StaffCodeConflictError as exc:
+        raise _profile_error(exc) from exc
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -325,7 +340,7 @@ def update_user(
     try:
         user = service.update_admin(user_id, payload, admin)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise _profile_error(exc) from exc
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     return user

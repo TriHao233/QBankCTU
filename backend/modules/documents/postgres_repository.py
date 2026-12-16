@@ -36,6 +36,9 @@ class PostgresDocumentRepository:
             raise RuntimeError("DOCUMENT_STORE=postgres requires USER_STORE and CATALOG_STORE=postgres")
         self.validator = MongoDocumentRepository(get_database())
 
+    def validate_subject_chapter(self, subject_id, chapter_id) -> None:
+        self.validator.validate_subject_chapter(subject_id, chapter_id)
+
     @staticmethod
     def _load(conn, row: dict | None) -> dict | None:
         if row is None:
@@ -146,6 +149,18 @@ class PostgresDocumentRepository:
                    WHERE uploaded_by_user_id=%s AND status<>'ARCHIVED'""",
                 (str(object_id(user_id, "user_id")),),
             ).fetchone()["n"]
+
+    def ids_using_subject(self, subject_id) -> list[str]:
+        subject_key = str(object_id(subject_id, "subject_id"))
+        with postgres_connection() as conn:
+            rows = conn.execute(
+                """SELECT d.id FROM documents d
+                   WHERE d.subject_id=%s OR EXISTS (
+                     SELECT 1 FROM document_subjects ds
+                     WHERE ds.document_id=d.id AND ds.subject_id=%s)""",
+                (subject_key, subject_key),
+            ).fetchall()
+        return [row["id"] for row in rows]
 
     def count_using_subject(self, subject_id, chapter_id=None) -> int:
         """Tài liệu chưa lưu trữ đang gắn môn (hoặc chương của môn chính)."""
@@ -406,17 +421,20 @@ class PostgresDocumentRepository:
                                  size_bytes: int, sha256: str,
                                  artifact_type: str = "ORIGINAL_PDF",
                                  mime_type: str = "application/pdf",
-                                 provider: str = "LOCAL") -> None:
+                                 provider: str = "LOCAL",
+                                 gridfs_file_id: str | None = None) -> None:
         self._attach_artifact(
             document_id, uri=uri, size_bytes=size_bytes, sha256=sha256,
             artifact_type=artifact_type, mime_type=mime_type,
             document_version=1, job_id=None, provider=provider,
+            gridfs_file_id=gridfs_file_id,
         )
 
     def attach_processing_artifact(self, document_id: str | ObjectId, *,
                                    job_id: str | ObjectId, uri: str, size_bytes: int,
                                    sha256: str, artifact_type: str, mime_type: str,
-                                   provider: str = "LOCAL") -> None:
+                                   provider: str = "LOCAL",
+                                   gridfs_file_id: str | None = None) -> None:
         job = self.find_job(job_id)
         if not job or job["document_id"] != object_id(document_id, "document_id"):
             raise ValueError("Processing artifact không thuộc tài liệu/job")
@@ -424,13 +442,14 @@ class PostgresDocumentRepository:
             document_id, uri=uri, size_bytes=size_bytes, sha256=sha256,
             artifact_type=artifact_type, mime_type=mime_type,
             document_version=job["document_version"], job_id=job["_id"],
-            provider=provider,
+            provider=provider, gridfs_file_id=gridfs_file_id,
         )
 
     def _attach_artifact(self, document_id: str | ObjectId, *, uri: str,
                          size_bytes: int, sha256: str, artifact_type: str,
                          mime_type: str, document_version: int,
-                         job_id: ObjectId | None, provider: str = "LOCAL") -> None:
+                         job_id: ObjectId | None, provider: str = "LOCAL",
+                         gridfs_file_id: str | None = None) -> None:
         key = str(object_id(document_id, "document_id"))
         with postgres_connection() as conn:
             row = conn.execute(
@@ -444,7 +463,11 @@ class PostgresDocumentRepository:
             artifact = {
                 "_id": ObjectId(), "type": artifact_type,
                 "document_version": document_version,
-                "storage": {"provider": provider, "uri": uri, "gridfs_file_id": None},
+                "storage": {
+                    "provider": provider,
+                    "uri": uri,
+                    "gridfs_file_id": gridfs_file_id,
+                },
                 "mime_type": mime_type, "size_bytes": size_bytes, "sha256": sha256,
                 "is_current": True, "created_at": now,
             }

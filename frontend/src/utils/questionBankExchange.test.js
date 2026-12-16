@@ -48,6 +48,8 @@ test('normalizes common import type aliases', () => {
   assert.equal(normalizeQuestionBankType('MCQ'), 'trac_nghiem');
   assert.equal(normalizeQuestionBankType('true false'), 'dung_sai');
   assert.equal(normalizeQuestionBankType('multiple_response'), 'nhieu_lua_chon');
+  assert.equal(normalizeQuestionBankType('essay'), 'tinh_huong');
+  assert.equal(normalizeQuestionBankType('gapselect'), 'dien_khuyet');
 });
 
 test('question bank export columns flatten question metadata', () => {
@@ -144,6 +146,60 @@ test('parseQuestionBankImportFile reads XLSX rows', async () => {
   assert.equal(result.items[0].payload.question_data.correct_answer, 'B');
 });
 
+test('questionsToMoodleXml writes CTU multichoice fields', () => {
+  const xml = questionsToMoodleXml([question]);
+
+  assert.doesNotMatch(xml, /type="category"/);
+  assert.match(xml, /type="multichoice"/);
+  assert.match(xml, /<!\[CDATA\[/);
+  assert.match(xml, /<single>true<\/single>/);
+  assert.match(xml, /<answernumbering>abc<\/answernumbering>/);
+  assert.match(xml, /showstandardinstruction/);
+  assert.match(xml, /fraction="100"/);
+});
+
+test('questionsToMoodleXml optional category uses module path', () => {
+  const xml = questionsToMoodleXml([question], { category: 'CT177H' });
+
+  assert.match(xml, /type="category"/);
+  assert.match(xml, /\$module\$\/top\/CT177H/);
+});
+
+test('questionsToMoodleXml exports gapselect for dien_khuyet', () => {
+  const fill = {
+    ...question,
+    question_code: 'Q-FILL',
+    content: 'Nguyên tắc _____ của ngăn xếp',
+    classification: { ...question.classification, assessment_type: 'DIEN_KHUYET' },
+    question_data: { options: null, correct_answer: 'LIFO', explanation: '' },
+  };
+  const xml = questionsToMoodleXml([fill]);
+
+  assert.match(xml, /type="gapselect"/);
+  assert.match(xml, /\[\[1\]\]/);
+  assert.match(xml, /<selectoption>/);
+  assert.match(xml, /<text>LIFO<\/text>/);
+});
+
+test('questionsToMoodleXml exports matching for ghep_cot', () => {
+  const matchQuestion = {
+    ...question,
+    question_code: 'Q-MATCH',
+    content: 'Ghép cột',
+    classification: { ...question.classification, assessment_type: 'GHEP_COT' },
+    question_data: {
+      options: { 1: 'Push', 2: 'Pop', a: 'Thêm', b: 'Lấy', c: 'Nhiễu' },
+      correct_answer: '1-a, 2-b',
+      explanation: '',
+    },
+  };
+  const xml = questionsToMoodleXml([matchQuestion]);
+
+  assert.match(xml, /type="matching"/);
+  assert.match(xml, /<subquestion format="html">/);
+  assert.match(xml, /<text>Thêm<\/text>/);
+});
+
 test('Moodle XML export can be imported back to payloads', () => {
   const xml = questionsToMoodleXml([question]);
   const result = parseQuestionBankImport(xml, { filename: 'bank.xml' });
@@ -153,6 +209,23 @@ test('Moodle XML export can be imported back to payloads', () => {
   assert.equal(result.items[0].payload.content, 'Pick one');
   assert.equal(result.items[0].payload.question_type, 'trac_nghiem');
   assert.equal(result.items[0].payload.question_data.correct_answer, 'A');
+});
+
+test('gapselect Moodle XML imports as dien_khuyet', () => {
+  const fill = {
+    ...question,
+    content: 'Điền _____ vào chỗ trống',
+    classification: { ...question.classification, assessment_type: 'DIEN_KHUYET' },
+    question_data: { options: null, correct_answer: 'Push', explanation: '' },
+  };
+  const xml = questionsToMoodleXml([fill]);
+  const result = parseQuestionBankImport(xml, { filename: 'bank.xml' });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].payload.question_type, 'dien_khuyet');
+  assert.match(result.items[0].payload.content, /_____/);
+  assert.equal(result.items[0].payload.question_data.correct_answer, 'Push');
 });
 
 test('timestampedQuestionBankFilename is stable with a provided clock', () => {

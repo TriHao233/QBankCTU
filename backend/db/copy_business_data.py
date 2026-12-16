@@ -46,6 +46,7 @@ JSON_COLUMNS = {
     "snapshot", "from_snapshot", "to_snapshot", "validation",
     "before_state", "after_state", "metadata", "response_payload",
     "request_payload", "last_health_check", "source_location",
+    "flags", "chapter_ids", "plo_mappings",
 }
 
 
@@ -92,12 +93,34 @@ def projected_rows(name: str, item: dict):
     created = timestamp(item, "created_at", "queued_at", "reviewed_at")
     updated = timestamp(item, "updated_at", "finished_at", "started_at", "created_at", "queued_at")
     if name == "users":
+        # V2 (migration 0022): Reviewer becomes Teacher; legacy permission codes are aliased.
+        role = "Teacher" if item.get("role") in (None, "Reviewer") else item.get("role")
+        aliases = {
+            "reviews.manage": "questions.review_subject",
+            "catalog.subjects.manage_own": "catalog.subjects.propose",
+        }
+        drop = {"documents.manage_all", "questions.manage_all", "admin.ai_review"}
+
+        def map_permissions(values):
+            mapped = []
+            for value in values or []:
+                if value in drop:
+                    continue
+                mapped.append(aliases.get(value, value))
+            return list(dict.fromkeys(mapped))
+
+        if item.get("role") == "Reviewer" or role == "Admin":
+            grants, revokes, permissions = [], [], []
+        else:
+            grants = map_permissions(data.get("permission_grants"))
+            revokes = map_permissions(data.get("permission_revokes"))
+            permissions = map_permissions(data.get("permissions"))
         yield "users", dict(
             id=row_id, firebase_uid=item["firebase_uid"], email=item["email"].lower(),
             display_name=item.get("display_name") or item["email"],
-            role=item.get("role") or "Teacher", permissions=data.get("permissions") or [],
-            permission_grants=data.get("permission_grants") or [],
-            permission_revokes=data.get("permission_revokes") or [],
+            role=role, permissions=permissions,
+            permission_grants=grants,
+            permission_revokes=revokes,
             review_subject_ids=data.get("review_subject_ids") or [],
             profile=data.get("profile") or {},
             generation_presets=data.get("generation_presets") or [],
@@ -110,6 +133,11 @@ def projected_rows(name: str, item: dict):
             id=row_id, subject_code=item["subject_code"],
             subject_name=item["subject_name"], owner_id=oid(item.get("owner_id")),
             is_active=item.get("is_active", True), payload=data,
+            status=item.get("status") or ("HOAT_DONG" if item.get("is_active", True) else "NGUNG_HOAT_DONG"),
+            credits=item.get("credits"),
+            active_syllabus_version=item.get("active_syllabus_version") or "default",
+            proposed_by_user_id=oid(item.get("proposed_by_user_id")),
+            status_reason=item.get("status_reason"),
             created_at=created, updated_at=updated,
         )
         for chapter in item.get("chapters") or []:
@@ -129,6 +157,13 @@ def projected_rows(name: str, item: dict):
                 description=clo.get("description") or clo["clo_code"],
                 target_weight=clo.get("target_weight", 1),
                 is_active=clo.get("is_active", True), payload=child,
+                clo_type=clo.get("clo_type") or "KIEN_THUC",
+                bloom_target=clo.get("bloom_target"),
+                syllabus_version=clo.get("syllabus_version") or "default",
+                version=clo.get("version") or 1,
+                status=clo.get("status") or ("HIEU_LUC" if clo.get("is_active", True) else "NGUNG"),
+                chapter_ids=child.get("chapter_ids") or [],
+                plo_mappings=child.get("plo_mappings") or [],
             )
         return
     if name == "keywords":
@@ -306,6 +341,11 @@ def projected_rows(name: str, item: dict):
             evaluation_status=item["evaluation_status"],
             publication_status=item["publication_status"],
             assignment=data.get("review_assignment") or {}, payload=data,
+            primary_clo_id=oid(item.get("primary_clo_id")),
+            flags=data.get("flags") or [],
+            ai_check_required=bool(item.get("ai_check_required")),
+            ai_check_label=item.get("ai_check_label"),
+            revision_status=item.get("revision_status"),
             created_at=created, updated_at=updated,
         )
         return

@@ -9,6 +9,7 @@ from core.database import get_database
 
 logger = logging.getLogger(__name__)
 SLA_FIRST_CHECK_DELAY_SECONDS = 60.0
+OVERNIGHT_CHECK_INTERVAL_SECONDS = 30.0
 
 
 def get_worker_id() -> str:
@@ -87,8 +88,20 @@ async def run_job_worker(stop_event: asyncio.Event) -> None:
         process_evaluation_job_background,
     )
 
+    from modules.generation.overnight import promote_due_overnight_job, send_nightly_reports
+
     def send_review_sla_reminders() -> int:
-        return get_workflow_service().send_review_sla_reminders()
+        service = get_workflow_service()
+        reminded = service.send_review_sla_reminders()
+        # Lock-expiry notices are optional; older workflow builds may omit the helper.
+        lock_notices = getattr(service, "send_review_lock_expiry_notices", None)
+        if callable(lock_notices):
+            reminded += lock_notices()
+        return reminded
+
+    def run_overnight_schedule() -> None:
+        promote_due_overnight_job()
+        send_nightly_reports()
 
     worker_id = get_worker_id()
     logger.info("Mongo job worker started: %s", worker_id)
@@ -96,6 +109,7 @@ async def run_job_worker(stop_event: asyncio.Event) -> None:
     evaluation_task: asyncio.Task | None = None
     # First SLA pass runs shortly after start-up, not before the first job poll.
     next_sla_check = asyncio.get_running_loop().time() + SLA_FIRST_CHECK_DELAY_SECONDS
+    next_overnight_check = asyncio.get_running_loop().time() + OVERNIGHT_CHECK_INTERVAL_SECONDS
 
     async def finish_task(task: asyncio.Task, label: str) -> None:
         try:
@@ -159,6 +173,12 @@ async def run_job_worker(stop_event: asyncio.Event) -> None:
                 logger.exception("Mongo job worker iteration failed")
 
             loop_time = asyncio.get_running_loop().time()
+            if loop_time >= next_overnight_check:
+                next_overnight_check = loop_time + OVERNIGHT_CHECK_INTERVAL_SECONDS
+                try:
+                    await asyncio.to_thread(run_overnight_schedule)
+                except Exception:
+                    logger.exception("Overnight generation schedule pass failed")
             if loop_time >= next_sla_check:
                 next_sla_check = loop_time + max(60.0, settings.review_sla_reminder_interval_seconds)
                 try:

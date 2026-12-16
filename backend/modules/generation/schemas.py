@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import List, Optional, Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.config import settings
+from modules.questions.classification_rules import bloom_level_from_code, ensure_bloom_allowed
 
 class BloomLevel(str, Enum):
     NHO = "1_nho"
@@ -30,8 +31,33 @@ class QuestionPlanItem(BaseModel):
     question_type: QuestionType
     bloom_level: Optional[BloomLevel] = None
     difficulty: Optional[QuestionDifficulty] = None
-    num_questions: int = Field(default=1, ge=1, le=7)
+    num_questions: int = Field(default=1, ge=1, le=50)
     content_mode: Literal["auto", "code", "general"] = "auto"
+    primary_clo_id: Optional[str] = Field(
+        None,
+        min_length=1,
+        max_length=64,
+        description="CLO chính bắt buộc khi REQUIRE_PRIMARY_CLO; Bloom phải ≤ bloom_target của CLO.",
+    )
+
+    @field_validator("primary_clo_id")
+    @classmethod
+    def normalize_primary_clo_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def validate_bloom_for_question_type(self):
+        if self.bloom_level is None:
+            return self
+        ensure_bloom_allowed(
+            self.question_type.value,
+            bloom_level_from_code(self.bloom_level.value),
+            None,
+        )
+        return self
 
 
 class GenerationClientTelemetry(BaseModel):
@@ -59,7 +85,13 @@ class QuestionGenerateRequest(BaseModel):
         description="Độ khó ước lượng mong muốn; mỗi dòng trong question_plan có thể ghi đè giá trị này.",
     )
     question_type: QuestionType = QuestionType.TRAC_NGHIEM
-    num_questions: int = Field(default=1, ge=1, le=7)
+    num_questions: int = Field(default=1, ge=1, le=50)
+    primary_clo_id: Optional[str] = Field(
+        None,
+        min_length=1,
+        max_length=64,
+        description="CLO chính mặc định cho request; mỗi dòng question_plan có thể ghi đè.",
+    )
     model_provider: str = Field(default_factory=lambda: settings.model_provider, min_length=1, max_length=160)
     code_model_provider: str = Field(
         default_factory=lambda: settings.code_generation_model_provider,
@@ -69,13 +101,16 @@ class QuestionGenerateRequest(BaseModel):
     question_plan: Optional[List[QuestionPlanItem]] = Field(
         None,
         min_length=1,
-        max_length=7,
+        max_length=50,
         description="Cơ cấu số lượng câu hỏi theo từng dạng",
     )
     client_telemetry: Optional[GenerationClientTelemetry] = Field(
         None,
         description="Timing đo ở frontend trước khi enqueue job sinh câu hỏi",
     )
+    # Chạy ngay (≤ 10 câu) hoặc xếp lịch qua đêm, có thể kèm ngày cần câu hỏi (mục 7.1, 8.3).
+    run_mode: Literal["NOW", "OVERNIGHT"] = "NOW"
+    needed_by: Optional[date] = None
 
     @field_validator("instruction")
     @classmethod
@@ -85,12 +120,59 @@ class QuestionGenerateRequest(BaseModel):
         value = value.strip()
         return value or None
 
+    @field_validator("primary_clo_id")
+    @classmethod
+    def normalize_request_primary_clo_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
     @model_validator(mode="after")
     def validate_total_questions(self):
-        total = sum(item.num_questions for item in self.question_plan) if self.question_plan else self.num_questions
-        if total < 1 or total > 7:
-            raise ValueError("Tổng số câu hỏi phải từ 1 đến 7.")
+        if self.question_plan:
+            filled: list[QuestionPlanItem] = []
+            for item in self.question_plan:
+                updates = {}
+                if item.bloom_level is None:
+                    updates["bloom_level"] = self.bloom_level
+                if item.difficulty is None and self.difficulty is not None:
+                    updates["difficulty"] = self.difficulty
+                if not item.primary_clo_id and self.primary_clo_id:
+                    updates["primary_clo_id"] = self.primary_clo_id
+                filled.append(item.model_copy(update=updates) if updates else item)
+            self.question_plan = filled
+
+        ensure_bloom_allowed(
+            self.question_type.value,
+            bloom_level_from_code(self.bloom_level.value),
+            None,
+        )
+        for index, item in enumerate(self.effective_plan(), start=1):
+            if item.bloom_level is None:
+                raise ValueError(f"Dòng {index}: thiếu mức Bloom.")
+            ensure_bloom_allowed(
+                item.question_type.value,
+                bloom_level_from_code(item.bloom_level.value),
+                None,
+            )
+
+        total = self.total_questions()
+        if total < 1 or total > settings.generation_job_max_questions:
+            raise ValueError(f"Tổng số câu hỏi phải từ 1 đến {settings.generation_job_max_questions}.")
+        if self.question_plan and len(self.question_plan) > settings.generation_matrix_max_rows:
+            raise ValueError(f"Ma trận sinh tối đa {settings.generation_matrix_max_rows} dòng.")
+        if self.run_mode == "NOW" and total > settings.generation_immediate_max_questions:
+            raise ValueError(
+                f"Chạy ngay tối đa {settings.generation_immediate_max_questions} câu; "
+                "hãy chọn xếp lịch qua đêm cho số lượng lớn hơn."
+            )
+        if self.run_mode == "NOW" and self.needed_by is not None:
+            raise ValueError("Ngày cần câu hỏi chỉ dùng cho chế độ xếp lịch qua đêm.")
         return self
+
+    def total_questions(self) -> int:
+        return sum(item.num_questions for item in self.question_plan) if self.question_plan else self.num_questions
 
     def effective_plan(self) -> List[QuestionPlanItem]:
         if self.question_plan:
@@ -98,7 +180,10 @@ class QuestionGenerateRequest(BaseModel):
         return [
             QuestionPlanItem(
                 question_type=self.question_type,
+                bloom_level=self.bloom_level,
+                difficulty=self.difficulty,
                 num_questions=self.num_questions,
+                primary_clo_id=self.primary_clo_id,
             )
         ]
 
@@ -125,6 +210,7 @@ class GeneratedQuestion(BaseModel):
     generation_run_id: Optional[str] = None
     source_chunk_ids: List[str] = Field(default_factory=list)
     clo_ids: List[str] = Field(default_factory=list)
+    primary_clo_id: Optional[str] = None
 
 
 class GenerationRejection(BaseModel):
@@ -171,6 +257,7 @@ class GenerationJobMetrics(BaseModel):
 
 
 class GenerationJobStatus(str, Enum):
+    SCHEDULED = "scheduled"
     QUEUED = "queued"
     PROCESSING = "processing"
     COMPLETED = "completed"
@@ -181,6 +268,7 @@ class JobAcceptedResponse(BaseModel):
     job_id: str
     status: GenerationJobStatus = GenerationJobStatus.QUEUED
     message: Optional[str] = None
+    run_window: Optional[dict[str, Any]] = None
 
 
 class GenerationJobStatusResponse(BaseModel):
@@ -192,5 +280,6 @@ class GenerationJobStatusResponse(BaseModel):
     progress: Optional[dict[str, Any]] = None
     model: Optional[dict[str, Any]] = None
     error_message: Optional[str] = None
+    run_window: Optional[dict[str, Any]] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None

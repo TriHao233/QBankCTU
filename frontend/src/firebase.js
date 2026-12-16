@@ -2,35 +2,51 @@ import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
-export const CANONICAL_FIREBASE_PROJECT_ID = "nckh-e6817";
+function envValue(name) {
+  const value = import.meta.env[name];
+  return typeof value === "string" ? value.trim() : "";
+}
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCA0WPy--PUOvHcgQgDQRYCqgaeSy029_E",
-  authDomain: "nckh-e6817.firebaseapp.com",
-  projectId: CANONICAL_FIREBASE_PROJECT_ID,
-  storageBucket: "nckh-e6817.firebasestorage.app",
-  messagingSenderId: "920272280208",
-  appId: "1:920272280208:web:454fd58bf1f15b58479615",
-  measurementId: "G-ZLLP495N0E",
+  apiKey: envValue("VITE_FIREBASE_API_KEY"),
+  authDomain: envValue("VITE_FIREBASE_AUTH_DOMAIN"),
+  projectId: envValue("VITE_FIREBASE_PROJECT_ID"),
+  storageBucket: envValue("VITE_FIREBASE_STORAGE_BUCKET"),
+  messagingSenderId: envValue("VITE_FIREBASE_MESSAGING_SENDER_ID"),
+  appId: envValue("VITE_FIREBASE_APP_ID"),
+  measurementId: envValue("VITE_FIREBASE_MEASUREMENT_ID") || undefined,
 };
 
-const app = initializeApp(firebaseConfig);
-const hasFirebaseWebConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.appId);
-const usesRegisterProject = firebaseConfig.projectId === CANONICAL_FIREBASE_PROJECT_ID;
+export const firebaseProjectId = firebaseConfig.projectId;
+
+const hasFirebaseWebConfig = Boolean(
+  firebaseConfig.apiKey
+  && firebaseConfig.authDomain
+  && firebaseConfig.projectId
+  && firebaseConfig.appId
+);
 
 let authInstance = null;
 let analyticsInstance = null;
 let googleProviderInstance = null;
 
-if (hasFirebaseWebConfig && usesRegisterProject) {
+if (hasFirebaseWebConfig) {
   try {
+    const app = initializeApp(firebaseConfig);
     authInstance = getAuth(app);
     analyticsInstance = firebaseConfig.measurementId ? getAnalytics(app) : null;
     googleProviderInstance = new GoogleAuthProvider();
     googleProviderInstance.setCustomParameters({ prompt: "select_account" });
   } catch (error) {
-    console.error("Firebase web app config is invalid for nckh-e6817.", error);
+    console.error(
+      `Firebase web app config is invalid for project ${firebaseConfig.projectId || "(missing)"}.`,
+      error,
+    );
   }
+} else {
+  console.warn(
+    "Firebase web app is not configured. Set VITE_FIREBASE_* environment variables.",
+  );
 }
 
 export const isFirebaseConfigured = Boolean(authInstance);

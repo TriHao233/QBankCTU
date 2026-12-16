@@ -19,6 +19,7 @@ from modules.auth.session_repository import (
 from modules.users import calendar_service
 from modules.users.repository import MongoUserRepository, UserRepository, serialize_user
 from modules.users.schemas import (
+    ADMIN_LOCKED_PROFILE_FIELDS,
     PublicRegisterRequest,
     GenerationPresetPayload,
     TaskCalendarPayload,
@@ -32,12 +33,17 @@ from modules.users.schemas import (
 
 logger = logging.getLogger(__name__)
 
+REVIEW_PERMISSION = "questions.review_subject"
 MAX_GENERATION_PRESETS = 12
 MAX_TASK_CALENDAR_ITEMS = 500
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+class StaffCodeConflictError(ValueError):
+    """MSCB is unique across the system (mục 4.3)."""
 
 
 class IdentityGateway(Protocol):
@@ -76,11 +82,56 @@ class UserService:
         identity: IdentityGateway,
         sessions: FirebaseSessionRepository,
         release_review_assignments: Callable[[ObjectId, CurrentUser | None, str], int] | None = None,
+        org_unit_lookup: Callable[[str], dict | None] | None = None,
     ):
         self.repository = repository
         self.identity = identity
         self.sessions = sessions
         self.release_review_assignments = release_review_assignments
+        self.org_unit_lookup = org_unit_lookup
+
+    def _ensure_staff_code_available(self, staff_code: str, user_id=None) -> None:
+        if not staff_code:
+            return
+        other = self.repository.find_by_staff_code(staff_code)
+        if other and (user_id is None or str(other["_id"]) != str(user_id)):
+            raise StaffCodeConflictError(f"MSCB {staff_code} đã được dùng cho tài khoản khác")
+
+    def _active_unit(self, unit_id: str) -> dict | None:
+        unit = self.org_unit_lookup(unit_id) if self.org_unit_lookup else None
+        return unit if unit and unit.get("is_active", True) else None
+
+    def _validate_units(self, school_unit_id: str, department_unit_id: str) -> None:
+        """Trường là đơn vị SCHOOL; Khoa/Bộ môn là đơn vị con (trực tiếp hoặc gián tiếp) của Trường đó."""
+        if self.org_unit_lookup is None:
+            return
+        if school_unit_id:
+            school = self._active_unit(school_unit_id)
+            if not school or school.get("unit_type") != "SCHOOL":
+                raise ValueError("Trường không hợp lệ hoặc đã ngưng hoạt động")
+        if not department_unit_id:
+            return
+        department = self._active_unit(department_unit_id)
+        if not department or department.get("unit_type") != "DEPARTMENT":
+            raise ValueError("Khoa/Bộ môn không hợp lệ hoặc đã ngưng hoạt động")
+        if not school_unit_id:
+            return
+        parent_id, depth = department.get("parent_id"), 0
+        while parent_id and parent_id != school_unit_id and depth < 5:
+            parent = self.org_unit_lookup(parent_id)
+            parent_id, depth = (parent or {}).get("parent_id"), depth + 1
+        if parent_id != school_unit_id:
+            raise ValueError("Khoa/Bộ môn không thuộc Trường đã chọn")
+
+    def _validate_staff_profile(self, profile: dict, user_id=None) -> None:
+        self._ensure_staff_code_available(profile.get("staff_code") or "", user_id)
+        self._validate_units(profile.get("school_unit_id") or "", profile.get("department_unit_id") or "")
+
+    @staticmethod
+    def _merged_profile(user: dict | None, profile) -> dict:
+        """Fields omitted by the client keep their stored value."""
+        current = dict((user or {}).get("profile") or {})
+        return {**current, **profile.model_dump(exclude_unset=True)}
 
     def _release_reviewer_work(
         self,
@@ -100,6 +151,12 @@ class UserService:
         return serialize_user(user)
 
     def register_teacher(self, payload: PublicRegisterRequest) -> dict:
+        staff_profile = {
+            "staff_code": payload.staff_code,
+            "school_unit_id": payload.school_unit_id,
+            "department_unit_id": payload.department_unit_id,
+        }
+        self._validate_staff_profile(staff_profile)
         firebase_user = self.identity.create_user(
             email=str(payload.email),
             password=payload.password,
@@ -115,6 +172,9 @@ class UserService:
                 },
                 self_signup=True,
             )
+            user = self.repository.update(
+                user["_id"], {"profile": {**(user.get("profile") or {}), **staff_profile}},
+            ) or user
             self.sessions.upsert(firebase_user.uid, None)
         except Exception:
             if user:
@@ -151,6 +211,7 @@ class UserService:
             payload.role.value, self._normalize_permissions(payload.permissions) or None
         )
         self._ensure_email_available(str(payload.email))
+        self._validate_staff_profile(payload.profile.model_dump())
         firebase_user = self.identity.create_user(
             email=str(payload.email),
             password=payload.password,
@@ -214,6 +275,7 @@ class UserService:
             payload.role.value, self._normalize_permissions(payload.permissions) or None
         )
         self._ensure_email_available(str(payload.email))
+        self._validate_staff_profile(payload.profile.model_dump())
         temporary_password = secrets.token_urlsafe(18)
         firebase_user = self.identity.create_user(
             email=str(payload.email),
@@ -336,36 +398,45 @@ class UserService:
         }
 
     def list_reviewer_options(self, search: str | None = None) -> dict:
-        # Người được giao duyệt = người thật sự có quyền kiểm duyệt (kể cả giảng viên được cấp thêm).
-        all_records, _total = self.repository.list(1, 500, None, search)
-        records = [
-            user
-            for user in all_records
-            if user.get("is_active", True) and "reviews.manage" in effective_permissions(user)
-        ]
-        return {
-            "items": [
-                {
-                    "id": str(user["_id"]),
-                    "email": user.get("email", ""),
-                    "display_name": user.get("display_name", ""),
-                    "is_active": user.get("is_active", True),
-                    "review_subject_ids": [str(item) for item in user.get("review_subject_ids") or []],
-                }
-                for user in records
-            ],
-            "total": len(records),
-        }
+        # Chỉ giảng viên phụ trách (PHU_TRACH) mới duyệt câu của người khác trong học phần.
+        from modules.catalog.membership import SUBJECT_LEAD, member_subject_ids
+
+        all_records, _total = self.repository.list(1, 500, "Teacher", search)
+        items = []
+        for user in all_records:
+            if not user.get("is_active", True) or REVIEW_PERMISSION not in effective_permissions(user):
+                continue
+            lead_subjects = member_subject_ids(get_rag_db(), user["_id"], role=SUBJECT_LEAD)
+            if not lead_subjects:
+                continue
+            items.append({
+                "id": str(user["_id"]),
+                "email": user.get("email", ""),
+                "display_name": user.get("display_name", ""),
+                "is_active": user.get("is_active", True),
+                "review_subject_ids": [str(item) for item in lead_subjects],
+            })
+        return {"items": items, "total": len(items)}
 
     def update_self(self, user_id: str, payload: UserSelfUpdateRequest) -> dict | None:
         fields: dict = {}
         if payload.display_name is not None:
             fields["display_name"] = payload.display_name
-        if payload.profile is not None:
-            fields["profile"] = payload.profile.model_dump()
         user = self.repository.find_by_id(user_id)
         if not user:
             return None
+        if payload.profile is not None:
+            profile = self._merged_profile(user, payload.profile)
+            current = user.get("profile") or {}
+            if (user.get("approval_status") or "APPROVED") != "PENDING" and any(
+                (profile.get(field) or "") != (current.get(field) or "")
+                for field in ADMIN_LOCKED_PROFILE_FIELDS
+            ):
+                raise PermissionError(
+                    "MSCB, Trường và Khoa/Bộ môn chỉ Admin cập nhật sau khi tài khoản được kích hoạt"
+                )
+            self._validate_staff_profile(profile, user["_id"])
+            fields["profile"] = profile
         if payload.display_name is not None:
             self.identity.update_user(user["firebase_uid"], display_name=payload.display_name)
         updated = self.repository.update(user_id, fields)
@@ -445,7 +516,7 @@ class UserService:
         document_ids_with_questions = self.repository.get_document_ids_with_questions(document_ids)
         return calendar_service.build_calendar(
             review_questions=self.repository.get_review_assignment_questions(user_id)
-            if "reviews.manage" in effective_permissions(user) else (),
+            if REVIEW_PERMISSION in effective_permissions(user) else (),
             review_backlog=self.repository.count_unassigned_pending() if user.get("role") == "Admin" else None,
             lock_timeout_minutes=settings.review_lock_timeout_minutes,
             assignment_timeout_hours=settings.review_assignment_timeout_hours,
@@ -536,7 +607,6 @@ class UserService:
             "is_active": user.get("is_active", True),
             "approval_status": user.get("approval_status") or "APPROVED",
             "permissions": list(effective_permissions(user)),
-            "review_subject_ids": [str(item) for item in user.get("review_subject_ids") or []],
         }
 
     def update_admin(
@@ -546,17 +616,21 @@ class UserService:
         actor: CurrentUser | None = None,
     ) -> dict | None:
         fields = payload.model_dump(exclude_none=True)
-        profile = fields.get("profile")
-        if profile is not None and hasattr(profile, "model_dump"):
-            fields["profile"] = profile.model_dump()
+        fields.pop("profile", None)
         role = fields.get("role")
         if role is not None:
             fields["role"] = role.value if hasattr(role, "value") else role
-        if "review_subject_ids" in fields:
-            fields["review_subject_ids"] = self._normalize_object_ids(fields["review_subject_ids"])
         user = self.repository.find_by_id(user_id)
         if not user:
             return None
+        if payload.profile is not None:
+            fields["profile"] = self._merged_profile(user, payload.profile)
+            self._validate_staff_profile(fields["profile"], user["_id"])
+        if fields.get("is_active") is True and user.get("approval_status") == "PENDING":
+            # Admin đối chiếu hồ sơ cán bộ trước khi kích hoạt (mục 4.1).
+            staff_code = (fields.get("profile") or user.get("profile") or {}).get("staff_code")
+            if not staff_code:
+                raise ValueError("Cần có MSCB của giảng viên trước khi kích hoạt tài khoản")
         next_role = fields.get("role", user.get("role"))
         desired_permissions = fields.pop("permissions", None)
         role_changed = next_role != user.get("role")
@@ -580,8 +654,8 @@ class UserService:
         if not updated:
             return None
         after = self._user_audit_snapshot(updated)
-        could_review = "reviews.manage" in before["permissions"]
-        can_review = "reviews.manage" in after["permissions"]
+        could_review = REVIEW_PERMISSION in before["permissions"]
+        can_review = REVIEW_PERMISSION in after["permissions"]
         if payload.is_active is False and before["is_active"]:
             self.sessions.upsert(user["firebase_uid"], None)
             self._release_reviewer_work(user["_id"], could_review, actor, "reviewer_deactivated")
@@ -613,7 +687,7 @@ class UserService:
             self.sessions.upsert(user["firebase_uid"], None)
             self._release_reviewer_work(
                 user["_id"],
-                "reviews.manage" in effective_permissions(user),
+                REVIEW_PERMISSION in effective_permissions(user),
                 actor,
                 "reviewer_deactivated",
             )
@@ -644,6 +718,11 @@ def get_user_service() -> UserService:
             reason,
         )
 
+    def org_unit_lookup(unit_id: str) -> dict | None:
+        from modules.catalog.organization import find_org_unit
+
+        return find_org_unit(database, unit_id)
+
     if settings.user_store == "postgres":
         from modules.users.postgres_repository import PostgresUserRepository
 
@@ -655,4 +734,5 @@ def get_user_service() -> UserService:
         FirebaseIdentityGateway(),
         get_firebase_session_repository(),
         release_review_assignments=release_review_assignments,
+        org_unit_lookup=org_unit_lookup,
     )

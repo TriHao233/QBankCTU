@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
 from core.config import settings
-from core.dependencies import CurrentUser, has_permission, require_question_generator
+from core.dependencies import CurrentUser, require_question_generator
 from core.job_worker import maintain_lease
 from modules.documents.service import DocumentService, get_document_service
 from modules.generation.mongodb import (
@@ -22,8 +22,12 @@ from modules.generation.mongodb import (
     update_generation_job,
     update_generation_progress,
 )
+from modules.generation.plan_constraints import validate_generation_plan_constraints
 from modules.generation.question import GenerationOutputError, generate_questions_rag
 from modules.generation.llm.model_registry import GENERATION_CAPABILITY, resolve_model_snapshot
+from modules.generation.overnight import plan_run_window
+from modules.generation.scheduling import RUN_OVERNIGHT
+from modules.questions.generated_intake import intake_generated_questions
 from modules.generation.schemas import (
     GenerationJobStatus,
     GenerationJobStatusResponse,
@@ -123,6 +127,16 @@ async def process_generate_background(job_id: str, worker_id: str):
             code_model_snapshot=job.get("code_model_snapshot"),
             fallback_model_snapshot=job.get("fallback_model_snapshot"),
         )
+        data = [item.model_dump() for item in result.data]
+        intake = None
+        if req.run_mode == RUN_OVERNIGHT:
+            # Qua đêm: câu được lưu và tự vào AI kiểm định để sáng hôm sau chỉ còn bước duyệt.
+            try:
+                intake = await asyncio.to_thread(intake_generated_questions, data, requested_by_user_id)
+                for item, question_id in zip(data, intake.pop("question_ids")):
+                    item["question_id"] = question_id
+            except Exception:
+                logger.exception("Job [%s] could not save overnight questions", job_id)
         finished_at = utc_now()
         metrics = build_generation_metrics(
             job,
@@ -136,8 +150,9 @@ async def process_generate_background(job_id: str, worker_id: str):
             status="completed",
             result={
                 "status": result.status,
-                "data": [item.model_dump() for item in result.data],
+                "data": data,
                 "summary": [item.model_dump() for item in result.summary],
+                **({"intake": intake} if intake is not None else {}),
             },
             metrics=metrics,
             worker_id=worker_id,
@@ -203,6 +218,8 @@ async def api_generate_questions(
     try:
         if not await asyncio.to_thread(document_service.can_use, req.document_id, current_user):
             raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu")
+        await asyncio.to_thread(document_service.ensure_subject_active, req.document_id)
+        await asyncio.to_thread(validate_generation_plan_constraints, req)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
@@ -239,6 +256,12 @@ async def api_generate_questions(
         fallback_snapshot = None
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    run_window = None
+    if req.run_mode == RUN_OVERNIGHT:
+        try:
+            run_window = await asyncio.to_thread(plan_run_window, req.total_questions())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     job_id = await asyncio.to_thread(
         create_generation_job,
         req.model_copy(update={"code_model_provider": req.model_provider}).model_dump(mode="json"),
@@ -247,8 +270,16 @@ async def api_generate_questions(
         model_snapshot=model_snapshot,
         code_model_snapshot=code_model_snapshot,
         fallback_model_snapshot=fallback_snapshot,
+        run_window=run_window,
     )
 
+    if run_window:
+        return JobAcceptedResponse(
+            job_id=job_id,
+            status=GenerationJobStatus.SCHEDULED,
+            message=f"Đã xếp lịch sinh qua đêm ngày {run_window['night']}.",
+            run_window=run_window,
+        )
     return JobAcceptedResponse(
         job_id=job_id,
         status=GenerationJobStatus.QUEUED,
@@ -265,8 +296,7 @@ async def get_generation_job_status(
     job_id: str,
     current_user: CurrentUser = Depends(require_question_generator),
 ):
-    can_manage_all = current_user.role == "Admin" or has_permission(current_user, "questions.manage_all")
-    owner_id = None if can_manage_all else current_user.id
+    owner_id = current_user.id
     job = await asyncio.to_thread(get_generation_job, job_id, requested_by_user_id=owner_id)
     if not job:
         raise HTTPException(
@@ -282,8 +312,7 @@ async def cancel_generation_job_request(
     job_id: str,
     current_user: CurrentUser = Depends(require_question_generator),
 ):
-    can_manage_all = current_user.role == "Admin" or has_permission(current_user, "questions.manage_all")
-    owner_id = None if can_manage_all else current_user.id
+    owner_id = current_user.id
     job = await asyncio.to_thread(get_generation_job, job_id, requested_by_user_id=owner_id)
     if not job:
         raise HTTPException(status_code=404, detail="Không tìm thấy Job ID này trong hệ thống")
@@ -321,6 +350,8 @@ def _build_generation_status_response(job: dict) -> GenerationJobStatusResponse:
 
     if job["status"] == GenerationJobStatus.FAILED.value and job.get("error_message"):
         response_kwargs["error_message"] = job["error_message"]
+    if job.get("run_window"):
+        response_kwargs["run_window"] = job["run_window"]
 
     return GenerationJobStatusResponse(**response_kwargs)
 
@@ -334,8 +365,7 @@ async def stream_generation_job_status(
     request: Request,
     current_user: CurrentUser = Depends(require_question_generator),
 ):
-    can_manage_all = current_user.role == "Admin" or has_permission(current_user, "questions.manage_all")
-    owner_id = None if can_manage_all else current_user.id
+    owner_id = current_user.id
     initial_job = await asyncio.to_thread(get_generation_job, job_id, requested_by_user_id=owner_id)
     if not initial_job:
         raise HTTPException(status_code=404, detail="Không tìm thấy Job ID này trong hệ thống")
@@ -358,7 +388,8 @@ async def stream_generation_job_status(
             elif now >= heartbeat_deadline:
                 yield ": keep-alive\n\n"
                 heartbeat_deadline = now + 15
-            if job.get("status") in {"completed", "failed"}:
+            # A scheduled job waits for the night window; clients poll instead of holding a stream open.
+            if job.get("status") in {"completed", "failed", "scheduled"}:
                 return
             await asyncio.sleep(1)
 

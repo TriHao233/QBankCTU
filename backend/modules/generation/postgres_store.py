@@ -19,6 +19,8 @@ from db.copy_business_data import projected_rows, upsert
 from modules.documents.repository import object_id
 
 ACTIVE = ("queued", "processing")
+SCHEDULED = "scheduled"
+PENDING = (SCHEDULED, *ACTIVE)
 TERMINAL = {"completed", "failed", "cancelled"}
 LEASE_FIELDS = ("locked_by", "lease_expires_at", "heartbeat_at", "next_attempt_at")
 
@@ -87,19 +89,23 @@ class PostgresGenerationStore:
 
     def create_job(self, request: dict, requested_by_user_id=None,
                    idempotency_key: str | None = None, *, model_snapshot=None,
-                   code_model_snapshot=None, fallback_model_snapshot=None) -> str:
+                   code_model_snapshot=None, fallback_model_snapshot=None,
+                   run_window: dict | None = None) -> str:
         now = utc_now()
+        status = SCHEDULED if run_window else "queued"
         record = {
             "_id": ObjectId(), "request": request, "model_snapshot": model_snapshot,
             "code_model_snapshot": code_model_snapshot,
             "fallback_model_snapshot": fallback_model_snapshot,
             "requested_by_user_id": requested_by_user_id,
-            "idempotency_key": idempotency_key, "status": "queued",
+            "idempotency_key": idempotency_key, "status": status,
             "attempt_count": 0, "max_attempts": settings.job_max_attempts,
             "result": None, "metrics": None,
-            "progress": {"stage": "queued", "completed": 0, "total": 0},
+            "progress": {"stage": status, "completed": 0, "total": 0},
             "error_message": None, "created_at": now, "updated_at": now,
         }
+        if run_window:
+            record["run_window"] = run_window
         try:
             with postgres_connection() as conn:
                 _save(conn, record)
@@ -136,8 +142,60 @@ class PostgresGenerationStore:
         with postgres_connection() as conn:
             return conn.execute(
                 "SELECT count(*) AS n FROM generation_jobs WHERE requested_by_user_id=%s "
-                "AND status=ANY(%s)", (str(requested_by_user_id), list(ACTIVE)),
+                "AND status=ANY(%s)", (str(requested_by_user_id), list(PENDING)),
             ).fetchone()["n"]
+
+    def overnight_jobs(self, *, statuses, night_from=None, night_to=None,
+                       unreported: bool = False) -> list[dict]:
+        clauses = ["status=ANY(%s)", "payload->'run_window'->>'night' IS NOT NULL"]
+        params: list = [list(statuses)]
+        if night_from is not None:
+            clauses.append("payload->'run_window'->>'night' >= %s")
+            params.append(night_from)
+        if night_to is not None:
+            clauses.append("payload->'run_window'->>'night' <= %s")
+            params.append(night_to)
+        if unreported:
+            clauses.append("payload->'run_window'->>'reported_at' IS NULL")
+        with postgres_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM generation_jobs WHERE " + " AND ".join(clauses) + " ORDER BY created_at, id",
+                params,
+            ).fetchall()
+        return [_public(_record(row)) for row in rows]
+
+    def promote_scheduled(self, job_id, run_window: dict) -> bool:
+        key = _key(job_id)
+        if key is None:
+            return False
+        with postgres_connection() as conn:
+            record = self._locked(conn, key)
+            if not record or record["status"] != SCHEDULED:
+                return False
+            record.update(status="queued", run_window=run_window, updated_at=utc_now(),
+                          progress={"stage": "queued", "completed": 0, "total": 0})
+            _save(conn, record)
+            return True
+
+    def mark_reported(self, job_ids: list[str], reported_at: str) -> None:
+        for job_id in job_ids:
+            key = _key(job_id)
+            if key is None:
+                continue
+            with postgres_connection() as conn:
+                record = self._locked(conn, key)
+                if not record or not record.get("run_window"):
+                    continue
+                record["run_window"] = {**record["run_window"], "reported_at": reported_at}
+                _save(conn, record)
+
+    def queued_job_ids_for_documents(self, document_ids: list[str]) -> list[str]:
+        with postgres_connection() as conn:
+            rows = conn.execute(
+                "SELECT id FROM generation_jobs WHERE status=ANY(%s) AND request->>'document_id' = ANY(%s)",
+                ([SCHEDULED, "queued"], list(document_ids)),
+            ).fetchall()
+        return [row["id"] for row in rows]
 
     def _locked(self, conn, key: str) -> dict | None:
         return _record(conn.execute(
@@ -190,7 +248,7 @@ class PostgresGenerationStore:
             return None
         with postgres_connection() as conn:
             record = self._locked(conn, key)
-            if (not record or record["status"] not in ACTIVE
+            if (not record or record["status"] not in PENDING
                     or (requested_by_user_id is not None
                         and record.get("requested_by_user_id") != requested_by_user_id)):
                 return None

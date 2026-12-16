@@ -27,6 +27,7 @@
   max-width: 1360px;
   margin: 0 auto;
   padding: 12px 0;
+  /* Keep visible so notification/user dropdowns are not clipped. */
   overflow: visible;
 }
 
@@ -37,19 +38,27 @@
   align-items: center;
   gap: 12px;
   justify-self: start;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   min-width: 0;
   max-width: 210px;
+  overflow: hidden;
 }
 
 .nav-brand-link {
   display: flex;
   align-items: center;
+  max-width: 100%;
 }
 
 .nav-logo {
+  display: block;
   height: 70px;
   width: 210px;
+  max-width: 100%;
   object-fit: contain;
+  object-position: left center;
   background: transparent;
 }
 
@@ -87,18 +96,28 @@
 .nav-menu {
   display: flex;
   align-items: center;
-  justify-content: center;
-  justify-self: center;
+  justify-content: flex-start;
+  justify-self: stretch;
   gap: 28px;
-  width: max-content;
-  max-width: 100%;
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0 2px;
+  overscroll-behavior-x: contain;
+  padding: 0 12px;
   scroll-behavior: auto;
-  scroll-padding-inline: 24px;
+  scroll-padding-inline: 16px;
   scrollbar-width: none;
+  /* Keep scrolled fragments from looking like they sit under the brand. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
 }
 
 .nav-menu::-webkit-scrollbar {
@@ -738,20 +757,79 @@
   }
 }
 
-/* Menu Quản trị có 8 mục: thu gọn khoảng cách để vừa một hàng trên desktop.
-   Từ 1280px trở xuống header đã chuyển sang menu thu gọn nên không áp dụng. */
-@media (min-width: 1281px) {
+/* Admin has many links: collapse earlier than the shared 1280px breakpoint so
+   the brand and menu never fight for the same horizontal space on laptops. */
+@media (max-width: 1520px) {
+  .navbar--admin {
+    --header-height: 76px;
+  }
+
+  .navbar--admin .nav-container {
+    grid-template-columns: 1fr auto;
+    width: calc(100% - 40px);
+    min-height: var(--header-height);
+    gap: 12px;
+    padding: 10px 0;
+  }
+
+  .navbar--admin .nav-logo {
+    height: 54px;
+    width: 162px;
+  }
+
+  .navbar--admin .nav-menu {
+    display: none;
+  }
+
+  .navbar--admin .nav-actions {
+    gap: 6px;
+    max-width: none;
+  }
+
+  .navbar--admin .user-menu-trigger {
+    padding: 4px;
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  .navbar--admin .user-avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .navbar--admin .user-identity,
+  .navbar--admin .user-chevron {
+    display: none;
+  }
+
+  .navbar--admin .mobile-nav-toggle {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--border, #a7c8e6);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--navy, #003a75);
+    cursor: pointer;
+    font-size: 1rem;
+  }
+}
+
+/* Menu Quản trị trên màn hình rộng: thu gọn khoảng cách để vừa một hàng. */
+@media (min-width: 1521px) {
   .navbar--admin .nav-section-links { gap: 8px; }
   .navbar--admin .nav-link { gap: 5px; font-size: 0.9rem; }
 }
 
-@media (min-width: 1281px) and (max-width: 1366px) {
+@media (min-width: 1521px) and (max-width: 1680px) {
   .navbar--admin .nav-link { font-size: 0.8rem; }
   .navbar--admin .nav-link-icon { display: none; }
 }
 
-/* Laptop widths: the menu scrolls horizontally with a hidden scrollbar, so
-   items would be silently cut off unless the bar is compacted. */
+/* Laptop widths (non-admin): compact the bar instead of overlapping the brand. */
 @media (min-width: 1281px) and (max-width: 1520px) {
   .nav-container {
     width: calc(100% - 48px);

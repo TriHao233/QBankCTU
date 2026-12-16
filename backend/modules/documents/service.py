@@ -3,7 +3,6 @@ from pathlib import Path
 from fastapi import BackgroundTasks
 
 from core.audit import record_audit_event
-from core.config import resolve_path, settings
 from core.dependencies import CurrentUser, has_permission
 from modules.documents.repository import (
     ACTIVE_DOCUMENT_JOB_STATUSES,
@@ -30,7 +29,12 @@ class DocumentService:
 
     @staticmethod
     def _can_manage_all(current_user: CurrentUser) -> bool:
-        return current_user.role == "Admin" or has_permission(current_user, "documents.manage_all")
+        """Admin governance: archive and owner transfer only (nghiệp vụ V2 mục 6.4)."""
+        return has_permission(current_user, "documents.administer")
+
+    @staticmethod
+    def _can_view_all(current_user: CurrentUser) -> bool:
+        return has_permission(current_user, "documents.view_all")
 
     @staticmethod
     def _is_owner(record: dict, current_user: CurrentUser) -> bool:
@@ -38,7 +42,7 @@ class DocumentService:
 
     @staticmethod
     def _ensure_access(record: dict | None, current_user: CurrentUser) -> None:
-        if not record or DocumentService._can_manage_all(current_user):
+        if not record or DocumentService._can_view_all(current_user):
             return
         shared_with = set(record.get("shared_with_user_ids") or [])
         can_use_shared = has_permission(current_user, "questions.use_shared_bank")
@@ -50,8 +54,11 @@ class DocumentService:
         raise PermissionError("Bạn không có quyền truy cập tài liệu này")
 
     @staticmethod
-    def _ensure_manage_access(record: dict | None, current_user: CurrentUser) -> None:
-        if not record or DocumentService._can_manage_all(current_user):
+    def _ensure_manage_access(record: dict | None, current_user: CurrentUser, *,
+                              governance: bool = False) -> None:
+        if not record:
+            return
+        if governance and DocumentService._can_manage_all(current_user):
             return
         if not DocumentService._is_owner(record, current_user):
             raise PermissionError("Bạn không có quyền truy cập tài liệu này")
@@ -79,7 +86,7 @@ class DocumentService:
         list_options = {
             "visible_to_user_id": (
                 None
-                if not current_user or self._can_manage_all(current_user)
+                if not current_user or self._can_view_all(current_user)
                 else current_user.id
             )
         }
@@ -107,7 +114,7 @@ class DocumentService:
 
     def archive(self, document_id: str, current_user: CurrentUser | None = None) -> bool:
         if current_user:
-            self._ensure_manage_access(self.repository.find_by_id(document_id), current_user)
+            self._ensure_manage_access(self.repository.find_by_id(document_id), current_user, governance=True)
         return self.repository.archive(document_id)
 
     def update_sharing(
@@ -119,7 +126,7 @@ class DocumentService:
         record = self.repository.find_by_id(document_id)
         if not record:
             return None
-        self._ensure_manage_access(record, current_user)
+        self._ensure_manage_access(record, current_user, governance=bool(payload.owner_user_id))
         if payload.owner_user_id and not self._can_manage_all(current_user):
             raise PermissionError("Chỉ Admin được chuyển chủ sở hữu tài liệu")
         fields = {
@@ -249,15 +256,14 @@ class DocumentService:
 
         from modules.ocr.ocr import process_ocr_background
 
-        output_path = resolve_path(settings.ocr_output_dir) / f"{document['_id']}_{new_job['_id']}_result.md"
         background_tasks.add_task(
             process_ocr_background,
             document_id=str(document["_id"]),
             job_id=str(new_job["_id"]),
             upload_path=str(upload_path),
-            output_path=str(output_path),
+            output_path=None,
             document_title=document.get("title") or document.get("original_filename") or "Document",
-            source_file_name=document.get("original_filename") or Path(upload_path).name,
+            source_file_name=document.get("original_filename") or Path(str(upload_path)).name,
             mime_type=artifact.get("mime_type"),
             source_provider=(artifact.get("storage") or {}).get("provider") or "LOCAL",
         )
@@ -306,6 +312,12 @@ class DocumentService:
         self._ensure_access(record, current_user)
         return True
 
+    def ensure_subject_active(self, document_id: str) -> None:
+        """Học phần không hoạt động là chỉ đọc: không nhận job sinh mới (nghiệp vụ V2 mục 5.5)."""
+        record = self.repository.find_by_id(document_id)
+        if record and record.get("subject_id") is not None:
+            self.repository.validate_subject_chapter(record["subject_id"], None)
+
     def _accessible_job(
         self,
         document_id: str,
@@ -315,7 +327,8 @@ class DocumentService:
         document = self.repository.find_by_id(document_id)
         if not document:
             raise LookupError("Không tìm thấy tài liệu")
-        self._ensure_manage_access(document, current_user)
+        if not has_permission(current_user, "admin.jobs"):
+            self._ensure_manage_access(document, current_user)
         job = self.repository.find_job(job_id)
         if not job or str(job.get("document_id")) != str(document["_id"]):
             raise LookupError("Không tìm thấy job tài liệu")

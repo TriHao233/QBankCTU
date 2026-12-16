@@ -13,6 +13,14 @@ from core.audit import record_audit_event
 from core.config import resolve_path, settings
 from core.database import get_database
 from core.dependencies import CurrentUser, has_permission
+from modules.questions.ai_check import AI_CHECKING, AI_ERROR_LABEL, NO_AI_RESULT_LABEL, has_valid_ai_result
+from modules.questions.classification_rules import (
+    BLOCKING_FLAG_LABELS,
+    clo_selectable,
+    ensure_bloom_allowed,
+    primary_clo_id,
+)
+from modules.questions.flags import classification_flags
 from modules.questions.repository import (
     MongoQuestionRepository,
     MongoQuestionReferenceRepository,
@@ -23,6 +31,7 @@ from modules.questions.repository import (
     serialize_question,
     utc_now,
 )
+from modules.questions.revision import has_pending_revision
 from modules.questions.schemas import QuestionCreateRequest, QuestionSharingRequest, QuestionUpdateRequest
 
 BLOOM_LEVELS = {
@@ -34,8 +43,15 @@ BLOOM_LEVELS = {
     6: ("CREATE", "Sáng tạo"),
 }
 
-INITIAL_REVIEW_STATUSES = {"DRAFT", "PENDING"}
+# Câu soạn tay bắt đầu ở DRAFT; câu AI sinh được lưu thẳng vào AI_CHECKING (mục 7.6).
+INITIAL_REVIEW_STATUSES = {"DRAFT", AI_CHECKING}
 SUBMITTABLE_REVIEW_STATUSES = {"DRAFT", "NEEDS_REVISION"}
+# Thao tác được phép theo trạng thái (nghiệp vụ V2 mục 19.2).
+EDIT_BLOCKED_STATUSES = {
+    "AI_CHECKING": "Câu hỏi đang AI kiểm định; hãy thu hồi trước khi sửa",
+    "PENDING": "Câu hỏi đang chờ duyệt; hãy thu hồi trước khi sửa",
+    "REJECTED": "Câu hỏi đã bị từ chối (trạng thái kết thúc); hãy nhân bản thành câu mới để sửa",
+}
 SOURCE_PAGE_TEXT_LIMIT = 6000
 
 
@@ -135,11 +151,22 @@ class QuestionService:
 
     @staticmethod
     def _can_manage_all(current_user: CurrentUser) -> bool:
-        return current_user.role == "Admin" or has_permission(current_user, "questions.manage_all")
+        """Admin governance (archive, transfer); never authoring or reviewing others' questions."""
+        return has_permission(current_user, "questions.administer")
 
     @staticmethod
     def _can_review_all(current_user: CurrentUser) -> bool:
-        return has_permission(current_user, "reviews.manage")
+        return has_permission(current_user, "questions.view_all")
+
+    def _is_subject_member(self, question: dict, version: dict, current_user: CurrentUser) -> bool:
+        from modules.catalog.membership import member_role
+
+        subject = (version.get("classification") or {}).get("subject") or {}
+        subject_id = question.get("subject_id") or (subject.get("id") if isinstance(subject, dict) else subject)
+        database = getattr(self.references, "db", None)
+        if not subject_id or (database is None and settings.catalog_store != "postgres"):
+            return False
+        return member_role(database, subject_id, current_user.id) is not None
 
     @staticmethod
     def _is_shared_question(question: dict, current_user: CurrentUser) -> bool:
@@ -151,8 +178,6 @@ class QuestionService:
     @staticmethod
     def _can_use_document(document: dict | None, current_user: CurrentUser) -> bool:
         if not document:
-            return True
-        if current_user.role == "Admin" or has_permission(current_user, "documents.manage_all"):
             return True
         if document.get("uploaded_by_user_id") == current_user.id:
             return True
@@ -166,18 +191,27 @@ class QuestionService:
         pair: tuple[dict, dict] | None,
         current_user: CurrentUser | None,
     ) -> None:
-        if not pair or not current_user or self._can_manage_all(current_user) or self._can_review_all(current_user):
+        if not pair or not current_user or self._can_review_all(current_user):
             return
-        if not self._owns_question(pair[0], pair[1], current_user.id) and not self._is_shared_question(pair[0], current_user):
+        if self._owns_question(pair[0], pair[1], current_user.id) or self._is_shared_question(pair[0], current_user):
+            return
+        if not self._is_subject_member(pair[0], pair[1], current_user):
             raise PermissionError("Bạn không có quyền truy cập câu hỏi này")
 
     def _ensure_write_access(
         self,
         pair: tuple[dict, dict] | None,
         current_user: CurrentUser | None,
+        *,
+        governance: bool = False,
     ) -> None:
-        if not pair or not current_user or self._can_manage_all(current_user):
+        """Only the owner authors a question; Admin may archive/transfer (governance) but never edit."""
+        if not pair or not current_user:
             return
+        if governance and self._can_manage_all(current_user):
+            return
+        if current_user.role == "Admin":
+            raise PermissionError("Quản trị viên không soạn hoặc sửa câu hỏi của giảng viên")
         if not self._owns_question(pair[0], pair[1], current_user.id):
             raise PermissionError("Bạn không có quyền chỉnh sửa câu hỏi này")
 
@@ -222,6 +256,17 @@ class QuestionService:
             raise ValueError("Tài liệu nguồn không tồn tại hoặc đã lưu trữ")
         return document
 
+    def _owned_generation_run(self, run_id: str, created_by_user_id, document: dict | None) -> ObjectId:
+        run_oid = object_id(run_id, "generation_run_id")
+        run = self.references.find_generation_run(run_oid)
+        if not run or str(run.get("status") or "").upper() != "COMPLETED":
+            raise ValueError("Lượt sinh câu hỏi không tồn tại hoặc chưa hoàn tất")
+        if str(run.get("requested_by_user_id")) != str(created_by_user_id):
+            raise PermissionError("Bạn chỉ được lưu câu hỏi từ lượt sinh của chính mình")
+        if document is None or str(run.get("document_id")) != str(document["_id"]):
+            raise ValueError("Câu hỏi sinh tự động phải gắn đúng tài liệu nguồn của lượt sinh")
+        return run_oid
+
     def _validate_subject(self, subject_id: str | ObjectId | None) -> dict | None:
         if subject_id is None:
             return None
@@ -264,7 +309,8 @@ class QuestionService:
             subject = self._validate_subject(subject_id)
         if subject is None:
             raise ValueError("CLO phải thuộc một học phần")
-        requested = {object_id(clo_id, "clo_id") for clo_id in clo_ids}
+        ordered = list(dict.fromkeys(object_id(clo_id, "clo_id") for clo_id in clo_ids))
+        requested = set(ordered)
         snapshots = []
         for outcome in subject.get("learning_outcomes", []):
             outcome_id = outcome.get("_id") or outcome.get("id")
@@ -273,17 +319,52 @@ class QuestionService:
             outcome_oid = object_id(outcome_id, "clo_id")
             if outcome_oid not in requested:
                 continue
+            if not clo_selectable(outcome):
+                raise ValueError(
+                    f"CLO {outcome.get('clo_code') or outcome_oid} đã ngưng, chưa hiệu lực "
+                    "hoặc thuộc loại Tự chủ - trách nhiệm nên không gắn được cho câu hỏi"
+                )
             snapshots.append(
                 {
                     "id": outcome_oid,
                     "code": outcome.get("clo_code") or outcome.get("code"),
                     "description": outcome.get("description", ""),
                     "target_weight": outcome.get("target_weight", 1.0),
+                    "clo_type": outcome.get("clo_type") or "KIEN_THUC",
+                    "bloom_target": outcome.get("bloom_target"),
+                    "clo_version": outcome.get("version") or 1,
+                    "syllabus_version": outcome.get("syllabus_version"),
+                    "is_primary": outcome_oid == ordered[0],
                 }
             )
         if len(snapshots) != len(requested):
             raise ValueError("Một hoặc nhiều CLO không thuộc học phần đã chọn")
+        snapshots.sort(key=lambda item: ordered.index(item["id"]))
         return snapshots
+
+    def _current_flags(self, question: dict, classification: dict, clos: list[dict], *,
+                       sources_changed: bool) -> list[str]:
+        existing = [flag for flag in question.get("flags") or []
+                    if not (sources_changed and flag == "SOURCE_ARCHIVED")]
+        primary = next((item for item in clos if item.get("is_primary")), clos[0] if clos else None)
+        live_clo = None
+        subject_id = (classification.get("subject") or {}).get("id")
+        if primary and subject_id:
+            try:
+                subject = self.references.find_subject(object_id(subject_id, "subject_id")) or {}
+            except Exception:
+                subject = {}
+            live_clo = next(
+                (item for item in subject.get("learning_outcomes") or []
+                 if str(item.get("_id") or item.get("id")) == str(primary.get("id"))),
+                None,
+            )
+        return classification_flags(existing, live_clo or primary, (classification.get("bloom") or {}).get("level"))
+
+    @staticmethod
+    def _ensure_bloom_for_clos(question_type: str | None, bloom_level: int | None, clos: list[dict]) -> None:
+        primary = next((item for item in clos if item.get("is_primary")), clos[0] if clos else None)
+        ensure_bloom_allowed(question_type, bloom_level, (primary or {}).get("bloom_target"))
 
     @staticmethod
     def _validate_active_sources(sources: list[dict], document: dict | None) -> None:
@@ -416,6 +497,11 @@ class QuestionService:
         )
         if resolved_document_id and document is None:
             document = self._document(resolved_document_id)
+        if payload.generation_run_id:
+            generation_run_id = self._owned_generation_run(
+                payload.generation_run_id, created_by_user_id, document,
+            )
+            origin = "AI"
         source_context = str(payload.source_context or "").strip()
         if source_context and not document:
             raise ValueError("Đoạn minh chứng phải gắn với một tài liệu nguồn")
@@ -472,6 +558,7 @@ class QuestionService:
             payload.clo_ids,
             subject=validated_subject,
         )
+        self._ensure_bloom_for_clos(payload.question_type, payload.bloom_level, clos)
         question_data = deepcopy(payload.question_data)
         if source_context:
             question_data["model_source_context"] = source_context
@@ -491,7 +578,7 @@ class QuestionService:
                 now,
                 fallback_user_id=created_by_user_id,
             )
-            if initial_review_status == "PENDING"
+            if initial_review_status == AI_CHECKING
             else {}
         )
         aggregate = {
@@ -504,6 +591,10 @@ class QuestionService:
             "lifecycle_status": "ACTIVE",
             "evaluation_status": "NOT_STARTED",
             "review_status": initial_review_status,
+            "ai_check_required": initial_review_status == AI_CHECKING,
+            "ai_check_label": None,
+            "primary_clo_id": primary_clo_id({}, {"clos": clos}),
+            "flags": [],
             "publication_status": "NOT_PUBLISHED",
             "quality_summary": {},
             "review_assignment": {
@@ -981,12 +1072,15 @@ class QuestionService:
             return None
         if current_user:
             self._ensure_write_access(pair, current_user)
-        elif actor_role and actor_role != "Admin" and not self._owns_question(
+        elif actor_role and not self._owns_question(
             pair[0],
             pair[1],
             created_by_user_id,
         ):
             raise PermissionError("Bạn không có quyền chỉnh sửa câu hỏi này")
+        locked_message = EDIT_BLOCKED_STATUSES.get(pair[0].get("review_status"))
+        if locked_message:
+            raise ValueError(locked_message)
         actor = current_user
         if actor is None and actor_role:
             actor = CurrentUser(
@@ -1081,6 +1175,10 @@ class QuestionService:
             clos = []
         else:
             clos = current.get("clos", [])
+        if any(value is not None for value in (payload.question_type, payload.bloom_level, payload.clo_ids)):
+            self._ensure_bloom_for_clos(
+                classification.get("assessment_type"), (classification.get("bloom") or {}).get("level"), clos,
+            )
         current_document_id = current.get("document_id")
         resolved_document_id = current_document_id
         if payload.source_chunk_ids is not None:
@@ -1159,11 +1257,13 @@ class QuestionService:
             "change_note": payload.change_note,
             "created_at": version_created_at,
         }
+        flags = self._current_flags(pair[0], classification, clos, sources_changed=sources != current.get("sources"))
         updated = self.repository.create_version(
             question_id,
             payload.expected_version,
             next_version,
             **_transactional(notifications),
+            **({"question_fields": {"flags": flags}} if flags != (pair[0].get("flags") or []) else {}),
             review_submission=self._review_submission(
                 actor,
                 next_version,
@@ -1216,17 +1316,33 @@ class QuestionService:
         question_id: str,
         current_user: CurrentUser | None = None,
         notifications: list[dict] | None = None,
+        *,
+        without_ai_result: bool = False,
     ) -> dict | None:
+        """DRAFT/NEEDS_REVISION -> AI_CHECKING, or straight to PENDING when the current version
+        already has an AI result or (after an AI error) with the "chưa có kết quả AI" label."""
         pair = self.repository.find_pair(question_id)
         if not pair:
             return None
         self._ensure_write_access(pair, current_user)
         question, version = pair
         review_status = question.get("review_status")
-        if review_status == "PENDING":
+        if review_status in {"PENDING", AI_CHECKING}:
             return serialize_question(question, version)
         if review_status not in SUBMITTABLE_REVIEW_STATUSES:
             raise ValueError("Chỉ câu hỏi nháp hoặc cần sửa mới được gửi duyệt")
+        self._ensure_submittable(question, version)
+
+        if without_ai_result:
+            if question.get("ai_check_label") != AI_ERROR_LABEL:
+                raise ValueError(
+                    "Chỉ gửi duyệt không kèm kết quả AI khi AI kiểm định đã lỗi sau khi hết lượt thử lại"
+                )
+            target, extra = "PENDING", {"ai_check_label": NO_AI_RESULT_LABEL, "ai_check_required": True}
+        elif has_valid_ai_result(question):
+            target, extra = "PENDING", {"ai_check_label": None, "ai_check_required": True}
+        else:
+            target, extra = AI_CHECKING, {"ai_check_label": None, "ai_check_required": True}
 
         submission = self._review_submission(
             current_user,
@@ -1237,9 +1353,10 @@ class QuestionService:
         updated = self.repository.update_review_status(
             question_id,
             SUBMITTABLE_REVIEW_STATUSES,
-            "PENDING",
+            target,
             review_submission=submission,
-            **_transactional(notifications),
+            extra_fields=extra,
+            **_transactional(notifications if target == "PENDING" else None),
         )
         if not updated:
             raise RuntimeError("VERSION_CONFLICT")
@@ -1250,13 +1367,27 @@ class QuestionService:
             actor_user_id=current_user.id if current_user else None,
             actor_role=current_user.role if current_user else None,
             before={"review_status": review_status},
-            after={"review_status": "PENDING"},
+            after={"review_status": target, "ai_check_label": extra.get("ai_check_label")},
             metadata={
                 "version_id": str(version["_id"]),
                 "review_submission": json_safe(submission),
             },
         )
         return serialize_question(*updated)
+
+    def _ensure_submittable(self, question: dict, version: dict) -> None:
+        flags = [BLOCKING_FLAG_LABELS[item] for item in question.get("flags") or [] if item in BLOCKING_FLAG_LABELS]
+        if flags:
+            raise ValueError("Câu hỏi đang mang cờ cần xử lý trước khi gửi duyệt: " + ", ".join(flags))
+        classification = version.get("classification") or {}
+        subject = classification.get("subject") or {}
+        subject_id = question.get("subject_id") or (subject.get("id") if isinstance(subject, dict) else subject)
+        if not subject_id:
+            raise ValueError("Câu hỏi phải thuộc một học phần trước khi gửi duyệt")
+        if self.references.find_subject(object_id(subject_id, "subject_id")) is None:
+            raise ValueError("Học phần của câu hỏi đang ngưng hoạt động; không gửi kiểm duyệt được")
+        if settings.require_primary_clo and not primary_clo_id(question, version):
+            raise ValueError("Câu hỏi phải gắn đúng một CLO chính trước khi gửi duyệt")
 
     def archive(
         self,
@@ -1266,7 +1397,11 @@ class QuestionService:
         pair = self.repository.find_pair(question_id)
         if not pair:
             return False
-        self._ensure_write_access(pair, current_user)
+        self._ensure_write_access(pair, current_user, governance=True)
+        if has_pending_revision(pair[0]):
+            raise ValueError("Câu hỏi đang có bản sửa đổi chờ duyệt; hãy hủy hoặc hoàn tất bản sửa đổi trước")
+        if pair[0].get("review_status") in {"AI_CHECKING", "PENDING"}:
+            raise ValueError("Câu hỏi đang AI kiểm định hoặc chờ duyệt; hãy thu hồi trước khi lưu trữ")
         return self.repository.archive(question_id)
 
 

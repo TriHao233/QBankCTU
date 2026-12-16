@@ -26,6 +26,7 @@ RAG_COLLECTIONS = (
     "ai_models",
     "prompt_templates",
     "evaluation_policies",
+    "evaluator_versions",
     "generation_jobs",
     "generation_runs",
     "questions",
@@ -57,6 +58,8 @@ POSTGRES_OWNERS = {
     "User": "user_store",
     "users": "user_store",
     "subjects": "catalog_store",
+    "org_units": "catalog_store",
+    "programs": "catalog_store",
     "keywords": "dictionary_store",
     "documents": "document_store",
     "document_jobs": "document_store",
@@ -64,6 +67,7 @@ POSTGRES_OWNERS = {
     "ai_models": "ai_config_store",
     "prompt_templates": "ai_config_store",
     "evaluation_policies": "ai_config_store",
+    "evaluator_versions": "ai_config_store",
     "generation_jobs": "generation_store",
     "generation_runs": "generation_store",
     "questions": "question_store",
@@ -119,6 +123,7 @@ VALIDATORS = {
                 "firebase_uid": {"bsonType": "string", "minLength": 1},
                 "email": {"bsonType": "string", "minLength": 3},
                 "display_name": {"bsonType": "string", "minLength": 1},
+                # "Reviewer" is a legacy value read as Teacher until data is migrated.
                 "role": {"enum": ["Admin", "Teacher", "Reviewer"]},
                 "generation_presets": {"bsonType": "array"},
                 "is_active": {"bsonType": "bool"},
@@ -140,7 +145,7 @@ VALIDATORS = {
                 "request": {"bsonType": "object"},
                 "requested_by_user_id": {"bsonType": ["objectId", "null"]},
                 "status": {
-                    "enum": ["queued", "processing", "completed", "failed"]
+                    "enum": ["scheduled", "queued", "processing", "completed", "failed"]
                 },
                 "result": {"bsonType": ["object", "null"]},
                 "metrics": {"bsonType": ["object", "null"]},
@@ -236,6 +241,7 @@ VALIDATORS = {
                         "FAILED",
                         "ERROR",
                         "STALE",
+                        "CANCELLED",
                         "INSUFFICIENT_EVIDENCE",
                         "EVIDENCE_VALIDATION_FAILED",
                     ]
@@ -243,6 +249,7 @@ VALIDATORS = {
                 "review_status": {
                     "enum": [
                         "DRAFT",
+                        "AI_CHECKING",
                         "PENDING",
                         "APPROVED",
                         "REJECTED",
@@ -253,6 +260,10 @@ VALIDATORS = {
                     "enum": ["NOT_PUBLISHED", "PUBLISHED", "STALE", "FAILED"]
                 },
                 "review_assignment": {"bsonType": "object"},
+                "primary_clo_id": {"bsonType": ["objectId", "null"]},
+                "flags": {"bsonType": "array"},
+                "ai_check_required": {"bsonType": "bool"},
+                "ai_check_label": {"enum": ["AI_ERROR", "NO_AI_RESULT", None]},
                 "created_at": {"bsonType": "date"},
                 "updated_at": {"bsonType": "date"},
             },
@@ -421,6 +432,7 @@ VALIDATORS = {
                 "default_course_id": {"bsonType": "string", "minLength": 1},
                 "default_category_id": {"bsonType": "string", "minLength": 1},
                 "allowed_roles": {"bsonType": "array"},
+                "course_mappings": {"bsonType": "array"},
                 "is_active": {"bsonType": "bool"},
                 "last_check": {"bsonType": ["object", "null"]},
                 "created_by_user_id": {"bsonType": ["objectId", "null"]},
@@ -478,10 +490,21 @@ def _ensure_indexes() -> None:
                 IndexModel([("firebase_uid", ASCENDING)], unique=True, name="uq_users_firebase_uid"),
                 IndexModel([("email", ASCENDING)], unique=True, name="uq_users_email"),
                 IndexModel([("role", ASCENDING), ("is_active", ASCENDING)], name="ix_users_role_active"),
+                # MSCB duy nhất toàn hệ thống (mục 4.3); tài khoản chưa khai MSCB không bị ràng buộc.
+                IndexModel(
+                    [("profile.staff_code", ASCENDING)],
+                    unique=True,
+                    name="uq_users_staff_code",
+                    partialFilterExpression={"profile.staff_code": {"$gt": ""}},
+                ),
             ]
         )
     if mongo_owns("subjects"):
         rag_db.subjects.create_index([("subject_code", ASCENDING)], unique=True, name="uq_subject_code")
+    if mongo_owns("org_units"):
+        rag_db.org_units.create_index([("code", ASCENDING)], unique=True, name="uq_org_units_code")
+    if mongo_owns("programs"):
+        rag_db.programs.create_index([("code", ASCENDING)], unique=True, name="uq_programs_code")
     if mongo_owns("documents"):
         rag_db.documents.create_indexes(
             [
@@ -730,6 +753,16 @@ def _ensure_indexes() -> None:
                 IndexModel([("is_active", ASCENDING), ("mode", ASCENDING)], name="ix_moodle_targets_active_mode"),
             ]
         )
+    if mongo_owns("evaluator_versions"):
+        rag_db.evaluator_versions.create_indexes(
+            [
+                IndexModel([("code", ASCENDING)], unique=True, name="uq_evaluator_version_code"),
+                IndexModel(
+                    [("status", ASCENDING)], unique=True, name="uq_evaluator_version_active",
+                    partialFilterExpression={"status": "ACTIVE"},
+                ),
+            ]
+        )
     if mongo_owns("moodle_publications"):
         rag_db.moodle_publications.create_indexes(
             [
@@ -785,7 +818,7 @@ def _seed_reference_data() -> None:
                     "token_env_var": "",
                     "default_course_id": "ctdl-demo",
                     "default_category_id": "qbank-demo",
-                    "allowed_roles": ["Admin", "Reviewer"],
+                    "allowed_roles": ["Teacher"],
                     "is_active": True,
                     "last_check": None,
                     "created_by_user_id": None,
@@ -833,7 +866,7 @@ def _seed_reference_data() -> None:
         {
             "model_code": "gemini",
             "model_name": settings.gemini_model_name,
-            "display_name": "Gemini 3.6 Flash",
+            "display_name": "Gemini 3.5 Flash-Lite",
             "description": "Sinh câu hỏi qua Google Gemini API.",
             "runtime": "GEMINI",
             "kind": "CHAT",
@@ -887,7 +920,7 @@ def _seed_reference_data() -> None:
         {
             "$set": {
                 "model_name": settings.gemini_model_name,
-                "display_name": "Gemini 3.6 Flash",
+                "display_name": "Gemini 3.5 Flash-Lite",
                 "revision": "remote",
                 "is_local": False,
                 "updated_at": now,

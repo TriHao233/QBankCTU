@@ -40,7 +40,9 @@ const navIcons = {
   'Thống kê': faChartColumn,
   'Moodle': faGraduationCap,
   'Câu hỏi': faCircleQuestion,
-  'Thẩm định AI': faRobot,
+  'Giám sát AI kiểm định': faRobot,
+  'Giám sát AI': faRobot,
+  'Bảng tổng kết': faChartColumn,
   'Tài liệu': faFileLines,
   'Lịch công việc': faCalendarCheck,
 };
@@ -166,6 +168,7 @@ const Header = () => {
       label: 'Người duyệt',
       items: [
         { path: '/kiem-duyet', label: 'Hàng kiểm duyệt' },
+        { path: '/tong-ket', label: 'Bảng tổng kết' },
         { path: '/lich-cong-viec', label: 'Lịch công việc' },
       ],
     },
@@ -184,7 +187,8 @@ const Header = () => {
     items: [
       { path: '/tong-quan', label: 'Tổng quan' },
       { path: '/kiem-duyet', label: 'Kiểm duyệt' },
-      { path: '/duyet-ai', label: 'Thẩm định AI' },
+      { path: '/duyet-ai', label: 'Giám sát AI' },
+      { path: '/tong-ket', label: 'Bảng tổng kết' },
       { path: '/quan-ly', label: 'Câu hỏi' },
       { path: '/lam-de-thi', label: 'Đề thi' },
       { path: '/danh-muc', label: 'Danh mục' },
@@ -204,8 +208,19 @@ const Header = () => {
   const showSectionLabels = signedIn && visibleNavGroups.length > 1;
 
   useEffect(() => {
-    const activeLink = navMenuRef.current?.querySelector('.nav-link--active');
-    activeLink?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const menu = navMenuRef.current;
+    const activeLink = menu?.querySelector('.nav-link--active');
+    if (menu && activeLink) {
+      const menuRect = menu.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+      const overflowsLeft = linkRect.left < menuRect.left + 8;
+      const overflowsRight = linkRect.right > menuRect.right - 8;
+      if (overflowsLeft || overflowsRight) {
+        // Keep scroll inside the menu track; avoid centering (leaves chopped labels
+        // flush against the brand and looks like the logo is covering the nav).
+        activeLink.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+      }
+    }
     setMobileNavOpen(false);
   }, [location.pathname, role, signedIn]);
 

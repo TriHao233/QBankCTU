@@ -344,7 +344,13 @@ class AdminOverviewService:
             "active": self._count("users", {"is_active": True}),
             "admins": self._count("users", {"role": "Admin", "is_active": True}),
             "teachers": self._count("users", {"role": "Teacher", "is_active": True}),
-            "reviewers": self._count("users", {"role": "Reviewer", "is_active": True}),
+            # Giảng viên phụ trách ít nhất một học phần (người duyệt câu của người khác).
+            "reviewers": self._count("users", {
+                "role": "Teacher", "is_active": True,
+                "_id": {"$in": list(self.db.subjects.distinct(
+                    "members.user_id", {"members.member_role": "PHU_TRACH"},
+                ))},
+            }),
             "pending": self._count("users", {"approval_status": "PENDING"}),
         }
 

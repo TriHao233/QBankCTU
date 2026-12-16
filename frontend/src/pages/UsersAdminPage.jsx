@@ -19,10 +19,10 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { createUser, deleteUser, importUsers, inviteUser, listUsers, resetUserPassword, updateUser } from '../api/users';
-import { ROLE_DEFAULT_PERMISSIONS, TEACHER_ASSIGNABLE_PERMISSIONS, REVIEW_ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS, assignablePermissions } from '../auth/permissions';
+import { listOrgUnits } from '../api/catalog';
+import { departmentsUnder, schoolsOf, unitName } from '../utils/orgUnits';
+import { ROLE_DEFAULT_PERMISSIONS, TEACHER_ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS, assignablePermissions, normalizeRole } from '../auth/permissions';
 import { normalizeAvatarUrl } from '../utils/avatarUrl';
-import { listSubjects } from '../api/catalog';
-import { suggestReviewSubjects } from '../api/questions';
 import '../css/AdminJobsPage.css';
 import '../css/UsersAdminPage.css';
 import { notify } from '../utils/notify';
@@ -33,22 +33,22 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLE_LABEL = {
   Admin: 'Quản trị viên',
   Teacher: 'Giảng viên',
-  Reviewer: 'Người duyệt',
 };
 
 const ROLE_COLOR = {
   Admin: '#DC2626',
   Teacher: '#0c78d4',
-  Reviewer: '#087f5b',
 };
 
 function PermissionFields({ role, permissions, onToggle }) {
-  if (role === 'Admin') return <p className="field-hint">Quản trị viên luôn có toàn bộ quyền.</p>;
-  return [['Giảng viên', TEACHER_ASSIGNABLE_PERMISSIONS], ['Kiểm duyệt', REVIEW_ASSIGNABLE_PERMISSIONS]].map(([label, keys]) => (
-    <fieldset key={label} className="field-group"><legend>{label}</legend><div className="permission-grid">
-      {keys.map((key) => <label className="field-checkbox" key={key}><input type="checkbox" checked={permissions.includes(key)} onChange={() => onToggle(key)} />{PERMISSION_LABELS[key]}</label>)}
+  if (role === 'Admin') {
+    return <p className="field-hint">Quản trị viên chỉ có quyền quản trị; không sinh, soạn hay duyệt câu hỏi.</p>;
+  }
+  return (
+    <fieldset className="field-group"><legend>Quyền giảng viên</legend><div className="permission-grid">
+      {TEACHER_ASSIGNABLE_PERMISSIONS.map((key) => <label className="field-checkbox" key={key}><input type="checkbox" checked={permissions.includes(key)} onChange={() => onToggle(key)} />{PERMISSION_LABELS[key]}</label>)}
     </div></fieldset>
-  ));
+  );
 }
 
 const emptyCreateForm = {
@@ -95,7 +95,8 @@ function parseImportRows(text) {
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
-      const [email = '', displayName, role = 'Teacher', permissions = ''] = line.split(',').map((part) => part.trim());
+      const [email = '', displayName, rawRole = 'Teacher', permissions = ''] = line.split(',').map((part) => part.trim());
+      const role = normalizeRole(rawRole);
       return {
         email,
         display_name: displayName || email,
@@ -137,27 +138,26 @@ function UsersAdminPage() {
   const [editRole, setEditRole] = useState('Teacher');
   const [editActive, setEditActive] = useState(true);
   const [editPermissions, setEditPermissions] = useState([]);
-  const [subjects, setSubjects] = useState(null);
-  const [editReviewSubjects, setEditReviewSubjects] = useState([]);
-  const [subjectSuggestions, setSubjectSuggestions] = useState(null);
-  useEffect(() => { listSubjects().then(setSubjects).catch(() => setSubjects(null)); }, []);
-  const showReviewSubjects = editRole === 'Reviewer' || editPermissions.includes('reviews.manage');
-  useEffect(() => {
-    let active = true;
-    setSubjectSuggestions(null);
-    if (editing && showReviewSubjects) {
-      suggestReviewSubjects(editing.id)
-        .then((result) => { if (active) setSubjectSuggestions(result); })
-        .catch(() => {});
-    }
-    return () => { active = false; };
-  }, [editing, showReviewSubjects]);
+  const [editStaff, setEditStaff] = useState({ staffCode: '', schoolUnitId: '', departmentUnitId: '' });
+  const [orgUnits, setOrgUnits] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const [togglingId, setTogglingId] = useState(null);
   const [resettingId, setResettingId] = useState(null);
   const [resetResult, setResetResult] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    listOrgUnits()
+      .then((data) => {
+        if (active) setOrgUnits(data?.items || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handle = setTimeout(() => {
@@ -191,18 +191,16 @@ function UsersAdminPage() {
 
   const fetchStats = async () => {
     try {
-      const [allRes, adminRes, teacherRes, reviewerRes, pendingRes] = await Promise.all([
+      const [allRes, adminRes, teacherRes, pendingRes] = await Promise.all([
         listUsers({ page: 1, pageSize: 1 }),
         listUsers({ page: 1, pageSize: 1, role: 'Admin' }),
         listUsers({ page: 1, pageSize: 1, role: 'Teacher' }),
-        listUsers({ page: 1, pageSize: 1, role: 'Reviewer' }),
         listUsers({ page: 1, pageSize: 1, approvalStatus: 'PENDING' }),
       ]);
       setStats({
         all: allRes.total || 0,
         Admin: adminRes.total || 0,
         Teacher: teacherRes.total || 0,
-        Reviewer: reviewerRes.total || 0,
         PENDING: pendingRes.total || 0,
       });
     } catch {
@@ -310,10 +308,15 @@ function UsersAdminPage() {
   const openEdit = (user) => {
     setEditing(user);
     setEditDisplayName(user.display_name || '');
-    setEditRole(user.role);
+    const role = normalizeRole(user.role);
+    setEditRole(role);
     setEditActive(user.is_active);
-    setEditPermissions(assignablePermissions(user.permissions || permissionsForRole(user.role)));
-    setEditReviewSubjects(user.review_subject_ids || []);
+    setEditPermissions(assignablePermissions(user.permissions || permissionsForRole(role)));
+    setEditStaff({
+      staffCode: user.profile?.staff_code || '',
+      schoolUnitId: user.profile?.school_unit_id || '',
+      departmentUnitId: user.profile?.department_unit_id || '',
+    });
   };
 
   const closeEdit = () => {
@@ -331,10 +334,11 @@ function UsersAdminPage() {
         role: editRole,
         is_active: editActive,
         permissions: editRole === 'Admin' ? [] : assignablePermissions(editPermissions),
-        // Không còn kiểm duyệt thì xoá học phần phụ trách cũ để không giữ dữ liệu thừa.
-        ...(showReviewSubjects
-          ? { review_subject_ids: editReviewSubjects }
-          : (editing.review_subject_ids?.length ? { review_subject_ids: [] } : {})),
+        profile: {
+          staff_code: editStaff.staffCode.trim().toUpperCase(),
+          school_unit_id: editStaff.schoolUnitId,
+          department_unit_id: editStaff.departmentUnitId,
+        },
       });
       setEditing(null);
       await refreshAll();
@@ -381,7 +385,7 @@ function UsersAdminPage() {
     const activate = !user.is_active;
     const pending = user.approval_status === 'PENDING';
     const confirmMessage = pending
-      ? `Duyệt và kích hoạt tài khoản "${user.display_name}" (${user.email}) với vai trò ${ROLE_LABEL[user.role] || user.role}?`
+      ? `Duyệt và kích hoạt tài khoản "${user.display_name}" (${user.email}) với vai trò ${ROLE_LABEL[normalizeRole(user.role)] || user.role}?`
       : activate
         ? `Kích hoạt lại tài khoản "${user.display_name}" (${user.email})?`
         : `Vô hiệu hoá tài khoản "${user.display_name}" (${user.email})?`;
@@ -407,7 +411,7 @@ function UsersAdminPage() {
         <div>
           <span>Khu vực quản trị</span>
           <h1>Quản lý người dùng</h1>
-          <p>Quản lý tài khoản giảng viên, người duyệt và quản trị viên trong hệ thống ngân hàng câu hỏi.</p>
+          <p>Quản lý tài khoản giảng viên và quản trị viên. Phân công phụ trách/tham gia học phần thực hiện tại Danh mục học phần.</p>
         </div>
         <div className="jobs-header-actions">
           <button type="button" className="jobs-secondary-button" onClick={() => refreshAll()} disabled={loading}>
@@ -441,10 +445,6 @@ function UsersAdminPage() {
         <button type="button" className={`summary-tile ${roleFilter === 'Teacher' && !approvalFilter ? 'summary-tile--active' : ''}`} onClick={() => selectRoleFilter('Teacher')}>
           <b>{stats ? stats.Teacher : '—'}</b>
           <span>Giảng viên</span>
-        </button>
-        <button type="button" className={`summary-tile ${roleFilter === 'Reviewer' && !approvalFilter ? 'summary-tile--active' : ''}`} onClick={() => selectRoleFilter('Reviewer')}>
-          <b>{stats ? stats.Reviewer : '—'}</b>
-          <span>Người duyệt</span>
         </button>
         <button type="button" className={`summary-tile ${approvalFilter ? 'summary-tile--active' : ''} ${stats?.PENDING ? 'summary-tile--attention' : ''}`} onClick={selectPendingFilter}>
           <b>{stats ? stats.PENDING : '—'}</b>
@@ -481,7 +481,6 @@ function UsersAdminPage() {
             <option value="all">Tất cả vai trò</option>
             <option value="Admin">Quản trị viên</option>
             <option value="Teacher">Giảng viên</option>
-            <option value="Reviewer">Người duyệt</option>
           </select>
         </div>
       </section>
@@ -516,18 +515,26 @@ function UsersAdminPage() {
                         {normalizeAvatarUrl(u.profile?.avatar) ? (
                           <img className="user-avatar-img" src={normalizeAvatarUrl(u.profile?.avatar)} alt="" referrerPolicy="no-referrer" />
                         ) : (
-                          <span className="user-avatar-initials" style={{ background: ROLE_COLOR[u.role] || '#5c6f89' }}>
+                          <span className="user-avatar-initials" style={{ background: ROLE_COLOR[normalizeRole(u.role)] || '#5c6f89' }}>
                             {initials(u.display_name)}
                           </span>
                         )}
                         <div>
                           <strong>{u.display_name}</strong>
                           <small>{u.email}</small>
+                          {(u.profile?.staff_code || u.profile?.department_unit_id) && (
+                            <small>
+                              {[
+                                u.profile?.staff_code && `MSCB ${u.profile.staff_code}`,
+                                unitName(orgUnits, u.profile?.department_unit_id),
+                              ].filter(Boolean).join(' · ')}
+                            </small>
+                          )}
                         </div>
                       </div>
                     </td>
                     <td>
-                      <span className={`role-pill role-pill--${(u.role || '').toLowerCase()}`}>{ROLE_LABEL[u.role] || u.role}</span>{u.role === 'Reviewer' && <small>{u.review_subject_ids?.length ? `${u.review_subject_ids.length} học phần` : 'Mọi học phần'}</small>}
+                      <span className={`role-pill role-pill--${(normalizeRole(u.role) || '').toLowerCase()}`}>{ROLE_LABEL[normalizeRole(u.role)] || u.role}</span>
                     </td>
                     <td>{(u.permissions || []).length} quyền</td>
                     <td>
@@ -642,7 +649,6 @@ function UsersAdminPage() {
                 })}
               >
                 <option value="Teacher">Giảng viên</option>
-                <option value="Reviewer">Người duyệt</option>
                 <option value="Admin">Quản trị viên</option>
               </select>
             </div>
@@ -687,7 +693,7 @@ function UsersAdminPage() {
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="email@ctu.edu.vn,Nguyễn Văn A,Teacher,questions.generate|questions.manage_own"
               />
-              <p className="field-hint">Mỗi dòng: email, họ tên, vai trò (Teacher/Reviewer/Admin), quyền cách nhau bởi dấu "|" (tuỳ chọn).</p>
+              <p className="field-hint">Mỗi dòng: email, họ tên, vai trò (Teacher/Admin), quyền cách nhau bởi dấu "|" (tuỳ chọn).</p>
               {importRows.length > 0 && (
                 <p className={`field-hint ${importInvalidCount > 0 ? 'field-hint--warn' : ''}`}>
                   {importRows.length} dòng ({importValidCount} hợp lệ{importInvalidCount > 0 ? `, ${importInvalidCount} thiếu email hợp lệ` : ''})
@@ -767,49 +773,59 @@ function UsersAdminPage() {
                 }}
               >
                 <option value="Teacher">Giảng viên</option>
-                <option value="Reviewer">Người duyệt</option>
                 <option value="Admin">Quản trị viên</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="edit-staff-code">Mã số cán bộ (MSCB)</label>
+              <input
+                id="edit-staff-code"
+                className="field-input"
+                value={editStaff.staffCode}
+                maxLength={20}
+                onChange={(e) => setEditStaff((current) => ({ ...current, staffCode: e.target.value }))}
+              />
+              {editing.approval_status === 'PENDING' && (
+                <p className="field-hint">Đối chiếu MSCB và đơn vị trước khi kích hoạt; MSCB là bắt buộc và không trùng.</p>
+              )}
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="edit-school-unit">Trường</label>
+              <select
+                id="edit-school-unit"
+                className="field-select"
+                value={editStaff.schoolUnitId}
+                onChange={(e) => setEditStaff((current) => ({
+                  ...current, schoolUnitId: e.target.value, departmentUnitId: '',
+                }))}
+              >
+                <option value="">Chưa chọn</option>
+                {schoolsOf(orgUnits).map((unit) => (
+                  <option key={unit.id} value={unit.id}>{unit.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="edit-department-unit">Khoa / Bộ môn</label>
+              <select
+                id="edit-department-unit"
+                className="field-select"
+                value={editStaff.departmentUnitId}
+                disabled={!editStaff.schoolUnitId}
+                onChange={(e) => setEditStaff((current) => ({ ...current, departmentUnitId: e.target.value }))}
+              >
+                <option value="">Chưa chọn</option>
+                {departmentsUnder(orgUnits, editStaff.schoolUnitId).map((unit) => (
+                  <option key={unit.id} value={unit.id}>{`${'— '.repeat(unit.depth)}${unit.name}`}</option>
+                ))}
               </select>
             </div>
 
             <PermissionFields role={editRole} permissions={editPermissions} onToggle={(key) => setEditPermissions((current) => togglePermission(current, key))} />
             <p className="field-hint">Thay đổi quyền có hiệu lực trên giao diện sau khi người dùng đăng nhập lại.</p>
-            {subjects && showReviewSubjects && (
-              <fieldset className="field-group">
-                <legend>Học phần phụ trách</legend>
-                <p className="field-hint">Để trống = có thể nhận câu mọi học phần.</p>
-                <div className="permission-grid">
-                  {subjects
-                    .map((item) => ({ item, id: String(item.id || item._id) }))
-                    // Học phần đã ngừng vẫn hiện nếu đang được gán, để có thể bỏ tick.
-                    .filter(({ item, id }) => item.is_active !== false || editReviewSubjects.includes(id))
-                    .map(({ item, id }) => (
-                      <label className="field-checkbox" key={id}>
-                        <input
-                          type="checkbox"
-                          checked={editReviewSubjects.includes(id)}
-                          onChange={() => setEditReviewSubjects((current) => togglePermission(current, id))}
-                        />
-                        {item.subject_code} — {item.subject_name}{item.is_active === false ? ' (đã ngừng)' : ''}
-                      </label>
-                    ))}
-                </div>
-                {Boolean(subjectSuggestions?.items?.length) && (
-                  <div className="users-subject-suggestions">
-                    <span>Gợi ý theo lịch sử duyệt:</span>
-                    {subjectSuggestions.items.map((item) => (
-                      <button
-                        type="button"
-                        key={item.subject_id}
-                        disabled={editReviewSubjects.includes(String(item.subject_id))}
-                        onClick={() => setEditReviewSubjects((current) => [...new Set([...current, String(item.subject_id)])])}
-                      >
-                        {item.subject_code} — {item.reviews} lượt duyệt / {subjectSuggestions.window_days} ngày
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
+            {editRole === 'Teacher' && (
+              <p className="field-hint">Giảng viên phụ trách/tham gia học phần được phân công tại Danh mục học phần.</p>
             )}
 
             <div className="field-group field-group--checkbox">

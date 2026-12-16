@@ -63,7 +63,7 @@ NCKH/
 │   │   ├── generation/            # sinh câu hỏi, prompt builder, LLM factory (gemini/qwen3/deepseek)
 │   │   └── dictionary/             # auto-learning từ khóa
 │   ├── prompts/                # system.txt, bloom/, question_type/, examples/
-│   └── data/                   # uploads, ocr_outputs, chunk_outputs, metadata, chroma_data
+│   └── data/inputs/            # fixtures/golden-corpus (RO trong Docker); runtime data ở named volumes
 ```
 
 **Stack:**
@@ -231,8 +231,8 @@ Thiết kế dữ liệu chi tiết xem tại [`docs/DATABASE_DESIGN_V2.md`](doc
 | Job sinh câu hỏi, job đánh giá, đề thi và mã đề | PostgreSQL |
 | Thông báo, audit, cấu hình và lịch sử xuất Moodle | PostgreSQL |
 | Chunk, chunk set, metadata embedding (dùng cho RAG) | **Vẫn ở MongoDB** |
-| Vector tìm kiếm | **Vẫn ở ChromaDB** |
-| File gốc, artifact OCR, avatar | Thư mục local, hoặc S3/MinIO/R2/GCS khi bật `STORAGE_PROVIDER=s3` |
+| Vector tìm kiếm | **ChromaDB server trong Docker** (`chromadb` service, `CHROMA_MODE=http`) |
+| File gốc, artifact OCR, avatar | MongoDB GridFS (mặc định `STORAGE_PROVIDER=mongo`), hoặc local / S3 |
 
 ID vẫn là chuỗi ObjectId 24 ký tự như cũ, nên API và frontend **không đổi**.
 
@@ -255,7 +255,7 @@ Mỗi nhóm dữ liệu có một cờ riêng, giá trị `postgres` (**mặc đ
 | `REVIEW_POLICY_STORE` | Chính sách duyệt 2 vòng | `USER_STORE` |
 | `MOODLE_TARGET_STORE` | Cấu hình Moodle target | `USER_STORE` |
 | `LLM_SLOT_STORE` | Giới hạn số lời gọi model đồng thời | — |
-| `STORAGE_PROVIDER` | Nơi lưu **file mới**: `local` hoặc `s3` | `S3_BUCKET`, v.v. |
+| `STORAGE_PROVIDER` | Nơi lưu **file mới**: `mongo` (GridFS), `local`, hoặc `s3` | `S3_BUCKET`, v.v. |
 
 Thiếu cờ phụ thuộc thì backend báo lỗi ghi rõ cờ còn thiếu ngay khi tính năng đó được dùng tới. ⚠️ **Trên môi trường thật, bật tất cả cờ cùng một lúc theo runbook**, không bật lẻ từng cờ: các nhóm đọc dữ liệu của nhau, bật lệch sẽ thấy thiếu dữ liệu.
 
@@ -326,7 +326,7 @@ Chi tiết kỹ thuật (schema, công cụ chép/đối soát): [`backend/db/RE
 
 # Chạy Docker
 
-Trên PowerShell, chạy lệnh sau để build và khởi động backend, worker, MongoDB, PostgreSQL và frontend dev:
+Một file `docker-compose.yml` gồm backend, worker, Docling (CPU), MongoDB, PostgreSQL và frontend dev. Backend/worker yêu cầu NVIDIA Container Toolkit (GPU); Docling cố ý chạy CPU để không tranh GPU với embedding/generation.
 
 ```powershell
 docker compose up -d --build
@@ -341,8 +341,8 @@ Chỉ khởi động lại container, không build image:
 docker compose up -d
 ```
 
-Máy có NVIDIA GPU và NVIDIA Container Toolkit có thể chạy với cấu hình GPU:
+Frontend production (Nginx, cổng 80):
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.gpu.yml up -d --build
+docker compose --profile prod up -d --build
 ```

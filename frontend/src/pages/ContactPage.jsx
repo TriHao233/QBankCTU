@@ -19,7 +19,7 @@ import {
 } from '../api/contact';
 
 const CONTACT_EMAIL = 'haob2203553@student.ctu.edu.vn';
-const SENDER_ROLE_LABEL = { Admin: 'Quản trị', Teacher: 'Giảng viên', Reviewer: 'Người duyệt' };
+const SENDER_ROLE_LABEL = { Admin: 'Quản trị', Teacher: 'Giảng viên', Reviewer: 'Giảng viên' };
 
 const PAGE_SIZE = 10;
 

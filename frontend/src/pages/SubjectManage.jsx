@@ -3,12 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   addSubjectChapter,
   addSubjectLearningOutcome,
-  deactivateSubject,
   listSubjects,
-  saveSubject,
-  updateSubject,
+  proposeSubject,
   updateSubjectChapter,
-  updateSubjectLearningOutcome,
 } from '../api/catalog';
 import { listQuestions } from '../api/questions';
 import { permissionsForUser } from '../auth/permissions';
@@ -16,12 +13,24 @@ import { AuthContext } from '../context/AuthContext';
 import { difficultyLabel, questionTypeLabel } from '../constants/generationEnums';
 import '../css/SubjectManage.css';
 
-const EMPTY_SUBJECT = { subject_code: '', subject_name: '', description: '', is_active: true };
+const EMPTY_SUBJECT = { subject_code: '', subject_name: '', description: '' };
 const EMPTY_CHAPTER = { chapter_code: '', chapter_name: '', sequence_no: 1, is_active: true };
-const EMPTY_CLO = { clo_code: '', description: '', target_weight: 1, is_active: true };
+const EMPTY_CLO = { clo_code: '', description: '', target_weight: 1, clo_type: 'KIEN_THUC', bloom_target: '' };
+
+const SUBJECT_STATUS_LABEL = {
+  DE_XUAT: 'Chờ Admin duyệt',
+  HOAT_DONG: 'Đang hoạt động',
+  TU_CHOI: 'Bị từ chối',
+  NGUNG_HOAT_DONG: 'Ngưng hoạt động',
+};
+const MEMBER_ROLE_LABEL = { PHU_TRACH: 'Phụ trách', THAM_GIA: 'Tham gia' };
+const CLO_STATUS_LABEL = { DE_XUAT: 'Chờ duyệt', HIEU_LUC: 'Hiệu lực', TU_CHOI: 'Bị từ chối', NGUNG: 'Ngưng' };
+const CLO_TYPE_LABEL = { KIEN_THUC: 'Kiến thức', KY_NANG: 'Kỹ năng', TU_CHU_TRACH_NHIEM: 'Tự chủ & trách nhiệm' };
+const BLOOM_LEVELS = [[1, 'Nhớ'], [2, 'Hiểu'], [3, 'Vận dụng'], [4, 'Phân tích'], [5, 'Đánh giá'], [6, 'Sáng tạo']];
 
 const REVIEW_STATUS_LABEL = {
   DRAFT: 'Nháp',
+  AI_CHECKING: 'Đang kiểm định AI',
   PENDING: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
   NEEDS_REVISION: 'Cần sửa',
@@ -29,8 +38,8 @@ const REVIEW_STATUS_LABEL = {
 };
 
 const STATUS_FILTERS = [
-  { value: 'active', label: 'Đang dùng' },
-  { value: 'mine', label: 'Của tôi' },
+  { value: 'active', label: 'Đang hoạt động' },
+  { value: 'mine', label: 'Tôi tham gia' },
   { value: 'all', label: 'Tất cả' },
 ];
 
@@ -47,6 +56,14 @@ function usageTotal(counts) {
 
 function subjectSearchText(subject) {
   return `${subject.subject_code || ''} ${subject.subject_name || ''} ${subject.description || ''}`.toLowerCase();
+}
+
+function subjectStatusOf(subject) {
+  return subject?.status || (subject?.is_active === false ? 'NGUNG_HOAT_DONG' : 'HOAT_DONG');
+}
+
+function cloStatusOf(clo) {
+  return clo?.status || (clo?.is_active === false ? 'NGUNG' : 'HIEU_LUC');
 }
 
 function sortActiveChildren(items = []) {
@@ -73,7 +90,7 @@ function SubjectManage() {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const permissions = permissionsForUser(user);
-  const canCreateSubjects = permissions.includes('catalog.subjects.manage_own');
+  const canProposeSubjects = permissions.includes('catalog.subjects.propose');
 
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +105,6 @@ function SubjectManage() {
   const [questionsBySubject, setQuestionsBySubject] = useState({});
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
-  const [editingSubject, setEditingSubject] = useState(null);
   const [subjectForm, setSubjectForm] = useState(EMPTY_SUBJECT);
 
   const [childModal, setChildModal] = useState(null);
@@ -103,7 +119,7 @@ function SubjectManage() {
       setSubjects(items);
       setSelectedSubjectId((current) => {
         if (current && items.some((subject) => refId(subject) === current)) return current;
-        return refId(items.find((subject) => subject.is_active !== false) || items[0]);
+        return refId(items.find((subject) => subjectStatusOf(subject) === 'HOAT_DONG') || items[0]);
       });
     } catch (err) {
       setError(err.message || 'Không tải được danh sách học phần');
@@ -163,8 +179,8 @@ function SubjectManage() {
   const visibleSubjects = useMemo(() => {
     const needle = keyword.trim().toLowerCase();
     return subjects.filter((subject) => {
-      if (statusFilter === 'active' && subject.is_active === false) return false;
-      if (statusFilter === 'mine' && !subject.can_manage) return false;
+      if (statusFilter === 'active' && subjectStatusOf(subject) !== 'HOAT_DONG') return false;
+      if (statusFilter === 'mine' && !subject.my_member_role) return false;
       if (!needle) return true;
       return subjectSearchText(subject).includes(needle);
     });
@@ -185,8 +201,8 @@ function SubjectManage() {
 
   const stats = useMemo(() => ({
     total: subjects.length,
-    active: subjects.filter((item) => item.is_active !== false).length,
-    owned: subjects.filter((item) => item.can_manage).length,
+    active: subjects.filter((item) => subjectStatusOf(item) === 'HOAT_DONG').length,
+    owned: subjects.filter((item) => item.my_member_role === 'PHU_TRACH').length,
     questions: subjects.reduce((sum, item) => sum + (Number(item.usage_counts?.questions) || 0), 0),
   }), [subjects]);
 
@@ -194,19 +210,7 @@ function SubjectManage() {
   const activeClos = sortActiveChildren(selectedSubject?.learning_outcomes || []);
 
   const openCreateSubject = () => {
-    setEditingSubject(null);
     setSubjectForm(EMPTY_SUBJECT);
-    setSubjectModalOpen(true);
-  };
-
-  const openEditSubject = (subject) => {
-    setEditingSubject(subject);
-    setSubjectForm({
-      subject_code: subject.subject_code || '',
-      subject_name: subject.subject_name || '',
-      description: subject.description || '',
-      is_active: subject.is_active !== false,
-    });
     setSubjectModalOpen(true);
   };
 
@@ -224,63 +228,21 @@ function SubjectManage() {
     setSaving(true);
     setError('');
     try {
-      const payload = {
+      const saved = await proposeSubject({
         subject_code: subjectForm.subject_code.trim(),
         subject_name: subjectForm.subject_name.trim(),
         description: subjectForm.description.trim(),
-        is_active: subjectForm.is_active,
-      };
-      const saved = editingSubject
-        ? await updateSubject(refId(editingSubject), payload)
-        : await saveSubject(payload);
-      const savedId = refId(saved) || refId(editingSubject);
+      });
+      const savedId = refId(saved);
       if (savedId) setSelectedSubjectId(savedId);
-      setNotice(editingSubject ? 'Đã cập nhật học phần.' : 'Đã tạo học phần mới.');
+      setStatusFilter('all');
+      setNotice('Đã gửi đề xuất học phần. Admin sẽ duyệt và phân công giảng viên phụ trách.');
       setSubjectModalOpen(false);
       await fetchSubjects();
     } catch (err) {
-      setError(err.message || 'Lưu học phần thất bại');
+      setError(err.message || 'Gửi đề xuất học phần thất bại');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleDeactivate = async (subject) => {
-    const used = usageTotal(subject.usage_counts);
-    const warning = used > 0
-      ? `\n\nHọc phần này đang gắn với ${used} tài liệu/câu hỏi/đề thi. Dữ liệu đó vẫn được giữ nguyên.`
-      : '';
-    const confirmed = window.confirm(
-      `Ngừng sử dụng học phần "${subject.subject_name}"?`
-      + `\nHọc phần sẽ bị ẩn khỏi các danh sách chọn nhưng có thể bật lại bất cứ lúc nào.${warning}`,
-    );
-    if (!confirmed) return;
-    setBusyId(refId(subject));
-    setError('');
-    try {
-      await deactivateSubject(refId(subject));
-      setNotice('Đã ngừng sử dụng học phần.');
-      await fetchSubjects();
-    } catch (err) {
-      setError(err.message || 'Không thể ngừng sử dụng học phần');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleRestore = async (subject) => {
-    const originalId = refId(subject);
-    setBusyId(originalId);
-    setError('');
-    try {
-      const updated = await updateSubject(originalId, { is_active: true });
-      setSelectedSubjectId(refId(updated) || originalId);
-      setNotice('Đã khôi phục học phần.');
-      await fetchSubjects();
-    } catch (err) {
-      setError(err.message || 'Không thể khôi phục học phần');
-    } finally {
-      setBusyId(null);
     }
   };
 
@@ -296,12 +258,7 @@ function SubjectManage() {
         sequence_no: (subject.chapters?.length || 0) + 1,
       });
     } else {
-      setCloForm(item ? {
-        clo_code: item.clo_code || '',
-        description: item.description || '',
-        target_weight: item.target_weight ?? 1,
-        is_active: item.is_active !== false,
-      } : EMPTY_CLO);
+      setCloForm(EMPTY_CLO);
     }
     setChildModal({ subjectId: refId(subject), mode, itemId: item ? refId(item) : null });
   };
@@ -337,15 +294,14 @@ function SubjectManage() {
           setError('Vui lòng nhập mã CLO và mô tả.');
           return;
         }
-        const payload = {
+        await addSubjectLearningOutcome(subjectId, {
           clo_code: cloForm.clo_code.trim(),
           description: cloForm.description.trim(),
           target_weight: Number(cloForm.target_weight) || 0,
-          is_active: cloForm.is_active,
-        };
-        if (itemId) await updateSubjectLearningOutcome(subjectId, itemId, payload);
-        else await addSubjectLearningOutcome(subjectId, payload);
-        setNotice(itemId ? 'Đã cập nhật CLO.' : 'Đã thêm CLO mới.');
+          clo_type: cloForm.clo_type,
+          bloom_target: cloForm.bloom_target ? Number(cloForm.bloom_target) : null,
+        });
+        setNotice('Đã gửi đề xuất CLO. CLO có hiệu lực sau khi Admin duyệt.');
       }
       setChildModal(null);
       await fetchSubjects();
@@ -356,16 +312,11 @@ function SubjectManage() {
     }
   };
 
-  const toggleChildActive = async (subject, mode, item) => {
-    setBusyId(refId(item));
+  const toggleChapterActive = async (subject, chapter) => {
+    setBusyId(refId(chapter));
     setError('');
     try {
-      const payload = { is_active: item.is_active === false };
-      if (mode === 'chapter') {
-        await updateSubjectChapter(refId(subject), refId(item), payload);
-      } else {
-        await updateSubjectLearningOutcome(refId(subject), refId(item), payload);
-      }
+      await updateSubjectChapter(refId(subject), refId(chapter), { is_active: chapter.is_active === false });
       await fetchSubjects();
     } catch (err) {
       setError(err.message || 'Không thể đổi trạng thái');
@@ -387,16 +338,16 @@ function SubjectManage() {
             <div>
               <h1>Quản lý học phần</h1>
               <p>
-                Tạo học phần cá nhân, duy trì chương/CLO và xem nhanh ngân hàng câu hỏi đang gắn với từng học phần.
+                Xem học phần bạn phụ trách hoặc tham gia, đề xuất học phần/CLO mới và theo dõi câu hỏi của từng học phần.
               </p>
             </div>
             <div className="subject-topbar-actions">
               <button type="button" className="btn btn--outline" onClick={fetchSubjects} disabled={loading}>
                 Làm mới
               </button>
-              {canCreateSubjects && (
+              {canProposeSubjects && (
                 <button type="button" className="btn btn--primary" onClick={openCreateSubject}>
-                  Thêm học phần
+                  Đề xuất học phần
                 </button>
               )}
             </div>
@@ -404,8 +355,8 @@ function SubjectManage() {
 
           <div className="subject-stat-grid">
             <div><b>{stats.total}</b><span>Tổng học phần</span></div>
-            <div><b>{stats.active}</b><span>Đang dùng</span></div>
-            <div><b>{stats.owned}</b><span>Bạn quản lý</span></div>
+            <div><b>{stats.active}</b><span>Đang hoạt động</span></div>
+            <div><b>{stats.owned}</b><span>Bạn phụ trách</span></div>
             <div><b>{stats.questions}</b><span>Câu hỏi đã gắn</span></div>
           </div>
 
@@ -441,9 +392,9 @@ function SubjectManage() {
                 <p className="empty-note">
                   {keyword
                     ? 'Không tìm thấy học phần phù hợp.'
-                    : canCreateSubjects
+                    : canProposeSubjects
                       ? 'Chưa có học phần nào trong bộ lọc này.'
-                      : 'Chưa có học phần nào được phân quyền cho bạn.'}
+                      : 'Bạn chưa được phân công vào học phần nào.'}
                 </p>
               ) : (
                 <div className="subject-list">
@@ -451,11 +402,11 @@ function SubjectManage() {
                     const id = refId(subject);
                     const counts = subject.usage_counts || {};
                     const activeChapterCount = (subject.chapters || []).filter((chapter) => chapter.is_active !== false).length;
-                    const activeCloCount = (subject.learning_outcomes || []).filter((clo) => clo.is_active !== false).length;
+                    const activeCloCount = (subject.learning_outcomes || []).filter((clo) => cloStatusOf(clo) === 'HIEU_LUC').length;
                     return (
                       <button
                         type="button"
-                        className={`subject-row ${selectedSubjectId === id ? 'is-selected' : ''} ${subject.is_active === false ? 'is-muted' : ''}`}
+                        className={`subject-row ${selectedSubjectId === id ? 'is-selected' : ''} ${subjectStatusOf(subject) !== 'HOAT_DONG' ? 'is-muted' : ''}`}
                         key={id}
                         onClick={() => setSelectedSubjectId(id)}
                       >
@@ -465,8 +416,8 @@ function SubjectManage() {
                           <small>{counts.questions || 0} câu hỏi · {activeChapterCount} chương · {activeCloCount} CLO</small>
                         </span>
                         <span className="subject-row-tags">
-                          {!subject.can_manage && <span>Chỉ xem</span>}
-                          {subject.is_active === false && <span>Đã ngừng</span>}
+                          {subject.my_member_role && <span>{MEMBER_ROLE_LABEL[subject.my_member_role]}</span>}
+                          {subjectStatusOf(subject) !== 'HOAT_DONG' && <span>{SUBJECT_STATUS_LABEL[subjectStatusOf(subject)]}</span>}
                         </span>
                       </button>
                     );
@@ -489,41 +440,23 @@ function SubjectManage() {
                       <h2>{selectedSubject.subject_name}</h2>
                       {selectedSubject.description && <p>{selectedSubject.description}</p>}
                       <div className="subject-meta-strip">
-                        <span>{selectedSubject.owner_email || 'Chưa có email chủ sở hữu'}</span>
-                        <span>{selectedSubject.is_active === false ? 'Đã ngừng sử dụng' : 'Đang sử dụng'}</span>
-                        <span>{selectedSubject.can_manage ? 'Có quyền chỉnh sửa' : 'Chỉ xem'}</span>
+                        <span>{SUBJECT_STATUS_LABEL[subjectStatusOf(selectedSubject)]}</span>
+                        <span>
+                          {selectedSubject.my_member_role
+                            ? `Bạn: giảng viên ${MEMBER_ROLE_LABEL[selectedSubject.my_member_role].toLowerCase()}`
+                            : 'Bạn không thuộc học phần này'}
+                        </span>
+                        <span>
+                          {(selectedSubject.members || []).filter((item) => item.member_role === 'PHU_TRACH').length} phụ trách ·{' '}
+                          {(selectedSubject.members || []).filter((item) => item.member_role === 'THAM_GIA').length} tham gia
+                        </span>
+                        {selectedSubject.status_reason && <span>Lý do: {selectedSubject.status_reason}</span>}
                       </div>
                     </div>
                     <div className="subject-action-stack">
                       <button type="button" className="btn btn--outline" onClick={() => goToQuestionManager()}>
                         Quản lý câu hỏi
                       </button>
-                      {selectedSubject.can_manage && (
-                        <>
-                          <button type="button" className="btn btn--outline" onClick={() => openEditSubject(selectedSubject)}>
-                            Sửa học phần
-                          </button>
-                          {selectedSubject.is_active !== false ? (
-                            <button
-                              type="button"
-                              className="btn btn--danger"
-                              disabled={busyId === selectedSubjectId}
-                              onClick={() => handleDeactivate(selectedSubject)}
-                            >
-                              Ngừng dùng
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn--outline"
-                              disabled={busyId === selectedSubjectId}
-                              onClick={() => handleRestore(selectedSubject)}
-                            >
-                              Khôi phục
-                            </button>
-                          )}
-                        </>
-                      )}
                     </div>
                   </header>
 
@@ -560,7 +493,7 @@ function SubjectManage() {
                                   <button
                                     type="button"
                                     disabled={busyId === refId(chapter)}
-                                    onClick={() => toggleChildActive(selectedSubject, 'chapter', chapter)}
+                                    onClick={() => toggleChapterActive(selectedSubject, chapter)}
                                   >
                                     {chapter.is_active === false ? 'Bật' : 'Tắt'}
                                   </button>
@@ -579,31 +512,22 @@ function SubjectManage() {
                         <h3>Chuẩn đầu ra</h3>
                         {selectedSubject.can_manage && (
                           <button type="button" className="link-button" onClick={() => openChildModal(selectedSubject, 'clo')}>
-                            Thêm CLO
+                            Đề xuất CLO
                           </button>
                         )}
                       </div>
                       {activeClos.length ? (
                         <ul className="detail-list">
                           {activeClos.map((clo) => (
-                            <li key={refId(clo)} className={clo.is_active === false ? 'is-off' : ''}>
+                            <li key={refId(clo)} className={cloStatusOf(clo) !== 'HIEU_LUC' ? 'is-off' : ''}>
                               <div>
                                 <b>{clo.clo_code}</b>
                                 <span>{clo.description}</span>
-                                <small>Trọng số {clo.target_weight ?? 1}</small>
+                                <small>
+                                  {CLO_TYPE_LABEL[clo.clo_type] || 'Kiến thức'} · Trọng số {clo.target_weight ?? 1}
+                                  {clo.bloom_target ? ` · Bloom ≤ ${clo.bloom_target}` : ''} · {CLO_STATUS_LABEL[cloStatusOf(clo)]}
+                                </small>
                               </div>
-                              {selectedSubject.can_manage && (
-                                <div className="detail-actions">
-                                  <button type="button" onClick={() => openChildModal(selectedSubject, 'clo', clo)}>Sửa</button>
-                                  <button
-                                    type="button"
-                                    disabled={busyId === refId(clo)}
-                                    onClick={() => toggleChildActive(selectedSubject, 'clo', clo)}
-                                  >
-                                    {clo.is_active === false ? 'Bật' : 'Tắt'}
-                                  </button>
-                                </div>
-                              )}
                             </li>
                           ))}
                         </ul>
@@ -682,7 +606,8 @@ function SubjectManage() {
       {subjectModalOpen && (
         <div className="modal-overlay" onClick={closeSubjectModal}>
           <form className="modal-card" onClick={(event) => event.stopPropagation()} onSubmit={handleSubmitSubject}>
-            <h3 className="modal-title">{editingSubject ? 'Sửa học phần' : 'Thêm học phần mới'}</h3>
+            <h3 className="modal-title">Đề xuất học phần mới</h3>
+            <p className="field-hint">Admin duyệt đề xuất, khai báo CLO và phân công giảng viên phụ trách trước khi học phần hoạt động.</p>
 
             <div className="field-group">
               <label className="field-label">Mã học phần</label>
@@ -717,19 +642,10 @@ function SubjectManage() {
               />
             </div>
 
-            <label className="subject-switch">
-              <input
-                type="checkbox"
-                checked={subjectForm.is_active}
-                onChange={(event) => setSubjectForm({ ...subjectForm, is_active: event.target.checked })}
-              />
-              Đang sử dụng
-            </label>
-
             <div className="modal-actions">
               <button type="button" className="btn btn--outline" onClick={closeSubjectModal} disabled={saving}>Hủy</button>
               <button type="submit" className="btn btn--primary" disabled={saving}>
-                {saving ? 'Đang lưu...' : 'Lưu học phần'}
+                {saving ? 'Đang gửi...' : 'Gửi đề xuất'}
               </button>
             </div>
           </form>
@@ -742,7 +658,7 @@ function SubjectManage() {
             <h3 className="modal-title">
               {childModal.mode === 'chapter'
                 ? (childModal.itemId ? 'Sửa chương' : 'Thêm chương')
-                : (childModal.itemId ? 'Sửa CLO' : 'Thêm CLO')}
+                : 'Đề xuất CLO'}
             </h3>
 
             {childModal.mode === 'chapter' ? (
@@ -821,14 +737,27 @@ function SubjectManage() {
                     onChange={(event) => setCloForm({ ...cloForm, target_weight: event.target.value })}
                   />
                 </div>
-                <label className="subject-switch">
-                  <input
-                    type="checkbox"
-                    checked={cloForm.is_active}
-                    onChange={(event) => setCloForm({ ...cloForm, is_active: event.target.checked })}
-                  />
-                  Đang sử dụng
-                </label>
+                <div className="field-group">
+                  <label className="field-label">Loại CLO</label>
+                  <select
+                    className="field-input"
+                    value={cloForm.clo_type}
+                    onChange={(event) => setCloForm({ ...cloForm, clo_type: event.target.value })}
+                  >
+                    {Object.entries(CLO_TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Bloom mục tiêu (mức tối đa)</label>
+                  <select
+                    className="field-input"
+                    value={cloForm.bloom_target}
+                    onChange={(event) => setCloForm({ ...cloForm, bloom_target: event.target.value })}
+                  >
+                    <option value="">Chưa khai báo</option>
+                    {BLOOM_LEVELS.map(([level, label]) => <option key={level} value={level}>{level} - {label}</option>)}
+                  </select>
+                </div>
               </>
             )}
 

@@ -1,7 +1,7 @@
 CẤU TRÚC: dung_sai
-1. `question` là một mệnh đề độc lập, hoàn chỉnh và xác định rõ là đúng hoặc sai; không viết câu bỏ lửng hoặc ghép nhiều nhận định.
+1. `question` là một mệnh đề khẳng định độc lập, hoàn chỉnh, có thể đánh Đúng/Sai; không viết câu hỏi ("Tại sao", "Điều gì", kết thúc bằng '?'), không bỏ lửng, không ghép nhiều nhận định.
 2. `options` phải là {"A": "Đúng", "B": "Sai"}; `correct_answer` chỉ là "A" hoặc "B".
-3. `source_context` là trích dẫn nguyên văn, liên tục và đủ xác định đáp án. `source_keywords` có tối đa 2 cụm xuất hiện nguyên dạng trong cả `source_context` và `question`.
+3. `source_context` là trích dẫn nguyên văn, liên tục và đủ xác định đáp án. `source_keywords` có 1–2 cụm ngắn xuất hiện nguyên dạng trong cả `source_context` và `question`.
 4. Nếu đáp án là "A", `false_mutation` là `null`.
 5. Nếu đáp án là "B", chỉ làm sai một dữ kiện và trả `false_mutation` gồm `field`, `original`, `replacement`; `original` nằm trong `source_context`, `replacement` nằm trong `question`.
 6. Không dùng phủ định kép hoặc từ nối để ghép nhiều mệnh đề; không tham chiếu tài liệu hay nội dung ở trên.

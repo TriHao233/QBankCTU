@@ -20,8 +20,42 @@ from modules.questions.repository import json_safe
 from modules.questions.workflow_schemas import MoodlePublicationRequest
 
 
+UNSET_COURSE_ID = "ctdl-demo"
+UNSET_CATEGORY_ID = "qbank-demo"
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def resolve_moodle_course(target: dict | None, subject_id: str, course_id: str, category_id: str) -> tuple[str, str]:
+    """Pick the destination course among the subject's mapped courses (V2 mục 14.2).
+
+    A target without any mapping keeps the legacy default course/category.
+    """
+    if not target:
+        return course_id, category_id
+    default_category = target.get("default_category_id") or category_id
+    mappings = target.get("course_mappings") or []
+    if not mappings:
+        return (
+            target.get("default_course_id") or course_id if course_id == UNSET_COURSE_ID else course_id,
+            default_category if category_id == UNSET_CATEGORY_ID else category_id,
+        )
+    subject_mappings = [item for item in mappings if str(item.get("subject_id")) == str(subject_id or "")]
+    if not subject_mappings:
+        raise ValueError("Học phần của câu hỏi chưa được ánh xạ khóa học trên Moodle target này")
+    if course_id == UNSET_COURSE_ID:
+        if len(subject_mappings) > 1:
+            raise ValueError("Học phần được ánh xạ nhiều khóa học Moodle; hãy chọn khóa học đích")
+        mapping = subject_mappings[0]
+    else:
+        mapping = next((item for item in subject_mappings if item.get("course_id") == course_id), None)
+        if mapping is None:
+            raise ValueError("Khóa học Moodle chưa được ánh xạ với học phần của câu hỏi")
+    if category_id == UNSET_CATEGORY_ID:
+        category_id = mapping.get("category_id") or default_category
+    return mapping["course_id"], category_id
 
 
 def object_id(value: str | ObjectId, field_name: str = "id") -> ObjectId:
@@ -144,7 +178,42 @@ class MoodleTargetService:
             query = {"$and": [query, {"is_active": True}]}
         return self.db.moodle_targets.find_one(query)
 
+    def mapped_courses(self, subject_id: str | None) -> list[dict]:
+        """Active targets' courses mapped to a subject, for the publisher's course picker."""
+        if not subject_id:
+            return []
+        courses = []
+        for target in self.list_targets(include_inactive=False)["items"]:
+            for mapping in target.get("course_mappings") or []:
+                if str(mapping.get("subject_id")) != str(subject_id):
+                    continue
+                courses.append({
+                    "target_id": target.get("_id"),
+                    "site_key": target.get("site_key"),
+                    "site_name": target.get("site_name"),
+                    "mode": target.get("mode"),
+                    "course_id": mapping.get("course_id"),
+                    "course_name": mapping.get("course_name") or "",
+                    "category_id": mapping.get("category_id") or target.get("default_category_id"),
+                })
+        return courses
+
+    def _ensure_mapped_subjects_exist(self, payload: MoodleTargetPayload) -> None:
+        from modules.catalog.postgres_subject_repository import subject_records
+
+        subject_ids = list(dict.fromkeys(item.subject_id for item in payload.course_mappings))
+        if not subject_ids:
+            return
+        found = {
+            str(item["_id"]).lower()
+            for item in subject_records(self.db, ids=[ObjectId(value) for value in subject_ids])
+        }
+        missing = [value for value in subject_ids if value not in found]
+        if missing:
+            raise ValueError("Học phần ánh xạ không tồn tại: " + ", ".join(missing))
+
     def save_target(self, payload: MoodleTargetPayload, current_user: CurrentUser) -> dict:
+        self._ensure_mapped_subjects_exist(payload)
         if self.target_repository:
             record = self.target_repository.save(
                 payload.model_dump(), current_user.id, current_user.role,
@@ -292,11 +361,13 @@ class MoodleTargetService:
 
         from modules.questions.workflow_service import QuestionWorkflowService
 
+        # Admin retries as Moodle operator (admin.moodle): the target's allowed_roles
+        # restrict who publishes questions, not who re-sends a failed attempt.
         result = QuestionWorkflowService(self.db).publish_to_moodle(
             str(publication["question_id"]),
             payload,
             current_user.id,
-            current_user.role,
+            None,
         )
         saved_id = result.get("_id") or result.get("id")
         saved = (

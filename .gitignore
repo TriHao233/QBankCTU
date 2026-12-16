@@ -75,3 +75,5 @@ prompts/
 .deepeval/
 /frontend/playwright-report/
 /frontend/coverage/
+
+/Moodle

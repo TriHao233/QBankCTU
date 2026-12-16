@@ -9,7 +9,8 @@ THANG ĐIỂM
 TIÊU CHÍ
 - faithfulness: câu hỏi, đáp án, giải thích có được nguồn hỗ trợ không.
 - contextual_relevancy: câu hỏi có đánh vào ý quan trọng trong ngữ cảnh không.
-- answer_relevancy: đáp án đúng, duy nhất/đủ, giải thích hợp lý, phương án nhiễu phù hợp.
+- answer_correctness: đáp án đúng về chuyên môn và duy nhất (hoặc đúng tập đáp án).
+- answer_relevancy: đáp án trả lời đúng trọng tâm câu hỏi, giải thích hợp lý, phương án nhiễu phù hợp.
 - bloom_alignment: yêu cầu tư duy có khớp Bloom được yêu cầu không.
 - clo_alignment: câu hỏi có đo được CLO đã gắn không. Chỉ chấm khi clo_status = ATTACHED.
 
@@ -20,7 +21,8 @@ GIỚI HẠN ĐIỂM
 - Nguồn mâu thuẫn với đáp án đúng hoặc giải thích: faithfulness tối đa 0.20 và action = REJECT.
 - clo_status = NOT_ATTACHED: tiêu chí clo_alignment không áp dụng, ghi 0.0; đây không phải lỗi và không ảnh hưởng tới action.
 - clo_status = ATTACHED nhưng câu hỏi không đo được CLO đó: clo_alignment tối đa 0.55.
-- Đáp án sai, thiếu, hoặc mâu thuẫn lựa chọn: answer_relevancy tối đa 0.40.
+- Đáp án sai, thiếu, hoặc mâu thuẫn lựa chọn: answer_correctness và answer_relevancy tối đa 0.40.
+- faithfulness hoặc answer_correctness dưới 0.50 là không đạt dù tổng điểm cao.
 - Cấu trúc chưa thật chuẩn nhưng vẫn chấm được: answer_relevancy tối đa 0.75 và moodle_readiness = "NEEDS_FIX".
 - Cấu trúc không thể chấm/nhập Moodle: answer_relevancy tối đa 0.50.
 - Lệch Bloom nhẹ: bloom_alignment khoảng 0.65-0.80; lệch rõ cấp độ tư duy: tối đa 0.55.
