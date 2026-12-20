@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant BE as Backend Evaluator
+    participant DTO as BlindSolverInput DTO
+    participant MB as Evaluator Model B
+    participant DB as Audit/Eval Store
+
+    BE->>DTO: build_blind_solver_input(question) [Strip key, explanation, rationales]
+    DTO-->>BE: Stripped stem + options/items ONLY
+    BE->>MB: solve_blind(BlindSolverInput)
+    MB-->>BE: BlindSolverResult (solved_response, solvability_status, reasoning)
+    BE->>DB: Persist BlindSolverResult BEFORE comparison (persisted_before_comparison=True)
+    BE->>BE: compare_blind_solution_with_key(question, blind_result)
+    alt Disagreement or Ambiguous
+        BE->>BE: Mark A02 FAIL + blocks_hard_gate=True (NEVER auto-overwrite generator key!)
+    else Agreement
+        BE->>BE: Mark A02 PASS
+    end

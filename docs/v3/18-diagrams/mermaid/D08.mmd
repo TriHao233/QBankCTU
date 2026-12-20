@@ -1,0 +1,10 @@
+flowchart TB
+    Client["Untrusted Client / Uploaded File / External Prompt Data"]
+    L1["Layer 1: Nginx TLS/Proxy Headers + SlowAPI Rate Limiter (/register 5/min)"]
+    L2["Layer 2: Firebase Admin Auth (check_revoked=True) + Ephemeral Demo Guard"]
+    L3["Layer 3: Server RBAC + Subject Membership Guard (Chống IDOR SEC-04)"]
+    L4["Layer 4: Input/File Guard (Magic Bytes + ZIP-Bomb + Re.escape Regex + SSRF IP Block)"]
+    L5["Layer 5: AI & Output Guard (Prompt Delimiter Escape + G07 Scan + XSS Sanitize XML)"]
+    L6["Layer 6: Infrastructure Hardening (127.0.0.1 DB Bind + ALLOW_RESET=FALSE + Audit Log)"]
+
+    Client --> L1 --> L2 --> L3 --> L4 --> L5 --> L6

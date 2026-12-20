@@ -1,0 +1,38 @@
+erDiagram
+    v3_document_chunks {
+        text chunk_id PK
+        text document_version_id FK
+        text parent_chunk_id FK
+        text chunk_tier
+        text content
+        char64 content_hash
+        int token_count
+        jsonb source_span_ids
+    }
+    v3_chunk_embeddings {
+        text chunk_id PK
+        text model_name
+        vector_1024 embedding "HNSW cosine"
+        timestamptz created_at
+    }
+    v3_jobs {
+        text job_id PK
+        text job_type
+        text status
+        text idempotency_key "UNIQUE active"
+        bigint fencing_token
+        text worker_id
+        timestamptz lease_expires_at
+        int attempt_count
+    }
+    v3_evaluation_runs {
+        text evaluation_run_id PK
+        text question_version_id FK
+        text rubric_version_id FK
+        text generator_model
+        text evaluator_model
+        numeric weighted_score
+        boolean hard_gate_passed
+        text decision
+    }
+    v3_document_chunks ||--|| v3_chunk_embeddings : vector_ref

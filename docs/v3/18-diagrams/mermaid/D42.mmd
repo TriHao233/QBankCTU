@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant O as Orchestrator
+    participant Det as Stage 1 Deterministic/SymPy
+    participant MB as Model B (Blind + Pedagogical)
+    participant CRAG as Stage 3 Independent CRAG
+    participant Gate as Stage 6 QQAF 71 Gate
+    participant Ref as Refinement Engine (<=2 rounds)
+
+    O->>Det: run_deterministic_validation(q_v1)
+    O->>MB: solve_blind(BlindSolverInput) [Key Stripped]
+    MB-->>O: BlindSolverResult (Persisted)
+    O->>CRAG: verify_evidence_independently(q_v1, scope)
+    O->>MB: evaluate_pedagogical(remaining_criteria)
+    O->>Gate: compute_qqaf_score() -> Decision
+    alt NEEDS_REVISION and round <= 2
+        O->>Ref: select_remediation_plan() & apply_repair() -> q_v2 (DRAFT)
+        Note over O,Gate: Re-run full 6 stages on q_v2
+    else AI_VERIFIED
+        Gate-->>O: Queue for Mandatory Human Review
+    else AI_FAILED
+        Gate-->>O: Hold out of Approval Queue
+    end

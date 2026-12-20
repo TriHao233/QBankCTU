@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> QUEUED
+    QUEUED --> RUNNING : Worker Lease (fencing_token++)
+    QUEUED --> CANCELLED : Cancel before start
+    RUNNING --> COMPLETED : All items succeeded
+    RUNNING --> PARTIALLY_COMPLETED : Partial valid yield / shortfall
+    RUNNING --> RETRYING : Transient LLM/DB error (attempts < max)
+    RETRYING --> RUNNING : Backoff elapsed & re-leased
+    RUNNING --> CANCEL_REQUESTED : User cancel
+    CANCEL_REQUESTED --> CANCELLED : Graceful stop
+    RUNNING --> FAILED : Unrecoverable error
+    RETRYING --> DEAD_LETTER : Exceeded max_attempts
+    DEAD_LETTER --> [*]
+    COMPLETED --> [*]
+    PARTIALLY_COMPLETED --> [*]
+    CANCELLED --> [*]

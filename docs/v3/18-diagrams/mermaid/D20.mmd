@@ -1,0 +1,12 @@
+flowchart LR
+    Canon["CanonicalDocument (100% Eligible Blocks)"]
+    Skip["Lọc bỏ Block UNREADABLE (Ghi nhận skipped_unreadable_blocks)"]
+    Cls["Phân loại 14 Knowledge Types (Definition, Formula, Process, Comparison...)"]
+    KU["KnowledgeUnit (Atomic Facts, Formulas, Examples, Capacity, Mandatory source_span_ids)"]
+    LO["AI-Suggested Learning Objective (is_official=False)"]
+    CLO[("Official CLOs của học phần")]
+    Align["Advisory CLO Alignment (role=PROPOSED_CLO, approved_by_lecturer=False)"]
+    GKM["GlobalKnowledgeMap"]
+
+    Canon --> Skip --> Cls --> KU --> LO
+    KU & CLO --> Align --> GKM

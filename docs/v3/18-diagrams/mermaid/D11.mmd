@@ -1,0 +1,18 @@
+flowchart TD
+    Start(["Bắt đầu tải lên học liệu"])
+    Auth{"Kiểm tra quyền & học phần?"}
+    Magic{"Kiểm tra Magic Bytes, MIME, Size <= 50MB, ZIP-Bomb?"}
+    Parse["Định tuyến Parser (PDF / DOCX+OMML / DOC->DOCX / MD / TXT CP1252)"]
+    Canon["Tạo CanonicalDocument (Heading Path, SHA-256, Nullable Page)"]
+    Issues{"Có ExtractionIssue nghiêm trọng / Block không đọc được?"}
+    Review["Gắn trạng thái REQUIRES_REVIEW (Chặn làm bằng chứng)"]
+    Ready["Gắn trạng thái READY -> Chuyển sang Knowledge Map & Chunking"]
+    Fail(["Trả lỗi 400/415/422 & ghi Audit"])
+
+    Start --> Auth
+    Auth -->|"Không hợp lệ"| Fail
+    Auth -->|"Hợp lệ"| Magic
+    Magic -->|"Sai chữ ký / Quá tải"| Fail
+    Magic -->|"Hợp lệ"| Parse --> Canon --> Issues
+    Issues -->|"Có"| Review
+    Issues -->|"Không"| Ready

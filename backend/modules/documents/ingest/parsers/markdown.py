@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-import re
 import hashlib
+import re
+import unicodedata
 from pathlib import Path
+
+from charset_normalizer import from_bytes
 
 from modules.documents.ingest.base import DocumentParser
 from modules.documents.ingest.models import (
@@ -24,12 +27,43 @@ IMAGE = re.compile(r"!\[([^]]*)\]\(([^)\s]+)(?:\s+['\"][^'\"]*['\"])?\)")
 TABLE_SEPARATOR = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$")
 
 
+def _decode_text_bytes(raw_bytes: bytes) -> tuple[str, str]:
+    """Decode UTF-8/BOM or auto-detect legacy encodings (CP1252, UTF-16, etc.) and normalize NFC."""
+    try:
+        return unicodedata.normalize("NFC", raw_bytes.decode("utf-8-sig")), "utf-8-sig"
+    except UnicodeDecodeError:
+        best = from_bytes(raw_bytes).best()
+        if best is not None:
+            encoding = best.encoding or "utf-8"
+            return unicodedata.normalize("NFC", str(best)), encoding
+        return unicodedata.normalize("NFC", raw_bytes.decode("cp1252", errors="replace")), "cp1252-fallback"
+
+
+def _safe_local_asset_sha256(base_dir: Path, ref: str) -> str | None:
+    """Hash local referenced image only if strictly inside the document directory (SEC-11)."""
+    if not ref or ref.startswith(("http://", "https://", "data:")):
+        return None
+    candidate = Path(ref)
+    if candidate.is_absolute():
+        return None
+    try:
+        resolved_base = base_dir.resolve()
+        resolved_target = (resolved_base / candidate).resolve()
+        if not resolved_target.is_relative_to(resolved_base):
+            return None
+        if resolved_target.is_file():
+            return hashlib.sha256(resolved_target.read_bytes()).hexdigest()
+    except OSError:
+        return None
+    return None
+
+
 class MarkdownParser(DocumentParser):
     extensions = frozenset({".md", ".markdown"})
     mime_types = frozenset({"text/markdown", "text/x-markdown"})
 
     def parse(self, path: Path, context: ParseContext) -> ParsedDocument:
-        raw = path.read_text(encoding="utf-8-sig")
+        raw, detected_encoding = _decode_text_bytes(path.read_bytes())
         lines = raw.splitlines(keepends=True)
         blocks = []
         assets: list[Asset] = []
@@ -64,11 +98,7 @@ class MarkdownParser(DocumentParser):
                         storage_uri=match.group(2),
                         source_content=match.group(0),
                         source_caption=match.group(1) or None,
-                        content_sha256=(
-                            hashlib.sha256((path.parent / match.group(2)).read_bytes()).hexdigest()
-                            if not Path(match.group(2)).is_absolute() and (path.parent / match.group(2)).is_file()
-                            else None
-                        ),
+                        content_sha256=_safe_local_asset_sha256(path.parent, match.group(2)),
                         validation_status="passed" if match.group(1).strip() else "needs_review",
                         validation_notes=[] if match.group(1).strip() else ["image has no source caption/alt text"],
                         metadata={
@@ -113,15 +143,21 @@ class MarkdownParser(DocumentParser):
                 continue
             if stripped.strip().startswith("$$"):
                 start = cursor
-                cursor += 1
-                while cursor < len(lines) and "$$" not in lines[cursor]:
+                trimmed_line = stripped.strip()
+                # Fix single-line $$ ... $$ formula bug (never swallow following paragraphs!)
+                if len(trimmed_line) > 2 and trimmed_line.endswith("$$") and trimmed_line.count("$$") >= 2:
                     cursor += 1
-                cursor = min(cursor + 1, len(lines))
+                else:
+                    cursor += 1
+                    while cursor < len(lines) and "$$" not in lines[cursor]:
+                        cursor += 1
+                    cursor = min(cursor + 1, len(lines))
                 formula_content = "".join(lines[start:cursor]).rstrip("\r\n")
-                add_block("formula", start, cursor, {"raw": formula_content, "latex": formula_content.strip("$\n")})
+                add_block("formula", start, cursor, {"raw": formula_content, "latex": formula_content.strip("$\n ")})
                 continue
             if HEADING.match(stripped):
-                add_block("heading", cursor, cursor + 1)
+                level = len(stripped.lstrip()) - len(stripped.lstrip().lstrip("#"))
+                add_block("heading", cursor, cursor + 1, {"heading_level": max(1, min(6, level))})
                 cursor += 1
                 continue
             if cursor + 1 < len(lines) and "|" in stripped and TABLE_SEPARATOR.match(lines[cursor + 1].rstrip()):
@@ -129,7 +165,9 @@ class MarkdownParser(DocumentParser):
                 cursor += 2
                 while cursor < len(lines) and "|" in lines[cursor] and lines[cursor].strip():
                     cursor += 1
-                rows = [line.strip().strip("|").split("|") for line in lines[start:cursor]]
+                # Exclude the |---| separator row from logical table rows!
+                data_lines = [lines[start], *lines[start + 2 : cursor]]
+                rows = [line.strip().strip("|").split("|") for line in data_lines]
                 normalized_rows = [[cell.strip() for cell in row] for row in rows]
                 add_block(
                     "table",
@@ -138,7 +176,7 @@ class MarkdownParser(DocumentParser):
                     {
                         "rows": normalized_rows,
                         "row_count": len(normalized_rows),
-                        "column_count": len(normalized_rows[0]),
+                        "column_count": len(normalized_rows[0]) if normalized_rows else 0,
                         "cells": [
                             {"row": row_index, "column": column_index, "text": cell}
                             for row_index, row in enumerate(normalized_rows)
@@ -178,7 +216,7 @@ class MarkdownParser(DocumentParser):
             raw_text=raw,
             content_blocks=blocks,
             asset_ids=asset_ids,
-            raw_extraction={"encoding": "utf-8-sig", "parser": "markdown_state_machine"},
+            raw_extraction={"encoding": detected_encoding, "parser": "markdown_state_machine"},
             quality=text_quality_metrics(raw),
         )
         return ParsedDocument(

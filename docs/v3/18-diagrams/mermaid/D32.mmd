@@ -1,0 +1,18 @@
+erDiagram
+    USER ||--o{ SUBJECT_MEMBER : participates
+    SUBJECT ||--o{ SUBJECT_MEMBER : has
+    SUBJECT ||--o{ OFFICIAL_CLO : defines
+    SUBJECT ||--o{ DOCUMENT : owns
+    DOCUMENT ||--o{ DOCUMENT_VERSION : has
+    DOCUMENT_VERSION ||--o{ KNOWLEDGE_UNIT : extracts
+    DOCUMENT_VERSION ||--o{ CHUNK : indexes
+    KNOWLEDGE_UNIT }o--o{ OFFICIAL_CLO : aligns_advisory
+    GENERATION_PLAN ||--o{ BLUEPRINT_ITEM : contains
+    BLUEPRINT_ITEM ||--o{ QUESTION : generates
+    QUESTION ||--o{ QUESTION_VERSION : versions
+    QUESTION_VERSION ||--o{ EVALUATION_RUN : evaluated_by
+    QUESTION_VERSION ||--o{ HUMAN_REVIEW : reviewed_by
+    QUESTION ||--o| QUESTION_BANK_ENTRY : published_as
+    EXAM_BLUEPRINT ||--o{ EXAM_VERSION : assembles
+    EXAM_VERSION ||--o{ EXAM_ITEM : snapshots
+    QUESTION_VERSION ||--o{ EXAM_ITEM : frozen_in

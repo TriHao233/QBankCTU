@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> AI_EVALUATING : Submit to Independent Evaluator
+    AI_EVALUATING --> AI_VERIFIED : Hard Gate PASS & Q >= 90
+    AI_EVALUATING --> NEEDS_REVISION : 75 <= Q < 90 or Major Issue
+    AI_EVALUATING --> AI_FAILED : Q < 75 or Max Refinement Exhausted
+    NEEDS_REVISION --> DRAFT : Targeted Refinement / Edit (v+1)
+    AI_FAILED --> DRAFT : Manual Lecturer Edit (v+1)
+    AI_VERIFIED --> HUMAN_REVIEWING : Teacher/Lead Claim (SoD OK)
+    HUMAN_REVIEWING --> AI_VERIFIED : Release Review Claim
+    HUMAN_REVIEWING --> COMPLETE : APPROVE (7/7 Checklist + 0 Critical)
+    HUMAN_REVIEWING --> NEEDS_REVISION : Request Revision
+    HUMAN_REVIEWING --> REJECTED : Reject
+    COMPLETE --> ARCHIVED : Archive
+    REJECTED --> ARCHIVED : Archive

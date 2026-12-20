@@ -1,0 +1,21 @@
+flowchart TD
+    In["Nhận QuestionVersion (DRAFT -> AI_EVALUATING)"]
+    Indep{"Model B khác model & khác họ với Model A?"}
+    ErrInd["Báo lỗi EvaluatorIndependenceError"]
+    S1["Stage 1: Deterministic & SymPy Rules (G01/G03/G04/G06/G07, A06, C04-06, D05-06, E03, F01)"]
+    S2["Stage 2: Blind Solver (Cắt đáp án & giải thích -> Lưu kết quả -> Đối chiếu)"]
+    S3["Stage 3: Independent CRAG Evidence Verification (SUPPORTED/CONTRADICTED/INSUFFICIENT)"]
+    S4["Stage 4: Response & Distractor Verification (7 loại câu)"]
+    S5["Stage 5: Model B Pedagogical Evaluation (Tiêu chí áp dụng còn lại)"]
+    S6["Stage 6: Backend QQAF 71 Scoring + Applicability Matrix + Hard Quality Gate"]
+    Dec{"Quyết định Backend"}
+    V["AI_VERIFIED (Chờ Human Review)"]
+    R["NEEDS_REVISION (Kích hoạt Refinement <= 2 vòng)"]
+    F["AI_FAILED (Không vào hàng đợi duyệt)"]
+
+    In --> Indep
+    Indep -->|"Không"| ErrInd
+    Indep -->|"Có"| S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> Dec
+    Dec -->|"Gate PASS & Q >= 90"| V
+    Dec -->|"75 <= Q < 90 hoặc Major"| R
+    Dec -->|"Q < 75 hoặc Critical nặng"| F

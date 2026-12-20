@@ -1,0 +1,11 @@
+flowchart LR
+    BP["BlueprintItem + KnowledgeUnit"]
+    EV["Hybrid RAG -> Server Handles E1..En"]
+    PR["Sanitized Evidence-First Prompt (vi / en)"]
+    LLM["Generator LLM (Model A)"]
+    Val["Strict Handle Check (Reject Fabricated) + Pydantic 7-Type Schema"]
+    Ded["Semantic Cosine + Lexical Deduplication"]
+    Bal["Answer Position Balancer (Fix 58.3% B-Bias)"]
+    Drf["Immutable QuestionVersion v1 (DRAFT)"]
+
+    BP --> EV --> PR --> LLM --> Val --> Ded --> Bal --> Drf

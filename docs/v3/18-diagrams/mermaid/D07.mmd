@@ -1,0 +1,13 @@
+flowchart TB
+    App["QBankCTU V3 Backend"]
+    subgraph TargetV3["Kiến trúc đích V3 (Single Transactional Source of Truth)"]
+        PG[("PostgreSQL 17: Identity, Catalog, Docs, Knowledge, Questions, Reviews, Exams, Jobs")]
+        PGV[("pgvector HNSW (vector 1024, cosine)")]
+        OBJ[("Content-Addressed Object Storage (SHA-256 PDF/DOCX/Gzip JSON)")]
+    end
+    subgraph Legacy["Legacy AS-IS (Rollback Safe — Không xóa tự động)"]
+        Mongo[("MongoDB (Legacy Fallback)")]
+        Chroma[("ChromaDB (Localhost-only, ALLOW_RESET=FALSE)")]
+    end
+    App --> PG & PGV & OBJ
+    App -.->|"Feature-flag rollback only"| Mongo & Chroma

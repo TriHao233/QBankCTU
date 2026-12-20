@@ -1,7 +1,0 @@
-LOẠI CÂU HỎI: dien_khuyet - điền khuyết
-
-ĐỊNH NGHĨA:
-1. Câu hỏi yêu cầu người học điền một thuật ngữ, khái niệm, thuộc tính hoặc kết quả còn thiếu.
-2. Phù hợp để kiểm tra khả năng nhớ chính xác hoặc hiểu vai trò của một thành phần quan trọng.
-3. Câu hỏi tốt có đủ manh mối để suy ra một đáp án cụ thể, tránh nhiều đáp án đồng nghĩa.
-4. Không dùng để hỏi từ nối, chi tiết vụn vặt hoặc câu trả lời cần diễn giải dài.

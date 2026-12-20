@@ -1,7 +1,0 @@
-LOẠI CÂU HỎI: nhieu_lua_chon - nhiều đáp án đúng
-
-ĐỊNH NGHĨA:
-1. Câu hỏi yêu cầu người học chọn từ hai phương án đúng trở lên.
-2. Phù hợp để kiểm tra khả năng nhận diện nhiều đặc điểm, điều kiện, hệ quả hoặc lựa chọn đúng trong cùng chủ đề.
-3. Mỗi phương án đúng phải đúng độc lập; không đúng nhờ ghép với phương án khác.
-4. Câu hỏi tốt tránh lựa chọn bao hàm nhau, tránh làm số đáp án đúng trở nên mơ hồ.

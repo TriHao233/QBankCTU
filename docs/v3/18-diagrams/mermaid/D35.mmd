@@ -1,0 +1,26 @@
+erDiagram
+    QUESTION_AGGREGATE {
+        text question_id PK
+        text subject_id FK
+        int current_version_number
+        int approved_version_number
+        text approved_version_id FK
+    }
+    QUESTION_VERSION {
+        text question_version_id PK
+        text question_id FK
+        int version_number
+        text lifecycle_status
+        jsonb payload_snapshot
+        text evaluation_run_id FK
+        text human_review_id FK
+    }
+    QUESTION_BANK_ENTRY {
+        text bank_entry_id PK
+        text question_id FK
+        text active_approved_version_id FK
+        text availability_status "ACTIVE | SUSPENDED | ARCHIVED"
+        text suspension_reason
+    }
+    QUESTION_AGGREGATE ||--o{ QUESTION_VERSION : immutable_history
+    QUESTION_AGGREGATE ||--o| QUESTION_BANK_ENTRY : decoupled_availability

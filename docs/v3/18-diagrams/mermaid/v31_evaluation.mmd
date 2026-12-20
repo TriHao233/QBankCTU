@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant U as Teacher
+  participant A as API
+  participant P as PG
+  participant W as Worker
+  participant L as Ollama
+  U->>A: POST generation-jobs
+  A->>P: scope, plan and job
+  A-->>U: 202 + status_url + events_url
+  W->>P: lease, token
+  W->>L: evidence, Qwen
+  W->>P: DRAFT v1
+  W->>L: independent context, no answer key
+  W->>P: persist blind attempt
+  W->>L: atomic claims, then grouped rubric
+  W->>P: 71 rows, decision, gate
+  U->>A: GET SSE + Last-Event-ID
+  A-->>U: ordered events

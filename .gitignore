@@ -47,7 +47,29 @@ Thumbs.db
 # Legacy / unused
 # ===========================
 /rag-ocr-pipeline/
-/docs/
+/docs/*
+!/docs/v3/
+# V3.1 official publications, diagrams and reproducible UI fixtures only.
+/docs/v3/**
+!/docs/v3/**/
+!/docs/v3/**/*.md
+!/docs/v3/**/*.bib
+!/docs/v3/**/*.mmd
+!/docs/v3/**/*.puml
+!/docs/v3/**/*.sql
+!/docs/v3/**/*.csv
+!/docs/v3/**/*.json
+!/docs/v3/05-api/*.yaml
+!/docs/v3/18-diagrams/**/*.png
+!/docs/v3/18-diagrams/**/*.svg
+!/docs/v3/13-testing/ui-parity/**/*.png
+/docs/v3/14-benchmark/**
+!/docs/v3/14-benchmark/**/
+!/docs/v3/14-benchmark/**/*.md
+/docs/v3/**/.env*
+/docs/v3/**/private/
+/docs/v3/**/secrets/
+/docs/v3/**/backup*/
 
 # Python
 __pycache__/
@@ -77,3 +99,4 @@ prompts/
 /frontend/coverage/
 
 /Moodle
+/.phase0-backups/

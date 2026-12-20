@@ -1,0 +1,4340 @@
+[
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "trang-chu",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "trang-chu-1440.png",
+    "sha256": "962aab89e2fa2191dccd0b32ec0540a75f7a4188e6d6b41d4f62abb15a7cb621",
+    "metrics": {
+      "path": "/trang-chu",
+      "heading": "Ngân hàng câu hỏi sinh từ tài liệu, duyệt bởi giảng viên",
+      "length": 6421,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1028.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          5935.203125
+        ],
+        [
+          "H1",
+          154,
+          210,
+          561.796875,
+          290.25
+        ],
+        [
+          "FOOTER",
+          0,
+          6032.203125,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "511b0f8d226cd499dc3091f0a3d53e898aab44ed6ce4219d6c32079caccd806c",
+    "reference_sha256": "962aab89e2fa2191dccd0b32ec0540a75f7a4188e6d6b41d4f62abb15a7cb621",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "trang-chu",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "trang-chu-1366.png",
+    "sha256": "7ebe3c3ef9f843674916677eda5c68e0623feec21c06281ad2abd7a710925392",
+    "metrics": {
+      "path": "/trang-chu",
+      "heading": "Ngân hàng câu hỏi sinh từ tài liệu, duyệt bởi giảng viên",
+      "length": 6421,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          986.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          5935.203125
+        ],
+        [
+          "H1",
+          117,
+          210,
+          561.796875,
+          290.25
+        ],
+        [
+          "FOOTER",
+          0,
+          6032.203125,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "724b3063a42f3cb55a6ed1087a50eb10e0a6322360f3629f68e927fe405313b9",
+    "reference_sha256": "7ebe3c3ef9f843674916677eda5c68e0623feec21c06281ad2abd7a710925392",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "trang-chu",
+    "w": 390,
+    "h": 844,
+    "screenshot": "trang-chu-390.png",
+    "sha256": "72f9f084488fca804a7ab0eeeacb9111c1e0fe7de2d3b51704f8e75b2ee5fc60",
+    "metrics": {
+      "path": "/trang-chu",
+      "heading": "Ngân hàng câu hỏi sinh từ tài liệu, duyệt bởi giảng viên",
+      "length": 6347,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          8229.859375
+        ],
+        [
+          "H1",
+          24,
+          191,
+          342,
+          164.8125
+        ],
+        [
+          "FOOTER",
+          0,
+          8306.859375,
+          390,
+          924.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "a0efa563bd05d4fe724d95d5ef6ed9f70fbb4208441fc8b8d1f8083ad65dfc41",
+    "reference_sha256": "72f9f084488fca804a7ab0eeeacb9111c1e0fe7de2d3b51704f8e75b2ee5fc60",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "gioi-thieu",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "gioi-thieu-1440.png",
+    "sha256": "a1ad166bcb0f68cb7e08ca818fe289068d5dea8c7959208968826ee8ef3d2f6e",
+    "metrics": {
+      "path": "/gioi-thieu",
+      "heading": "Giới thiệu về QBankCTU",
+      "length": 6706,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1028.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          6492.453125
+        ],
+        [
+          "H1",
+          360,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          6589.453125,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "511b0f8d226cd499dc3091f0a3d53e898aab44ed6ce4219d6c32079caccd806c",
+    "reference_sha256": "a1ad166bcb0f68cb7e08ca818fe289068d5dea8c7959208968826ee8ef3d2f6e",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "gioi-thieu",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "gioi-thieu-1366.png",
+    "sha256": "1c8ed79d626eecd148780092bc479a79ce6ce37356ae92d72b6555c1d9f925a1",
+    "metrics": {
+      "path": "/gioi-thieu",
+      "heading": "Giới thiệu về QBankCTU",
+      "length": 6706,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          986.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          6491.953125
+        ],
+        [
+          "H1",
+          323,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          6588.953125,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "724b3063a42f3cb55a6ed1087a50eb10e0a6322360f3629f68e927fe405313b9",
+    "reference_sha256": "1c8ed79d626eecd148780092bc479a79ce6ce37356ae92d72b6555c1d9f925a1",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "gioi-thieu",
+    "w": 390,
+    "h": 844,
+    "screenshot": "gioi-thieu-390.png",
+    "sha256": "7d8727b3f7d3e2062c125c1a7135720d190650a2319e8a3e55b598fc9781c476",
+    "metrics": {
+      "path": "/gioi-thieu",
+      "heading": "Giới thiệu về QBankCTU",
+      "length": 6633,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          10333.359375
+        ],
+        [
+          "H1",
+          20,
+          170,
+          350,
+          32.640625
+        ],
+        [
+          "FOOTER",
+          0,
+          10410.359375,
+          390,
+          924.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "a0efa563bd05d4fe724d95d5ef6ed9f70fbb4208441fc8b8d1f8083ad65dfc41",
+    "reference_sha256": "7d8727b3f7d3e2062c125c1a7135720d190650a2319e8a3e55b598fc9781c476",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "huong-dan",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "huong-dan-1440.png",
+    "sha256": "a35d9a0ee834ca8aeb0c55f187d2f9f12096f8b4a6bff7bf543ac89cd45dc933",
+    "metrics": {
+      "path": "/huong-dan",
+      "heading": "Từ tài liệu đến câu hỏi đã được duyệt",
+      "length": 6321,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1028.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          4681.875
+        ],
+        [
+          "H1",
+          360,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "NAV",
+          226.390625,
+          349.25,
+          987.21875,
+          40
+        ],
+        [
+          "FOOTER",
+          0,
+          4778.875,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "511b0f8d226cd499dc3091f0a3d53e898aab44ed6ce4219d6c32079caccd806c",
+    "reference_sha256": "a35d9a0ee834ca8aeb0c55f187d2f9f12096f8b4a6bff7bf543ac89cd45dc933",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "huong-dan",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "huong-dan-1366.png",
+    "sha256": "9520b0689fec8f1f892e2c6d3100afdddb8646e317e6dc71acc5dd8fd82fc5a6",
+    "metrics": {
+      "path": "/huong-dan",
+      "heading": "Từ tài liệu đến câu hỏi đã được duyệt",
+      "length": 6321,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          986.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          4660.625
+        ],
+        [
+          "H1",
+          323,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "NAV",
+          184.953125,
+          349.25,
+          996.09375,
+          40
+        ],
+        [
+          "FOOTER",
+          0,
+          4757.625,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "724b3063a42f3cb55a6ed1087a50eb10e0a6322360f3629f68e927fe405313b9",
+    "reference_sha256": "9520b0689fec8f1f892e2c6d3100afdddb8646e317e6dc71acc5dd8fd82fc5a6",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "huong-dan",
+    "w": 390,
+    "h": 844,
+    "screenshot": "huong-dan-390.png",
+    "sha256": "ac198a152d7306bc927c8655e30501e5e9e86e062a62afffaff7439c748a6a94",
+    "metrics": {
+      "path": "/huong-dan",
+      "heading": "Từ tài liệu đến câu hỏi đã được duyệt",
+      "length": 6248,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          7709.5
+        ],
+        [
+          "H1",
+          20,
+          170,
+          350,
+          65.28125
+        ],
+        [
+          "NAV",
+          20,
+          327.3125,
+          350,
+          80
+        ],
+        [
+          "FOOTER",
+          0,
+          7786.5,
+          390,
+          924.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0,
+    "diff_sha256": "a0efa563bd05d4fe724d95d5ef6ed9f70fbb4208441fc8b8d1f8083ad65dfc41",
+    "reference_sha256": "ac198a152d7306bc927c8655e30501e5e9e86e062a62afffaff7439c748a6a94",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "lien-he",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "lien-he-1440.png",
+    "sha256": "d8778a3d55515667d89353c9ef761e085b17542c8dea6adb55c5bfd76e47c952",
+    "metrics": {
+      "path": "/lien-he",
+      "heading": "Kết nối với nhóm nghiên cứu QBankCTU",
+      "length": 1737,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1028.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          1201.359375
+        ],
+        [
+          "H1",
+          360,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          1298.359375,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.023500771604938273,
+    "diff_sha256": "b51e9365751a1896493399007a91d9c598df1394b6a75280213d366d7a678168",
+    "reference_sha256": "206778bf0852c423447a472bba835f0fa567889234553055fe9e8699c426d27c",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "lien-he",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "lien-he-1366.png",
+    "sha256": "edf6266e28d2a4d03fc41b0c1bdb354a9da940218a5896836017521574ccb3e0",
+    "metrics": {
+      "path": "/lien-he",
+      "heading": "Kết nối với nhóm nghiên cứu QBankCTU",
+      "length": 1737,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          986.734375,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          1201.359375
+        ],
+        [
+          "H1",
+          323,
+          206,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          1298.359375,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.022944691007808687,
+    "diff_sha256": "502b17156e9ce16aef03111908c6e1813d40e8bcd8b24b40dc34520a52e0a6bc",
+    "reference_sha256": "9b8ea0dace89902c8299b65d54e9b713b71d5830efd45b2878784a5052f1cb88",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "lien-he",
+    "w": 390,
+    "h": 844,
+    "screenshot": "lien-he-390.png",
+    "sha256": "da625e4cccf4a100580fef3495a34bb54d8bdaade88be1601b791bb858e24214",
+    "metrics": {
+      "path": "/lien-he",
+      "heading": "Kết nối với nhóm nghiên cứu QBankCTU",
+      "length": 1664,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1530.265625
+        ],
+        [
+          "H1",
+          20,
+          170,
+          350,
+          65.28125
+        ],
+        [
+          "FOOTER",
+          0,
+          1607.265625,
+          390,
+          924.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.04435836675173168,
+    "diff_sha256": "66f86582670cfff694e9688dde178006fd4c3ab80ba17f781426eed52ced5823",
+    "reference_sha256": "dcc03916a91b1a46697fce20e053b5a9c9db84229959161277d2994e48c98b3e",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-nhap",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "dang-nhap-1440.png",
+    "sha256": "10de3a033e268ff34e8fb263ff0bff8c098705d5e591fb311dac03bd96108641",
+    "metrics": {
+      "path": "/dang-nhap",
+      "heading": "Chào mừng bạn\ntrở lại QBankCTU",
+      "length": 385,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          68
+        ],
+        [
+          "MAIN",
+          0,
+          68,
+          1440,
+          830
+        ],
+        [
+          "H1",
+          780,
+          396.703125,
+          329,
+          33.59375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03405092592592593,
+    "diff_sha256": "ae4cd19ef4fa3bcf265bc7c9c8f240717ddd688aacd3eba29ff580bee3296688",
+    "reference_sha256": "97373b7d437fd7fd09d64a0b97567c8c80e7538dc5d57fdd7055be10542f9c15",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-nhap",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "dang-nhap-1366.png",
+    "sha256": "ce8f4531a50ab7d6b27d6b0ecbb2874d2ae39c4275878554318fc429cc8c88a7",
+    "metrics": {
+      "path": "/dang-nhap",
+      "heading": "Chào mừng bạn\ntrở lại QBankCTU",
+      "length": 385,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          68
+        ],
+        [
+          "MAIN",
+          0,
+          68,
+          1366,
+          698
+        ],
+        [
+          "H1",
+          743,
+          330.703125,
+          329,
+          33.59375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0420651079795022,
+    "diff_sha256": "1d319b9f3e592da8fce8ce8f1aecf8b44bee50e24b86fc81b5f2aedae4fa3566",
+    "reference_sha256": "f536e01044f5902e482c95a5eae4da8721de0f82c1cac0c2db2760666f5297fe",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-nhap",
+    "w": 390,
+    "h": 844,
+    "screenshot": "dang-nhap-390.png",
+    "sha256": "af10cd0c7c43728e989a885f3c3f7e90ae689238887542d1428ccf77d9dc0128",
+    "metrics": {
+      "path": "/dang-nhap",
+      "heading": "Chào mừng bạntrở lại QBankCTU",
+      "length": 178,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          60
+        ],
+        [
+          "MAIN",
+          0,
+          60,
+          390,
+          784
+        ],
+        [
+          "H1",
+          39,
+          105,
+          312,
+          33.59375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.14949264795236358,
+    "diff_sha256": "2aca6f90a69af7dbd14b3f93b71433e539385f519294289db6bb9f9d29760371",
+    "reference_sha256": "4f98e4c7c666d62c1c2548bfbe5e5a99240885647e5ff55dc3d967e5708d29fb",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-ky",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "dang-ky-1440.png",
+    "sha256": "23463c46536a0217fdeba284e2165c9e98ea9080d2827b94469cdb0a0e66f983",
+    "metrics": {
+      "path": "/dang-ky",
+      "heading": "Bắt đầu\nngay hôm nay",
+      "length": 639,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          68
+        ],
+        [
+          "MAIN",
+          0,
+          68,
+          1440,
+          832
+        ],
+        [
+          "H1",
+          756.234375,
+          161,
+          402.765625,
+          33
+        ],
+        [
+          "FORM",
+          756.234375,
+          304,
+          402.765625,
+          487
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.13432175925925927,
+    "diff_sha256": "9ac8dd8525366b82434907f5451e54788b1bc1c6214723d63c3f980bec6fb894",
+    "reference_sha256": "5541a29abc066c90a74b2adf2eedc59ebc1f9980e46df340eec20bfb80ef87e4",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-ky",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "dang-ky-1366.png",
+    "sha256": "b50114c34ec8d3da2490e02bb762546ee868715a279d345c8c245f6e85521642",
+    "metrics": {
+      "path": "/dang-ky",
+      "heading": "Bắt đầu\nngay hôm nay",
+      "length": 639,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          68
+        ],
+        [
+          "MAIN",
+          0,
+          68,
+          1366,
+          744
+        ],
+        [
+          "H1",
+          719.234375,
+          117,
+          402.765625,
+          33
+        ],
+        [
+          "FORM",
+          719.234375,
+          260,
+          402.765625,
+          487
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.07633582692776965,
+    "diff_sha256": "6830adcb7c9ebe658a1152ab15fa92614973bc3b7a4ccee7d4b8ef3bb7556aed",
+    "reference_sha256": "4ebc968056a1c603c5730b259720df2204eacf69cedb2eeb249c833ccae40248",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Guest",
+    "name": "dang-ky",
+    "w": 390,
+    "h": 844,
+    "screenshot": "dang-ky-390.png",
+    "sha256": "13be36967c162708372a7fc6e98424c46de192a93872791569e37f89a423867e",
+    "metrics": {
+      "path": "/dang-ky",
+      "heading": "Bắt đầungay hôm nay",
+      "length": 348,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          60
+        ],
+        [
+          "MAIN",
+          0,
+          60,
+          390,
+          784
+        ],
+        [
+          "H1",
+          39,
+          105,
+          312,
+          33
+        ],
+        [
+          "FORM",
+          39,
+          248,
+          312,
+          487
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.15166180580872524,
+    "diff_sha256": "b36495cd2bdcd439f9b4e5e4467f0fe4fb5979a772f88490a4bc06ea4ac7a20e",
+    "reference_sha256": "0bdde86f7a2a1765629d5a68073328f805a52853d1b874afdff62077bafaf95c",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "ho-so",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "ho-so-1440.png",
+    "sha256": "f0f22cbdb5bcd4f2a5b9c889020a5134b3b5bfb46d18c4284c536b58cd30484e",
+    "metrics": {
+      "path": "/ho-so",
+      "heading": "Giảng viên",
+      "length": 1338,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          1035.921875
+        ],
+        [
+          "H1",
+          261,
+          185.03125,
+          160.171875,
+          41.59375
+        ],
+        [
+          "FOOTER",
+          0,
+          1132.921875,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.04085030864197531,
+    "diff_sha256": "01991ef624be212d248d9dd71cf9152f35da738514d0db12d463e475f07f27b5",
+    "reference_sha256": "f5dea3dfe42aa8cc66ecc03f28e17872e38538af2ce5752b1757252c6f307151",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "ho-so",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "ho-so-1366.png",
+    "sha256": "d787242f03dd3c4cce8344d69a12b96894ed7f822cbd93ad2f1c20dfa9957fd7",
+    "metrics": {
+      "path": "/ho-so",
+      "heading": "Giảng viên",
+      "length": 1338,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          1035.921875
+        ],
+        [
+          "H1",
+          224,
+          185.03125,
+          160.171875,
+          41.59375
+        ],
+        [
+          "FOOTER",
+          0,
+          1132.921875,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03619620089067838,
+    "diff_sha256": "b82e8f6ec7250debb39028b7da82eebd929d57fbf3a61d7f94c9fe06d550cebf",
+    "reference_sha256": "9289971d4ffb262879c507b43d12f383b247305eadcbc49ce1581483fda602b5",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "ho-so",
+    "w": 390,
+    "h": 844,
+    "screenshot": "ho-so-390.png",
+    "sha256": "36e17ef0e5c8b1982a2e8f586fe3fe4a271f174a1cef921d41bed99323f54836",
+    "metrics": {
+      "path": "/ho-so",
+      "heading": "Giảng viên",
+      "length": 1224,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1589.625
+        ],
+        [
+          "H1",
+          129,
+          156,
+          120.140625,
+          31.1875
+        ],
+        [
+          "FOOTER",
+          0,
+          1666.625,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.097448049580751,
+    "diff_sha256": "c9b35dbdd49defca13f6d531caa42516e70ab392bfb763c38774b15d2070cf69",
+    "reference_sha256": "593c911876ef46d6b9f2339a6d5c5e6c5d42a75d775728e077f74c97abca96c0",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-hoc-phan",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-hoc-phan-1440.png",
+    "sha256": "571ee85ef37106a598722498e5581d05f9e8a01c821fc2274b6300b4f5b81298",
+    "metrics": {
+      "path": "/quan-ly-hoc-phan",
+      "heading": "Quản lý học phần",
+      "length": 1176,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          125,
+          485.796875,
+          43
+        ],
+        [
+          "FOOTER",
+          0,
+          925,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03393904320987654,
+    "diff_sha256": "6358e9420aac82e0d0cae9ec9541ca1b0bf531ad880d23c244d5b111ff9ca7b3",
+    "reference_sha256": "0ce7b2037694e0b17ea8db85e9b13119adb0492d1c5844346938d8f2415efd4a",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-hoc-phan",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-hoc-phan-1366.png",
+    "sha256": "3fef809ab66c0de1e54279834f9057f304c949353d18e9deb8871374bbeb372d",
+    "metrics": {
+      "path": "/quan-ly-hoc-phan",
+      "heading": "Quản lý học phần",
+      "length": 1176,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          750.71875
+        ],
+        [
+          "H1",
+          81.953125,
+          125,
+          485.796875,
+          42
+        ],
+        [
+          "FOOTER",
+          0,
+          847.71875,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.041067098279648606,
+    "diff_sha256": "3258257974153994ef7860c86bbf72dce63c37879e47cdf57dcc9c13855f063e",
+    "reference_sha256": "01fb62470a19e99f8d8f988e9737909890ea5f8df7f8481d164ca3a769447ed1",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-hoc-phan",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-hoc-phan-390.png",
+    "sha256": "bbd845dcdd18e2aa04ad5075b8b0150d134b1ef2320eb892b801f3221201903b",
+    "metrics": {
+      "path": "/quan-ly-hoc-phan",
+      "heading": "Quản lý học phần",
+      "length": 1062,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1203.859375
+        ],
+        [
+          "H1",
+          20,
+          97,
+          350,
+          33
+        ],
+        [
+          "FOOTER",
+          0,
+          1280.859375,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.08460019443431765,
+    "diff_sha256": "ba8d8a169e7fccc39c028f5aaf1e34e75ee6c50c396b52c5d442a1058cb3dab6",
+    "reference_sha256": "9d29e942520c247a1894fdd9bf5684cb777de090309257d3c7e55ecdf3b770c3",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-tai-lieu",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-tai-lieu-1440.png",
+    "sha256": "77596c32909526d096965ec678d393aa2302633186988ccafa82d8ff70ecdd68",
+    "metrics": {
+      "path": "/quan-ly-tai-lieu",
+      "heading": "Quản lý tài liệu",
+      "length": 1177,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "HEADER",
+          130,
+          131,
+          1180,
+          104
+        ],
+        [
+          "H1",
+          130,
+          153,
+          501.359375,
+          53
+        ],
+        [
+          "FORM",
+          143,
+          375,
+          754,
+          44
+        ],
+        [
+          "FOOTER",
+          0,
+          633,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0020416666666666665,
+    "diff_sha256": "48a7e94fe250821b19fd7eb36fe3b0441aaa28b09bd3ca6aee4edf822fa14cd3",
+    "reference_sha256": "18594e8100d954dd4fd8a9b2ccf4c87bbf6050ea2545236dbf0d1c831f90eb70",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-tai-lieu",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-tai-lieu-1366.png",
+    "sha256": "91f6fc8d206ee9fb6b17d236084e188f73d78e39b1459b243fd6e0a613725c96",
+    "metrics": {
+      "path": "/quan-ly-tai-lieu",
+      "heading": "Quản lý tài liệu",
+      "length": 1177,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "HEADER",
+          93,
+          131,
+          1180,
+          104
+        ],
+        [
+          "H1",
+          93,
+          153,
+          501.359375,
+          53
+        ],
+        [
+          "FORM",
+          106,
+          375,
+          754,
+          44
+        ],
+        [
+          "FOOTER",
+          0,
+          633,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.002516471449487555,
+    "diff_sha256": "95e3f9e97bc457f7ebad246aab97e4c42853631b94f4804be58a25819b89e92d",
+    "reference_sha256": "191c699fe5729b00d90a32b0782287475c68332348e45d39ea2f99ba10419534",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly-tai-lieu",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-tai-lieu-390.png",
+    "sha256": "0fc0f88dfe6064d7f3f54004c60c933b7e3ab39dbbf371f45b25447bcd7ac781",
+    "metrics": {
+      "path": "/quan-ly-tai-lieu",
+      "heading": "Quản lý tài liệu",
+      "length": 1063,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "HEADER",
+          16,
+          111,
+          358,
+          181
+        ],
+        [
+          "H1",
+          16,
+          133,
+          358,
+          38
+        ],
+        [
+          "FORM",
+          29,
+          626,
+          332,
+          44
+        ],
+        [
+          "FOOTER",
+          0,
+          1009,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.005489731437598736,
+    "diff_sha256": "a9f749a26a474f6a4eb40000ddf117f89f7461dc368284aab7315ea51a57457b",
+    "reference_sha256": "7e650733634f251ac16ad57d30ab62c0caeacee8c90071f540ed650d5671e333",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "sinh-cau-hoi",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "sinh-cau-hoi-1440.png",
+    "sha256": "cfd853080bcbf246030ae544a3e0be2d81a5d27b451653d5a519c65942f91efc",
+    "metrics": {
+      "path": "/sinh-cau-hoi",
+      "heading": "Trình sinh câu hỏi bằng AI",
+      "length": 1871,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          1290.53125
+        ],
+        [
+          "H1",
+          86.390625,
+          189.921875,
+          760,
+          42.328125
+        ],
+        [
+          "FORM",
+          86.390625,
+          445.703125,
+          509.71875,
+          893.828125
+        ],
+        [
+          "FOOTER",
+          0,
+          1387.53125,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03910493827160494,
+    "diff_sha256": "91a7ac2f2e897e3bace503a91cd470d1864b5ae279d57e591c66f30fbee0edf8",
+    "reference_sha256": "ca0c9a253652e597e493caeeadcfe5326db0d09c5b66057dd898ed3d47cf4401",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "sinh-cau-hoi",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "sinh-cau-hoi-1366.png",
+    "sha256": "4a64352d644d01ab49e1b1c794ca478604df6a3781041f6b7030a239a5ff989a",
+    "metrics": {
+      "path": "/sinh-cau-hoi",
+      "heading": "Trình sinh câu hỏi bằng AI",
+      "length": 1871,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          1310.53125
+        ],
+        [
+          "H1",
+          81.953125,
+          189.921875,
+          760,
+          42.328125
+        ],
+        [
+          "FORM",
+          81.953125,
+          445.703125,
+          483.015625,
+          913.828125
+        ],
+        [
+          "FOOTER",
+          0,
+          1407.53125,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03805591142020498,
+    "diff_sha256": "916408a3caf97438812a122963fcb7165552f01dcb94cfbb62899f63ee31a9b8",
+    "reference_sha256": "9aef9c87d4f8ded0463eae5fb3b0d2710c22fb25163394bef57e3bbc8b20e702",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "sinh-cau-hoi",
+    "w": 390,
+    "h": 844,
+    "screenshot": "sinh-cau-hoi-390.png",
+    "sha256": "6293a59fb7f420b92412af286e3f6f93347fd96d9f9776d3c7f2f918c81efce1",
+    "metrics": {
+      "path": "/sinh-cau-hoi",
+      "heading": "Trình sinh câu hỏi bằng AI",
+      "length": 1704,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1930.75
+        ],
+        [
+          "H1",
+          28,
+          153.921875,
+          334,
+          60.46875
+        ],
+        [
+          "FORM",
+          28,
+          413.84375,
+          334,
+          1107.046875
+        ],
+        [
+          "FOOTER",
+          0,
+          2007.75,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.07134828047150323,
+    "diff_sha256": "2cd5436066a0fc29cf952ad751e749e155924b0e3e3876d941475afe040c91b7",
+    "reference_sha256": "c99ec16c280c1dba41ac0aa334d1742473e191e2c6d3ee6cf5ef512f3973e226",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-1440.png",
+    "sha256": "aa2f952780b9d56c336894759ad8e7fabd4ba3ce868d890789e18c4b6c13641e",
+    "metrics": {
+      "path": "/quan-ly",
+      "heading": "Quản lý ngân hàng câu hỏi",
+      "length": 1403,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          838.90625
+        ],
+        [
+          "H1",
+          86.390625,
+          202,
+          560,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          935.90625,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.02898070987654321,
+    "diff_sha256": "a525dd580fe6f30a8d2b04a5c306fdab8e32f6aad347b1a82e111421d5078168",
+    "reference_sha256": "2c7035264883718043fa52cc0feb33faf41c55c4029a207cf7f9ac6a1dc39cda",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-1366.png",
+    "sha256": "e0e88dd6aea48f5d96e8315a06d20b7574cf6b4446c9e0b262f5395dd6fa7559",
+    "metrics": {
+      "path": "/quan-ly",
+      "heading": "Quản lý ngân hàng câu hỏi",
+      "length": 1403,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          838.90625
+        ],
+        [
+          "H1",
+          81.953125,
+          202,
+          560,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          935.90625,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.020685585956564178,
+    "diff_sha256": "284309a147b076f43ef1e6757b3f43ef061176b0af3738bb03215bee5c1edb48",
+    "reference_sha256": "9e8fd91b518f6a504c27f8ff0ebb8df2e8bbbfb3872a120e8dae2048d8743fa8",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "quan-ly",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-390.png",
+    "sha256": "30a4afd3c9240422bc8acf59e34880f2a01114b133472f49ee1a6df8e2312f0c",
+    "metrics": {
+      "path": "/quan-ly",
+      "heading": "Quản lý ngân hàng câu hỏi",
+      "length": 1289,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1702.390625
+        ],
+        [
+          "H1",
+          20,
+          166,
+          350,
+          32.640625
+        ],
+        [
+          "FOOTER",
+          0,
+          1779.390625,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.012033661441244379,
+    "diff_sha256": "116ef8f4967b4a84733ed2951f5f9fc0253d43a63d4b68dfa39ad2b6caed8d7f",
+    "reference_sha256": "1d2bf6a582afb47d1a43d649faaf691c15cce751428db37e35a444906703f71b",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "kiem-duyet",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "kiem-duyet-1440.png",
+    "sha256": "51996663b86f94a2ab155a18973bff0474e0c35686191e08a72040b4ae64c22d",
+    "metrics": {
+      "path": "/kiem-duyet",
+      "heading": "Kiểm duyệt câu hỏi",
+      "length": 1080,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          159,
+          303.09375,
+          37
+        ],
+        [
+          "NAV",
+          86.390625,
+          220,
+          1267.21875,
+          51
+        ],
+        [
+          "FOOTER",
+          0,
+          925,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.025100308641975308,
+    "diff_sha256": "64688f6843d82d1fca51249bac7025f436dfb9f6015131e7a19c68f26368822f",
+    "reference_sha256": "3118ed0c967dc49084fc6bda6d2e3c42e5dda5090ca90d489cc5212a70cfc7f1",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "kiem-duyet",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "kiem-duyet-1366.png",
+    "sha256": "5e9749468ffb9b86b13b3f77d8bb08e33a20fc1381932d79793281d9531d4516",
+    "metrics": {
+      "path": "/kiem-duyet",
+      "heading": "Kiểm duyệt câu hỏi",
+      "length": 1080,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          696
+        ],
+        [
+          "H1",
+          81.953125,
+          159,
+          303.09375,
+          37
+        ],
+        [
+          "NAV",
+          81.953125,
+          220,
+          1202.09375,
+          51
+        ],
+        [
+          "FOOTER",
+          0,
+          793,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.030063254941434848,
+    "diff_sha256": "b9951d8427d5d1d236acceee2b56652728189c10cd9b261a764317c5062f091a",
+    "reference_sha256": "db0aeee30ee3619256fd8b3112cf8199bf60db57713688665da7bad9dd6ef92d",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "kiem-duyet",
+    "w": 390,
+    "h": 844,
+    "screenshot": "kiem-duyet-390.png",
+    "sha256": "05cb14459e98f437900b878780529e7181f520b0cc3c00fd6b02255ff4650b98",
+    "metrics": {
+      "path": "/kiem-duyet",
+      "heading": "Kiểm duyệt câu hỏi",
+      "length": 966,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          798
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "NAV",
+          20,
+          229,
+          350,
+          51
+        ],
+        [
+          "FOOTER",
+          0,
+          875,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.06608336371369547,
+    "diff_sha256": "f32887512b81d924c76fc801b276d0bf58ea6d671160b5d157b185ce28deda57",
+    "reference_sha256": "e3b7b5fa5235210bb04971cb0186004b9256764e373efdfcd34af013a3638e38",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "tong-ket",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "tong-ket-1440.png",
+    "sha256": "5a4ce2b3fd628a205cbac1eb50600e4fe48028f633830c6b615b8f0b630837dc",
+    "metrics": {
+      "path": "/tong-ket",
+      "heading": "Bảng tổng kết câu hỏi",
+      "length": 1472,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          1049.609375
+        ],
+        [
+          "H1",
+          86.390625,
+          159,
+          536.140625,
+          37
+        ],
+        [
+          "TABLE",
+          107.390625,
+          446.609375,
+          1225.21875,
+          36
+        ],
+        [
+          "TABLE",
+          107.390625,
+          598.609375,
+          1225.21875,
+          36
+        ],
+        [
+          "TABLE",
+          107.390625,
+          731.609375,
+          1225.21875,
+          36
+        ],
+        [
+          "TABLE",
+          107.390625,
+          864.609375,
+          1225.21875,
+          36
+        ],
+        [
+          "TABLE",
+          107.390625,
+          997.609375,
+          1225.21875,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1146.609375,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.011,
+    "diff_sha256": "cd1c8fa2a2289deb2f5732a506ceebb1e6fa4535d90e3702a076aa98c68f7018",
+    "reference_sha256": "274fc93e9b4bce28133d179b66a8ba64f1a070e16bef65abcdc838063c9e8524",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "tong-ket",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "tong-ket-1366.png",
+    "sha256": "e65386a2999839e6150c36e0688db25181ba4d39b27f894a6a1881816b8b135f",
+    "metrics": {
+      "path": "/tong-ket",
+      "heading": "Bảng tổng kết câu hỏi",
+      "length": 1472,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          1049.609375
+        ],
+        [
+          "H1",
+          81.953125,
+          159,
+          536.140625,
+          37
+        ],
+        [
+          "TABLE",
+          102.953125,
+          446.609375,
+          1160.09375,
+          36
+        ],
+        [
+          "TABLE",
+          102.953125,
+          598.609375,
+          1160.09375,
+          36
+        ],
+        [
+          "TABLE",
+          102.953125,
+          731.609375,
+          1160.09375,
+          36
+        ],
+        [
+          "TABLE",
+          102.953125,
+          864.609375,
+          1160.09375,
+          36
+        ],
+        [
+          "TABLE",
+          102.953125,
+          997.609375,
+          1160.09375,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1146.609375,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.009895261408003904,
+    "diff_sha256": "aee9f2170213ec497e596a41654a9fbdc936023b8e4264652d18b117fc8c6cc5",
+    "reference_sha256": "6fa32e9dc2f7ad40e22cda38e4a58af452fc7a1eb0fb29f0925f8982d5ccf53d",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "tong-ket",
+    "w": 390,
+    "h": 844,
+    "screenshot": "tong-ket-390.png",
+    "sha256": "1d2ae0527742594334bdef3eb46082cad9f9267b8215573d0fbc36e80fccbca9",
+    "metrics": {
+      "path": "/tong-ket",
+      "heading": "Bảng tổng kết câu hỏi",
+      "length": 1358,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1347.21875
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "TABLE",
+          37,
+          700.21875,
+          800,
+          36
+        ],
+        [
+          "TABLE",
+          37,
+          868.21875,
+          800,
+          36
+        ],
+        [
+          "TABLE",
+          37,
+          1017.21875,
+          800,
+          36
+        ],
+        [
+          "TABLE",
+          37,
+          1166.21875,
+          800,
+          36
+        ],
+        [
+          "TABLE",
+          37,
+          1315.21875,
+          800,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1424.21875,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.011219467736055413,
+    "diff_sha256": "759ceb5cb427767f681c5e849facce8b1d68bb820fd0867d0b97fddc9e61eae1",
+    "reference_sha256": "30b441a588b89257539305f905c8d94f3df0dff8c87f574a0c9738f9e35a2ecc",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "lam-de-thi-1440.png",
+    "sha256": "1c34ed047ed27d9b600ddaaf3c6d501294574caa5ef14677be07118099ad2c22",
+    "metrics": {
+      "path": "/lam-de-thi",
+      "heading": "Danh sách đề thi",
+      "length": 1093,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          474.90625
+        ],
+        [
+          "H1",
+          86.390625,
+          202,
+          560,
+          44.15625
+        ],
+        [
+          "FORM",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "FOOTER",
+          0,
+          571.90625,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.0037731481481481483,
+    "diff_sha256": "0bb59baceb01737f0d05dcb9f12e29479f344a05d9277a6854a76af74e32db2e",
+    "reference_sha256": "1f512694e290edfb8005ce08d811aab9b8fdcf7d3602ab0903061de245bd0719",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "lam-de-thi-1366.png",
+    "sha256": "de665faa0e52038761463c0e4c1c8f3cfc8f03174f61ec1dfe3f04be8b8b0e36",
+    "metrics": {
+      "path": "/lam-de-thi",
+      "heading": "Danh sách đề thi",
+      "length": 1093,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          474.90625
+        ],
+        [
+          "H1",
+          81.953125,
+          202,
+          560,
+          44.15625
+        ],
+        [
+          "FORM",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "FOOTER",
+          0,
+          571.90625,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.004649752928257687,
+    "diff_sha256": "45f432b55bbfd59f55088853a70f72fe4917e27f08d1154916870d9981e319cd",
+    "reference_sha256": "54e2a3fde46505f2510aeaac51d8cd85976630941dbb9a59f1b68bcb4079c4ee",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi",
+    "w": 390,
+    "h": 844,
+    "screenshot": "lam-de-thi-390.png",
+    "sha256": "e9c9968577cddae46567da5ede92ba4925f4c8c65fc56955933feb6fae7c35be",
+    "metrics": {
+      "path": "/lam-de-thi",
+      "heading": "Danh sách đề thi",
+      "length": 979,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          458.265625
+        ],
+        [
+          "H1",
+          28,
+          166,
+          334,
+          32.640625
+        ],
+        [
+          "FORM",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "FOOTER",
+          0,
+          535.265625,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.012130878600072913,
+    "diff_sha256": "d3e2e26cb406fab1de890d88f462172a4553568995d3310d51d53f01f358ec53",
+    "reference_sha256": "5a13bb161a601933b499f17b68ad5064cc98e245628026a834bc2ea2a7a0ba59",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi/fixture",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "lam-de-thi-fixture-1440.png",
+    "sha256": "97480b891390bb466695a7381df44be724e9b3442ddfe884d992b7c7ddef5b64",
+    "metrics": {
+      "path": "/lam-de-thi/fixture",
+      "heading": "Đề thi",
+      "length": 1144,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          825.703125
+        ],
+        [
+          "H1",
+          86.390625,
+          178,
+          720,
+          30.703125
+        ],
+        [
+          "NAV",
+          86.390625,
+          268.703125,
+          220,
+          178
+        ],
+        [
+          "FORM",
+          355.390625,
+          536.703125,
+          973.21875,
+          253
+        ],
+        [
+          "FOOTER",
+          0,
+          922.703125,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.04625925925925926,
+    "diff_sha256": "e579846c2d18514eb9ef583614979ca0c6fc528b05f44c372f8a057c0df40c20",
+    "reference_sha256": "e3fab6fc401984b191d2eba055b29a0100963fcfde18e787c515e728eaf746e5",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi/fixture",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "lam-de-thi-fixture-1366.png",
+    "sha256": "f23ba4059ce03557d80bf052658dfeaa158b1c9af82e84c4868051e353ec955e",
+    "metrics": {
+      "path": "/lam-de-thi/fixture",
+      "heading": "Đề thi",
+      "length": 1144,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          825.703125
+        ],
+        [
+          "H1",
+          81.953125,
+          178,
+          720,
+          30.703125
+        ],
+        [
+          "NAV",
+          81.953125,
+          268.703125,
+          220,
+          178
+        ],
+        [
+          "FORM",
+          350.953125,
+          536.703125,
+          908.09375,
+          253
+        ],
+        [
+          "FOOTER",
+          0,
+          922.703125,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.036937797401171306,
+    "diff_sha256": "72913cc566165fc5eac43b36116cb5e95c2155fbedff50699a53982a810ca398",
+    "reference_sha256": "0ab75073b1e0e6cac35ff3b1dc620d7a8680de959377cd4b191f2b18139f4625",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lam-de-thi/fixture",
+    "w": 390,
+    "h": 844,
+    "screenshot": "lam-de-thi-fixture-390.png",
+    "sha256": "c6e368d3596a9a39065164d99fb0142d013e60af86d5c57d464b819125213e8e",
+    "metrics": {
+      "path": "/lam-de-thi/fixture",
+      "heading": "Đề thi",
+      "length": 1030,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          893.703125
+        ],
+        [
+          "H1",
+          28,
+          158,
+          334,
+          30.703125
+        ],
+        [
+          "NAV",
+          28,
+          248.703125,
+          334,
+          44
+        ],
+        [
+          "FORM",
+          45,
+          592.703125,
+          300,
+          253
+        ],
+        [
+          "FOOTER",
+          0,
+          970.703125,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.07013610402235995,
+    "diff_sha256": "b51f89b3d6fd977ec14482f3b766124c3c40fd33fdbbab815193d63f6e168ad5",
+    "reference_sha256": "ac6307f5cf0fba187d84d898d8765a2b3368ef827fb68267ba31e325105ac69d",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lich-cong-viec",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "lich-cong-viec-1440.png",
+    "sha256": "c71426a1cb7cbbb43a41f3d6bf346cb1e31b79d347821a2c23db137fde3510aa",
+    "metrics": {
+      "path": "/lich-cong-viec",
+      "heading": "Lịch công việc",
+      "length": 1213,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          97
+        ],
+        [
+          "NAV",
+          226,
+          27,
+          1024,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1440,
+          720.78125
+        ],
+        [
+          "H1",
+          86.390625,
+          153,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          817.78125,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.008179012345679013,
+    "diff_sha256": "004ded911207146d850fbef7710ed277a8912a0b7ed88c6a8be603fc8c42f34e",
+    "reference_sha256": "faa4b1b3329dc3a72e78e4df65e9bde50d6b5f5e2b0843dc61e1a3056d6b3053",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lich-cong-viec",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "lich-cong-viec-1366.png",
+    "sha256": "9e365c4d928fbca5f733fbd9ede756a0f15bf095e8a11e6c89358d83d59da335",
+    "metrics": {
+      "path": "/lich-cong-viec",
+      "heading": "Lịch công việc",
+      "length": 1213,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          97
+        ],
+        [
+          "NAV",
+          210,
+          27,
+          982,
+          42
+        ],
+        [
+          "MAIN",
+          0,
+          97,
+          1366,
+          720.78125
+        ],
+        [
+          "H1",
+          81.953125,
+          153,
+          720,
+          44.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          817.78125,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.006889793801854564,
+    "diff_sha256": "dee568dfae940efc5542d6c0510e43a8c29ef46dd10feb49ac478bf9a0326c97",
+    "reference_sha256": "a7fbf8c66f89210dddf98ebf5b113f2c0a201df98ffadba17646cd22dccfee4b",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Teacher",
+    "name": "lich-cong-viec",
+    "w": 390,
+    "h": 844,
+    "screenshot": "lich-cong-viec-390.png",
+    "sha256": "b1081b9bd4da9c0a4acb77b13eaf03d51b6fd4bb2dbeaf659e2c68a48bd7dcad",
+    "metrics": {
+      "path": "/lich-cong-viec",
+      "heading": "Lịch công việc",
+      "length": 1099,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          859.265625
+        ],
+        [
+          "H1",
+          20,
+          117,
+          350,
+          32.640625
+        ],
+        [
+          "FOOTER",
+          0,
+          936.265625,
+          390,
+          1014.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.04167578077530684,
+    "diff_sha256": "a67aa52af694ee80263af69debc3822ee1401f359ad6902ae82921aaca0ddde2",
+    "reference_sha256": "391ead768152d24481b5f272f7017f2f4c34c1db2339cbee29b981fabc6ae7c2",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "tong-quan",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "tong-quan-1440.png",
+    "sha256": "7c19c43f4dd0d6d8912f6df38f3b2c154bbda49487e5757829cea49114dce847",
+    "metrics": {
+      "path": "/tong-quan",
+      "heading": "Tổng quan vận hành",
+      "length": 1265,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          882.609375
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          521.609375,
+          37
+        ],
+        [
+          "FORM",
+          109.390625,
+          451.609375,
+          1221.203125,
+          64
+        ],
+        [
+          "TABLE",
+          109.390625,
+          531.609375,
+          1221.203125,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          959.609375,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.05084645061728395,
+    "diff_sha256": "a347e3fe0020cd01e631eea37cc9d4767b0742c04b786a5e3baccd0b833efb5a",
+    "reference_sha256": "dfcf554dc2556397abad931b67bdc1a6f153d588aaf00ec1d85a2a8cb91e64be",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "tong-quan",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "tong-quan-1366.png",
+    "sha256": "2a68a30a672602741e610e4198c8ec8a476b8f0eb6826e9f00120b448fc94ccd",
+    "metrics": {
+      "path": "/tong-quan",
+      "heading": "Tổng quan vận hành",
+      "length": 1265,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          882.609375
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          521.609375,
+          37
+        ],
+        [
+          "FORM",
+          104.953125,
+          451.609375,
+          1156.09375,
+          64
+        ],
+        [
+          "TABLE",
+          104.953125,
+          531.609375,
+          1156.09375,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          959.609375,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.049043550207418254,
+    "diff_sha256": "c40a50b0dbb691e2c6b214b0a81041d9f867f47ad66bc3e16861d8110d9c99f1",
+    "reference_sha256": "8f571236d8c439cbd725138ccf1300b0eb2bb66ed7fa7cfa145601eb25880338",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "tong-quan",
+    "w": 390,
+    "h": 844,
+    "screenshot": "tong-quan-390.png",
+    "sha256": "e2aab91893056238ccb36700bc9386ae23c4efd48833ada304dd151dd39c7ce4",
+    "metrics": {
+      "path": "/tong-quan",
+      "heading": "Tổng quan vận hành",
+      "length": 1265,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1487.21875
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "FORM",
+          37,
+          929.21875,
+          316,
+          138
+        ],
+        [
+          "TABLE",
+          37,
+          1083.21875,
+          760,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1564.21875,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.05657127232956617,
+    "diff_sha256": "d2f69135919ef894207557c4ee85164e40269bdda8279a42432c4cd05be548b1",
+    "reference_sha256": "d610ffc25f74a2fd1552375fd11f17568445a05029d5e74ef53b420db9ade69c",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "nhat-ky-he-thong",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "nhat-ky-he-thong-1440.png",
+    "sha256": "d68bbecaba66d1a159b5d857d94352c395dad87d7cae6f2eaf5425c8b21e4b4e",
+    "metrics": {
+      "path": "/nhat-ky-he-thong",
+      "heading": "Nhật ký hệ thống",
+      "length": 1207,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          515.328125,
+          37
+        ],
+        [
+          "TABLE",
+          107.390625,
+          502.609375,
+          871.21875,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          905,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.005479166666666667,
+    "diff_sha256": "c36f54abbf96c826f4bdffb8ca9a4e20fcc508348cf71271a19c230b829ce31d",
+    "reference_sha256": "a5490e2c382971eb9a4e026bffa5caf43a89d38294bd5b2145cceed5187fcc26",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "nhat-ky-he-thong",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "nhat-ky-he-thong-1366.png",
+    "sha256": "854e27ddbd16653a9dd4d6f1977410d96789d46092267c41c098dd426a75df1a",
+    "metrics": {
+      "path": "/nhat-ky-he-thong",
+      "heading": "Nhật ký hệ thống",
+      "length": 1207,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          716.609375
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          515.328125,
+          37
+        ],
+        [
+          "TABLE",
+          102.953125,
+          502.609375,
+          806.09375,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          793.609375,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.006715356576378721,
+    "diff_sha256": "917e1ec03057210a842775c889577a50395604be7cea5fd1043801c6ccfd0208",
+    "reference_sha256": "d5859fea9899e6b7a25d5f694ef56a54a463267d896172219265037befb83f1c",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "nhat-ky-he-thong",
+    "w": 390,
+    "h": 844,
+    "screenshot": "nhat-ky-he-thong-390.png",
+    "sha256": "b2fb3e48108eb5430735243ed2b90779b7f63d07e1ea116621fbd0c8fab546c8",
+    "metrics": {
+      "path": "/nhat-ky-he-thong",
+      "heading": "Nhật ký hệ thống",
+      "length": 1207,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1393.21875
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "TABLE",
+          37,
+          1059.21875,
+          800,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1470.21875,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.009955644671284482,
+    "diff_sha256": "4f67059e0566a7c7c94751df1ef36a3de976f87c06c9f3e0171e33b49139e5b7",
+    "reference_sha256": "16c6cd350fdc0bcca819173d7975c37a95cf3cace5faf4aeccdafa0d5da6b589",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "duyet-ai",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "duyet-ai-1440.png",
+    "sha256": "10f8f46a699c186f80cdc034ef63bd63ae4176ec96004a18327dc9a5e44cfaad",
+    "metrics": {
+      "path": "/duyet-ai",
+      "heading": "Giám sát AI kiểm định",
+      "length": 1075,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          680,
+          37
+        ],
+        [
+          "FOOTER",
+          0,
+          905,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.017417438271604937,
+    "diff_sha256": "037c5ca795fcf245efe7a0c088c6c4af830409e8b3da6dbd2abf53cf86b976af",
+    "reference_sha256": "fab668c5df212935bc8fc8be8d8392198bff581d7ec0ca1c2af62ef578af0b2e",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "duyet-ai",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "duyet-ai-1366.png",
+    "sha256": "4db08d513208437b1a42a05c3e791c59b3ed72c643728a3a63ab483f615728bf",
+    "metrics": {
+      "path": "/duyet-ai",
+      "heading": "Giám sát AI kiểm định",
+      "length": 1075,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          696
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          680,
+          37
+        ],
+        [
+          "FOOTER",
+          0,
+          773,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.021008723767691556,
+    "diff_sha256": "37914b116c75acc895bb3bd836294ae56079e066aaf507872cbd01ecef3b08d6",
+    "reference_sha256": "d368e55e08960bbf081f9abd1279da8b8941b8e3d9ff7bf8bfeaa61bb06207da",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "duyet-ai",
+    "w": 390,
+    "h": 844,
+    "screenshot": "duyet-ai-390.png",
+    "sha256": "fc074d7b6250de6c70b4ed53d6dc8aecf6efaa504be44de2b11d2e421ea3a3ca",
+    "metrics": {
+      "path": "/duyet-ai",
+      "heading": "Giám sát AI kiểm định",
+      "length": 1075,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          907.828125
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "FOOTER",
+          0,
+          984.828125,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.05493984688297485,
+    "diff_sha256": "e383ef202351ca8b326afc25d275e761a5c2658a3fd1e3ab98eb2ee58857c4ce",
+    "reference_sha256": "0277107542d88fbe3383e81f31ee6f9ebed391a4a75c89c172dbfe5e171e094a",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "danh-muc",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "danh-muc-1440.png",
+    "sha256": "c008d34848d0a1129525164a04a0d11f259d2f3d2a41165d80d42754556b612e",
+    "metrics": {
+      "path": "/danh-muc",
+      "heading": "Cấu hình dữ liệu nền",
+      "length": 1220,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          1227.46875
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          366.0625,
+          37
+        ],
+        [
+          "FORM",
+          110.390625,
+          456,
+          597.609375,
+          133.15625
+        ],
+        [
+          "FORM",
+          110.390625,
+          677.734375,
+          597.609375,
+          133.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          1304.46875,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.06662037037037037,
+    "diff_sha256": "37ace7b09819b391d5fa04db9ea6c81b8c874f79f7cdbc5679eb4aa1ff4ec689",
+    "reference_sha256": "7c9e1754959f73ace26283fc492d1bb27b4c277d08a520e26bb994688e256d92",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "danh-muc",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "danh-muc-1366.png",
+    "sha256": "c9171a28a7aee440d5bd23e2a7c7f2d24c02e489bc4163713fe696af8eb40729",
+    "metrics": {
+      "path": "/danh-muc",
+      "heading": "Cấu hình dữ liệu nền",
+      "length": 1220,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          1227.46875
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          366.0625,
+          37
+        ],
+        [
+          "FORM",
+          105.953125,
+          456,
+          565.046875,
+          133.15625
+        ],
+        [
+          "FORM",
+          105.953125,
+          677.734375,
+          565.046875,
+          133.15625
+        ],
+        [
+          "FOOTER",
+          0,
+          1304.46875,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.06281455893118594,
+    "diff_sha256": "b79fbe4dd6726dd408d61f302bce7d84848f4a3b5a4aed8e0c82fdc663cde4a3",
+    "reference_sha256": "f106a7af06bca54aa355aaa14f6c9ef08d823b4db2608af19c725197e2d19f0d",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "danh-muc",
+    "w": 390,
+    "h": 844,
+    "screenshot": "danh-muc-390.png",
+    "sha256": "6baf38b7b8e8a58aa9f192b86ac1e7e368555b0594edafaf078c3055a01dd27b",
+    "metrics": {
+      "path": "/danh-muc",
+      "heading": "Cấu hình dữ liệu nền",
+      "length": 1220,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1780.359375
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "FORM",
+          38,
+          740,
+          314,
+          228.3125
+        ],
+        [
+          "FORM",
+          38,
+          1056.890625,
+          314,
+          228.3125
+        ],
+        [
+          "FOOTER",
+          0,
+          1857.359375,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.08123708834609308,
+    "diff_sha256": "f63aa980f07e9bf6eb52a2fc64dbc46010a3abfc540cee725578ed23d3c69f7e",
+    "reference_sha256": "a704f308ead089eb8d8603cfd787a90bdac7efac09a95490f4539bc102a3cbf5",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-nguoi-dung",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-nguoi-dung-1440.png",
+    "sha256": "dc4a79eb09ed5a9c793f0e6abbca1dc149b2a79a5a0f3fb99cedd68da381ab26",
+    "metrics": {
+      "path": "/quan-ly-nguoi-dung",
+      "heading": "Quản lý người dùng",
+      "length": 1162,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          754.109375,
+          37
+        ],
+        [
+          "TABLE",
+          107.390625,
+          558.484375,
+          871.21875,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          905,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.011374228395061728,
+    "diff_sha256": "8cb298e83e0c82ab50c7d38470b8091d6f4def6cf09bff4b4ade215065e3e8c1",
+    "reference_sha256": "8d4a35dcfce945be57fcd7d7b18bcd6196a51536dbc0f223de54ee164904f582",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-nguoi-dung",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-nguoi-dung-1366.png",
+    "sha256": "fbec30decab4999089805c894350a44c2fe4456fac23f85f3ef2b34e2655a50d",
+    "metrics": {
+      "path": "/quan-ly-nguoi-dung",
+      "heading": "Quản lý người dùng",
+      "length": 1162,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          772.484375
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          714.859375,
+          37
+        ],
+        [
+          "TABLE",
+          102.953125,
+          558.484375,
+          806.09375,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          849.484375,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.014121789592484139,
+    "diff_sha256": "4247fe542b41f64e370203a6e65358781fa74349763ba3553852a35b84421a1a",
+    "reference_sha256": "a1b5efc3125a730e6b9b0b352220e5520163c5f71fc2d829f82c725b16ecda47",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-nguoi-dung",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-nguoi-dung-390.png",
+    "sha256": "299f53540f3c22ac6f76001b76bcd386d6c52de2a9d0ac148f17f13fb4ee428a",
+    "metrics": {
+      "path": "/quan-ly-nguoi-dung",
+      "heading": "Quản lý người dùng",
+      "length": 1162,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1024.828125
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "TABLE",
+          37,
+          834.828125,
+          760,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1101.828125,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.1251458257382428,
+    "diff_sha256": "818879f82d00ce47a19fd5e9d1a61da23646a61428d79569ef221f638043616e",
+    "reference_sha256": "34f14dd1fa60b1aa6440e4cac97dbec84174c5e41e38804188157e812e44400b",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-moodle",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-moodle-1440.png",
+    "sha256": "b07ed7523ad25028685c9c6791fec3ddf9ee730a6e6b45f0df8403ee1bff92b2",
+    "metrics": {
+      "path": "/quan-ly-moodle",
+      "heading": "Kết nối Moodle",
+      "length": 1250,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          428.203125,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          905,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.02974151234567901,
+    "diff_sha256": "491c2e969d06cd9bb6a00cd50c59af7297791bfcd003bed946ed6142b2741cec",
+    "reference_sha256": "8228b1b0e40bf3ba4b77f5900af39d27225c9af9448167537945ff0f519b7b88",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-moodle",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-moodle-1366.png",
+    "sha256": "54bd72f6bee02c29bbbfd2fa59b604bcc2d3968b0e8ddef3ebc85a8722ce4718",
+    "metrics": {
+      "path": "/quan-ly-moodle",
+      "heading": "Kết nối Moodle",
+      "length": 1250,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          778.265625
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          428.203125,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          855.265625,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.03180286115178136,
+    "diff_sha256": "2d86a463fb910445adff01f2726d1994efd2cb6b9f395c6d0d2580e2a605678a",
+    "reference_sha256": "b9ec0d8902ed33f91515d63774d77622dcc35edbc1165228451c1a0f3f55e31e",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-moodle",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-moodle-390.png",
+    "sha256": "50ad31be432ea3dc1b40392f60507cd45f666d6faeae6b6d7504afeb5e9eb9f8",
+    "metrics": {
+      "path": "/quan-ly-moodle",
+      "heading": "Kết nối Moodle",
+      "length": 1250,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1096.203125
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          28
+        ],
+        [
+          "FOOTER",
+          0,
+          1173.203125,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.15075039494470774,
+    "diff_sha256": "9eb8972bc4d31685e111b6c5dc4b17477d3a0836e8a53194eb6fafde446f9478",
+    "reference_sha256": "91241efa99c8d9e4cc7eb16a5484a7275f98ed7534df1f5b0aec820d76a83b74",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-job",
+    "w": 1440,
+    "h": 900,
+    "screenshot": "quan-ly-job-1440.png",
+    "sha256": "7954733379692fdf19b647d15a0e3e150c363f627d5ad3efd9e1463d9144a257",
+    "metrics": {
+      "path": "/quan-ly-job",
+      "heading": "Hàng đợi hệ thống",
+      "length": 1251,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1440,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1440,
+          828
+        ],
+        [
+          "H1",
+          86.390625,
+          139,
+          431.9375,
+          37
+        ],
+        [
+          "TABLE",
+          107.390625,
+          536.875,
+          871.21875,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          905,
+          1440,
+          458.3125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.006746141975308642,
+    "diff_sha256": "38ae467d36e751fe29c5fe42a4e09dc48f28738a73402d956800e3b114685af9",
+    "reference_sha256": "fc3b4c5f5383ae91ef8c03012f55c866a1c0501af631bfe31673cd6f3d122620",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-job",
+    "w": 1366,
+    "h": 768,
+    "screenshot": "quan-ly-job-1366.png",
+    "sha256": "7c6efe98250e1b761f18ffa2ca0522ee59d35832f616e73ccf0d95e8ddf78a44",
+    "metrics": {
+      "path": "/quan-ly-job",
+      "heading": "Hàng đợi hệ thống",
+      "length": 1251,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          1366,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          1366,
+          750.875
+        ],
+        [
+          "H1",
+          81.953125,
+          139,
+          431.9375,
+          37
+        ],
+        [
+          "TABLE",
+          102.953125,
+          536.875,
+          806.09375,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          827.875,
+          1366,
+          468.375
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.008437805026842361,
+    "diff_sha256": "fedc3c6d7df7562c66bbcdf27b952b7d6b998364c225d6eb789b1527a60bfd97",
+    "reference_sha256": "9e6d5fcfc8353b65637af428f389e85c59851931ccb98d7714af7e1f6b552f75",
+    "axe": [],
+    "tab": "A"
+  },
+  {
+    "browser": "149.0.7827.55",
+    "role": "Admin",
+    "name": "quan-ly-job",
+    "w": 390,
+    "h": 844,
+    "screenshot": "quan-ly-job-390.png",
+    "sha256": "964e15da0b6b74604c768090fe52fd6b87e801c8182e3d35623855bbf9037fab",
+    "metrics": {
+      "path": "/quan-ly-job",
+      "heading": "Hàng đợi hệ thống",
+      "length": 1251,
+      "overflow": 0,
+      "regions": [
+        [
+          "HEADER",
+          0,
+          0,
+          390,
+          77
+        ],
+        [
+          "NAV",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "MAIN",
+          0,
+          77,
+          390,
+          1581.21875
+        ],
+        [
+          "H1",
+          20,
+          123,
+          350,
+          29
+        ],
+        [
+          "TABLE",
+          37,
+          1247.21875,
+          800,
+          36
+        ],
+        [
+          "FOOTER",
+          0,
+          1658.21875,
+          390,
+          984.328125
+        ]
+      ]
+    },
+    "errors": [],
+    "changed_fraction": 0.005301373192368453,
+    "diff_sha256": "93caccd3cbd551d4b482f94d77b269600fba2573fab8bfa4da008d94265bb695",
+    "reference_sha256": "5476db362a944cd0977f8b9d2d5195dd1557620785886c8219cba5ae68fbdef9",
+    "axe": [],
+    "tab": "A"
+  }
+]

@@ -1,18 +1,11 @@
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Môi trường ảo
-.env
+.pytest_cache/
+.ruff_cache/
 .venv/
 venv/
-env/
-firebase-service-account.json
-
-# Dữ liệu sẽ ánh xạ volume
 data/
-chroma_data/
-
-# Cache/log local
-.pytest_cache/
+.env
+firebase-service-account.json
+tests/
 *.log

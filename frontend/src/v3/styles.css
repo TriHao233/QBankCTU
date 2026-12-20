@@ -1,0 +1,67 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./index.css";
+@import "./css/shared.css";
+@import "./css/admin-shared.css";
+@import "./css/system-responsive.css";
+@import "./css/body-background.css";
+.initials {display:inline-grid;place-items:center;background:#0c78d4;color:white;font-weight:700;}
+:focus-visible {outline: 3px solid #1474c0; outline-offset:3px;}
+.navbar :focus-visible {outline-color:white;}
+
+/* Keep the historical hierarchy and improve keyboard and text contrast. */
+.app-shell :is(.wf-chunk-tag,.wf-params dt,.solution-num,.research-en,
+.info-card .info-label,.info-card small,.info-card a,.profile-role-badge,.field-hint,
+.generate-page .gen-step-label,.info-list-label),body .register-page .divider>span, body :is(.login-page,.register-page) .form-link {
+  color:#075998!important;
+}
+body :is(.login-page,.register-page) .btn-submit {background:#006ab0;}
+.qb-form :is(input:not([type=checkbox]),select,textarea),.qb-row select{
+  border:1px solid #bdd5ed;border-radius:8px;padding:9px 12px;font:inherit;
+  max-width:100%;background-color:#fff;color:#16385c;
+}
+.qb-form label {display:grid;gap:6px;font-size:.9rem;margin:10px 0;}
+.qb-form,.qb-table {padding:20px;max-width:100%;margin-block:12px;}
+.qb-detail {white-space:pre-wrap;word-break:break-word;}
+.qb-row {display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #e2edf8;overflow-wrap:anywhere;}
+.qb-row h3 {width:100%;font-size:1rem;}
+.qb-row a,.jobs-table button {color:#005bac;text-decoration:underline;}
+.qb-row button,.jobs-table button {background:white;cursor:pointer;border:none;}
+.job-detail-panel,.overview-panel,.review-layout>div,.exam-card {overflow-wrap:anywhere;min-width:0;}
+.profile-side h2,.list-card-title h2,.calendar-main h2,.moodle-form-panel h2 {font-size:1.05rem;color:var(--navy);font-family:'Fraunces',serif;}
+.task-calendar-page .calendar-side .btn--primary,.manage-page .side-card .btn--outline {width:100%;}
+.manage-page .manage-side {display:grid;gap:20px;align-content:start;}
+[aria-pressed=true]:is(.summary-tile,.subject-stat) {border-color:var(--primary);}
+button:not(:disabled) {cursor:pointer;}
+
+.qb-response {display:grid;gap:12px;color:#14365e;line-height:1.6;}
+.qb-response summary {color:#005bac;cursor:pointer;}
+.qb-response h3 {font-family:'Fraunces',serif;font-size:1.05rem;}
+.qb-response ol {padding-inline-start:1.6rem;list-style:decimal;}
+.qb-response blockquote,.qb-option {background:#f6faff;border:1px solid #d5e6f8;border-radius:10px;padding:12px;white-space:pre-wrap;}
+.qb-option--answer {background:#eafaf5;border-color:#87cdb3;color:#14614a;}
+.qb-meta,.qb-option p {font-size:.86rem;}
+
+.app-shell :is(.calendar-tab--active,.profile-tab--active,.builder-step--active) {color:#005298!important;}
+.exam-list-page dialog {margin:auto;max-width:min(460px,94vw);width:100%;border:0;border-radius:16px;padding:0;}
+.exam-list-page dialog::backdrop {background:rgba(0,37,79,.45);}
+
+.generate-page .upload-drop {position:relative;}
+.generate-page .upload-drop .file-picker {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.generate-page .upload-drop:focus-within {outline:3px solid #1474c0;outline-offset:3px;}
+
+.generate-page dialog.preset-dialog:not([open]) {display:none;}
+.generate-page dialog.preset-dialog {margin:auto;width:min(560px,94vw);}
+.generate-page dialog.preset-dialog::backdrop {background:rgba(0,37,79,.45);}
+.generate-page .gen-form-card,.generate-page .gen-status-text {min-width:0;overflow-wrap:anywhere;}
+.generate-page .field-select {max-width:100%;}
+
+.manage-page .toolbar-toggle {color:#005295;}
+.manage-page .coverage-grid[hidden] {display:none;}
+.manage-page .coverage-panel-header span,.manage-page .list-card-title span,
+.manage-page .coverage-empty {color:#40566a;}
+
+.admin-moodle-page .moodle-form-panel .qb-form {margin:0;padding:0;}
+.admin-moodle-page .moodle-form-panel .qb-form select {min-width:0;width:100%;}
+.admin-moodle-page .moodle-form-panel .qb-form p {color:#3c536e;font-size:.9rem;line-height:1.55;}
+.admin-moodle-page .moodle-summary button[aria-pressed=true] {border-color:#005bac;}

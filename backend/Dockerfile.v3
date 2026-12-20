@@ -1,0 +1,42 @@
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+LABEL org.opencontainers.image.version="3.1.0"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/app/.cache/huggingface \
+    SENTENCE_TRANSFORMERS_HOME=/app/.cache/huggingface
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpq5 \
+        ca-certificates \
+        curl \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && adduser --disabled-password --gecos "" appuser
+
+COPY requirements.v3.txt .
+RUN pip install --no-cache-dir --timeout 300 --retries 5 -r requirements.v3.txt
+
+COPY --chown=appuser:appuser alembic.ini main.py ./
+COPY --chown=appuser:appuser v3_alembic ./v3_alembic
+COPY --chown=appuser:appuser v3_platform ./v3_platform
+COPY --chown=appuser:appuser core ./core
+COPY --chown=appuser:appuser modules ./modules
+COPY --chown=appuser:appuser scripts ./scripts
+
+RUN mkdir -p /app/artifacts /app/.cache/huggingface \
+    && chown -R appuser:appuser /app/artifacts /app/.cache/huggingface
+
+ENV SENTENCE_TRANSFORMERS_HOME=/app/.cache/huggingface/hub \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "--no-access-log", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> BLUEPRINT_DRAFT
+    BLUEPRINT_DRAFT --> INFEASIBLE : Insufficient COMPLETE items or conflicting quotas
+    INFEASIBLE --> BLUEPRINT_DRAFT : Adjust quotas / add approved questions
+    BLUEPRINT_DRAFT --> ASSEMBLED_SNAPSHOT : assemble_exam_from_bank() FEASIBLE
+    ASSEMBLED_SNAPSHOT --> VARIANTS_GENERATED : generate_multi_code_variants() Safe Shuffle
+    ASSEMBLED_SNAPSHOT --> EXPORTED : export_exam() Compatible
+    VARIANTS_GENERATED --> EXPORTED : export_exam() Compatible
+    VARIANTS_GENERATED --> EXPORT_BLOCKED_INCOMPATIBLE : Target format incompatible (e.g. TYPE-06 -> GIFT)
+    EXPORT_BLOCKED_INCOMPATIBLE --> VARIANTS_GENERATED : Choose compatible format (PDF/DOCX)
+    EXPORTED --> ARCHIVED : Exam cycle closed

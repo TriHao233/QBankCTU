@@ -1,0 +1,38 @@
+--- a/backend/modules/generation/generator_v3.py
++++ b/backend/modules/generation/generator_v3.py
+@@ -131,26 +131,7 @@
+             f"Xuất JSON hợp lệ theo đúng schema yêu cầu.\n\n"
+             f"<EVIDENCE>\n{evidence_block}\n</EVIDENCE>"
+         )
+-    if language == "en":
+-        user_prompt += ("\nEND OF SOURCE. Output language is English even when the source is Vietnamese. "
+-                        "Translate the concept, stem, choices, rationale and explanation to English. "
+-                        "Keep technical identifiers, quantities, units and evidence handles unchanged.")
+     return system_prompt, user_prompt
+-
+-
+-def clear_language_mismatch(stem: str, requested: QuestionLanguage) -> bool:
+-    """Reject clear cross-language prose, ignoring quoted examples. Never infer correctness from this guard."""
+-    text = unicodedata.normalize("NFC", stem).casefold()
+-    text = re.sub(r'["“‘][^"”’\n]*["”’]', " ", text)
+-    words = re.findall(r"[^\W\d_]+", text)
+-    vi = set("của có nào trong các những là và một được để không đúng sai với khi về sau gì hãy chọn này cho".split())
+-    en = set("the which what is are that this these those of in with for and does not following why how".split())
+-    vi_count = len(vi.intersection(words))
+-    en_count = len(en.intersection(words))
+-    if requested == "en":
+-        return vi_count >= 3 and vi_count > en_count and any(not w.isascii() for w in words if w in vi)
+-    return requested == "vi" and en_count >= 4 and vi_count == 0
+-
+ 
+ 
+ def normalize_stem(text: str) -> str:
+@@ -390,8 +371,6 @@
+ 
+         try:
+             question = _QUESTION_ADAPTER.validate_python(payload)
+-            if clear_language_mismatch(question.stem, language):
+-                raise ValueError(f"Stem conflicts with requested language {language}")
+         except Exception as exc:
+             return GenerationOutcome(
+                 blueprint_item_id=item.blueprint_item_id,

@@ -1,0 +1,13 @@
+flowchart TD
+    BP["Exam Blueprint (Subject, Count, Total Score, Quotas: Type/Bloom/CLO/Diff)"]
+    Pool["Lọc Pool: Chỉ lấy COMPLETE + ACTIVE + Quyền hợp lệ"]
+    Sel["Constraint-Based Selection (Thỏa Quotas + Chống trùng + Anti-Clueing)"]
+    Feas{"Đủ điều kiện khả thi?"}
+    Inf["Trả INFEASIBLE + Danh sách ràng buộc thiếu"]
+    Snap["Đóng băng ExamSnapshotItem (Deep Immutable Copy) + Chuẩn hóa tổng điểm"]
+    Shuf["Tạo nhiều mã đề (Safe Shuffle: tôn trọng shuffle_locked & positional refs)"]
+    Map["Lưu question_permutation, option_permutation, remapped_answer_key"]
+
+    BP --> Pool --> Sel --> Feas
+    Feas -->|"Không"| Inf
+    Feas -->|"Có"| Snap --> Shuf --> Map

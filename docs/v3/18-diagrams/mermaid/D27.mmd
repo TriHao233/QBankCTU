@@ -1,0 +1,12 @@
+flowchart LR
+    Q["Draft Question (Model A)"]
+    G{"Cross-Family Guard"}
+    S1["Stage 1: Deterministic & SymPy"]
+    S2["Stage 2: Blind Solver (Model B)"]
+    S3["Stage 3: Independent CRAG Evidence"]
+    S4["Stage 4: Response & Distractor Check"]
+    S5["Stage 5: Pedagogical QQAF (Model B)"]
+    S6["Stage 6: Backend Scoring & Hard Gate"]
+    Rep["EvaluationReport (71 Criteria + Decision)"]
+
+    Q --> G --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> Rep

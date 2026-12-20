@@ -1,0 +1,15 @@
+flowchart TD
+    Rep["EvaluationReport (NEEDS_REVISION + Structured Issues)"]
+    ChkR{"round <= max_rounds (2)?"}
+    Plan["select_remediation_plan() -> 11 Targeted Actions (VD: REGENERATE_DISTRACTOR, REWRITE_STEM...)"]
+    RepAct["Targeted Repair -> Tạo QuestionVersion mới (v+1, DRAFT, bất biến)"]
+    ReEval["Chạy lại toàn bộ 6-Stage Independent Evaluator"]
+    Ver{"AI_VERIFIED?"}
+    DoneOk["Sẵn sàng cho Human Review (AI_VERIFIED)"]
+    DoneFail["Chuyển AI_FAILED (Lưu lý do; Không vào hàng đợi duyệt; Chờ GV can thiệp)"]
+
+    Rep --> ChkR
+    ChkR -->|"Không (Hết 2 vòng)"| DoneFail
+    ChkR -->|"Có"| Plan --> RepAct --> ReEval --> Ver
+    Ver -->|"Có"| DoneOk
+    Ver -->|"Không"| Rep

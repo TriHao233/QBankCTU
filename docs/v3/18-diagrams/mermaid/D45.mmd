@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant T as Giảng viên
+    participant Ex as Exam Assembly Service
+    participant Bank as Official Question Bank
+
+    T->>Ex: assemble_exam_from_bank(ExamBlueprintRequest)
+    Ex->>Bank: query_official_bank(COMPLETE + ACTIVE + authorized_subjects)
+    Bank-->>Ex: Eligible Approved Snapshots
+    Ex->>Ex: Select satisfying quotas + Anti-Clueing + Normalize Total Score
+    Ex->>Ex: Deep Copy ExamSnapshotItems (Immutable)
+    T->>Ex: generate_multi_code_variants(base_exam, [M101, M102])
+    Ex->>Ex: Safe Shuffle (Honor shuffle_locked & positional guards) + Compute Answer Bijection
+    Ex-->>T: Assembled Variants (empirical_equivalence_verified=False)

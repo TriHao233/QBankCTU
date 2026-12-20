@@ -1,0 +1,26 @@
+flowchart TD
+    Q["Câu hỏi AI_VERIFIED trong hàng đợi duyệt"]
+    Auth{"Teacher thuộc học phần & thỏa SoD Policy (Không phải Admin)?"}
+    Deny["403 Forbidden (ReviewAuthorizationError)"]
+    Claim{"Claim với expected_version (Optimistic Lock)?"}
+    Conf["409 Conflict (Đã có người nhận hoặc version cũ)"]
+    Inspect["Hiển thị câu hỏi, nguồn highlight, đáp án, giải thích, báo cáo QQAF 71"]
+    Dec{"Quyết định của Giảng viên"}
+    Chk{"Đủ 7/7 checklist bắt buộc & 0 lỗi CRITICAL?"}
+    Block["Chặn phê duyệt (StateTransitionError)"]
+    Comp["Chuyển COMPLETE + Bank Entry ACTIVE + Lưu HumanReviewRecord"]
+    Rev["Chuyển NEEDS_REVISION (Ghi lý do)"]
+    Rej["Chuyển REJECTED (Ghi lý do)"]
+    Rel["Release Claim -> Quay lại AI_VERIFIED"]
+
+    Q --> Auth
+    Auth -->|"Không"| Deny
+    Auth -->|"Có"| Claim
+    Claim -->|"Xung đột"| Conf
+    Claim -->|"Thành công"| Inspect --> Dec
+    Dec -->|"Approve"| Chk
+    Chk -->|"Thiếu / Còn Critical"| Block
+    Chk -->|"Đủ điều kiện"| Comp
+    Dec -->|"Request Revision"| Rev
+    Dec -->|"Reject"| Rej
+    Dec -->|"Release"| Rel

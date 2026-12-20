@@ -1,0 +1,20 @@
+flowchart TD
+    C["Claim cần xác minh + Authorized RetrievalScope"]
+    Ret["Hybrid RAG Retrieve (Loop 1)"]
+    Ass{"Đánh giá bằng chứng"}
+    Suf["SUFFICIENT (Đủ bằng chứng, không mâu thuẫn)"]
+    Con["CONTRADICTORY (Mâu thuẫn cực tính / số liệu trực tiếp)"]
+    Bud{"Còn budget (loop < max_loops=2) & còn missing_terms?"}
+    SubQ["Tạo truy vấn bổ sung từ missing_terms (Trong cùng Scope)"]
+    EndLow{"Coverage >= 0.25?"}
+    Unr["UNRESOLVED"]
+    Ins["INSUFFICIENT (Không đồng nhất với CONTRADICTORY!)"]
+
+    C --> Ret --> Ass
+    Ass -->|"Đủ phủ & Nhất quán"| Suf
+    Ass -->|"Mâu thuẫn trực tiếp"| Con
+    Ass -->|"Chưa đủ"| Bud
+    Bud -->|"Có"| SubQ --> Ret
+    Bud -->|"Hết budget"| EndLow
+    EndLow -->|"Có"| Unr
+    EndLow -->|"Không"| Ins

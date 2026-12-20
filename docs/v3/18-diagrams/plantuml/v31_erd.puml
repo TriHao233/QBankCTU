@@ -1,0 +1,101 @@
+@startuml
+hide circle
+entity v3_audit_logs
+entity v3_bank_entries
+entity v3_blind_attempts
+entity v3_chapters
+entity v3_chunks
+entity v3_clos
+entity v3_criterion_results
+entity v3_document_versions
+entity v3_documents
+entity v3_evaluation_runs
+entity v3_exam_exports
+entity v3_exam_items
+entity v3_exam_variants
+entity v3_exams
+entity v3_external_identities
+entity v3_extraction_issues
+entity v3_generation_plans
+entity v3_gpu_leases
+entity v3_human_reviews
+entity v3_job_events
+entity v3_jobs
+entity v3_knowledge_units
+entity v3_org_units
+entity v3_outbox_events
+entity v3_plos
+entity v3_programs
+entity v3_question_evidence
+entity v3_question_versions
+entity v3_questions
+entity v3_rubric_versions
+entity v3_source_spans
+entity v3_subject_memberships
+entity v3_subjects
+entity v3_users
+v3_users "0..1" -- "0..*" v3_audit_logs : actor_user_id
+v3_question_versions "1" -- "0..*" v3_bank_entries : approved_version_id
+v3_evaluation_runs "1" -- "0..*" v3_bank_entries : evaluation_run_id
+v3_human_reviews "1" -- "0..*" v3_bank_entries : human_review_id
+v3_questions "1" -- "0..1" v3_bank_entries : question_id
+v3_subjects "1" -- "0..*" v3_bank_entries : subject_id
+v3_jobs "1" -- "0..*" v3_blind_attempts : job_id
+v3_question_versions "1" -- "0..*" v3_blind_attempts : version_id
+v3_subjects "1" -- "0..*" v3_chapters : subject_id
+v3_document_versions "1" -- "0..*" v3_chunks : document_version_id
+v3_chunks "0..1" -- "0..*" v3_chunks : parent_chunk_id
+v3_subjects "1" -- "0..*" v3_chunks : subject_id
+v3_subjects "1" -- "0..*" v3_clos : subject_id
+v3_evaluation_runs "1" -- "0..*" v3_criterion_results : evaluation_run_id
+v3_documents "1" -- "0..*" v3_document_versions : document_id
+v3_subjects "1" -- "0..*" v3_document_versions : subject_id
+v3_users "1" -- "0..*" v3_documents : owner_user_id
+v3_subjects "1" -- "0..*" v3_documents : subject_id
+v3_question_versions "1" -- "0..*" v3_evaluation_runs : question_version_id
+v3_rubric_versions "1" -- "0..*" v3_evaluation_runs : rubric_version_id
+v3_users "1" -- "0..*" v3_exam_exports : created_by_user_id
+v3_exams "1" -- "0..*" v3_exam_exports : exam_id
+v3_exam_variants "0..1" -- "0..*" v3_exam_exports : variant_id
+v3_exams "1" -- "0..*" v3_exam_items : exam_id
+v3_question_versions "1" -- "0..*" v3_exam_items : question_version_id
+v3_exams "1" -- "0..*" v3_exam_variants : exam_id
+v3_users "1" -- "0..*" v3_exams : created_by_user_id
+v3_subjects "1" -- "0..*" v3_exams : subject_id
+v3_users "1" -- "0..*" v3_external_identities : user_id
+v3_document_versions "1" -- "0..*" v3_extraction_issues : document_version_id
+v3_users "1" -- "0..*" v3_generation_plans : created_by_user_id
+v3_document_versions "1" -- "0..*" v3_generation_plans : document_version_id
+v3_subjects "1" -- "0..*" v3_generation_plans : subject_id
+v3_evaluation_runs "1" -- "0..*" v3_human_reviews : evaluation_run_id
+v3_question_versions "1" -- "0..*" v3_human_reviews : question_version_id
+v3_users "1" -- "0..*" v3_human_reviews : reviewer_user_id
+v3_jobs "1" -- "0..*" v3_job_events : job_id
+v3_users "1" -- "0..*" v3_jobs : requested_by_user_id
+v3_subjects "0..1" -- "0..*" v3_jobs : subject_id
+v3_document_versions "1" -- "0..*" v3_knowledge_units : document_version_id
+v3_subjects "1" -- "0..*" v3_knowledge_units : subject_id
+v3_org_units "0..1" -- "0..*" v3_org_units : parent_id
+v3_programs "1" -- "0..*" v3_plos : program_id
+v3_org_units "0..1" -- "0..*" v3_programs : org_unit_id
+v3_question_versions "1" -- "0..*" v3_question_evidence : question_version_id
+v3_source_spans "1" -- "0..*" v3_question_evidence : source_span_id
+v3_clos "0..1" -- "0..*" v3_question_versions : approved_clo_id
+v3_users "0..1" -- "0..*" v3_question_versions : claimed_by_user_id
+v3_users "1" -- "0..*" v3_question_versions : created_by_user_id
+v3_clos "0..1" -- "0..*" v3_question_versions : evaluated_clo_id
+v3_question_versions "0..1" -- "0..*" v3_question_versions : parent_version_id
+v3_clos "0..1" -- "0..*" v3_question_versions : proposed_clo_id
+v3_questions "1" -- "0..*" v3_question_versions : question_id
+v3_clos "0..1" -- "0..*" v3_question_versions : requested_clo_id
+v3_users "1" -- "0..*" v3_questions : author_user_id
+v3_document_versions "1" -- "0..*" v3_questions : document_version_id
+v3_subjects "1" -- "0..*" v3_questions : subject_id
+v3_document_versions "1" -- "0..*" v3_source_spans : document_version_id
+v3_subjects "1" -- "0..*" v3_source_spans : subject_id
+v3_subjects "1" -- "0..*" v3_subject_memberships : subject_id
+v3_users "1" -- "0..*" v3_subject_memberships : user_id
+v3_org_units "0..1" -- "0..*" v3_subjects : org_unit_id
+v3_programs "0..1" -- "0..*" v3_subjects : program_id
+v3_org_units "0..1" -- "0..*" v3_users : org_unit_id
+@enduml

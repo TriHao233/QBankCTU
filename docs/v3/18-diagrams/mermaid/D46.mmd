@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant T as Giảng viên
+    participant Exp as Export Service
+    participant Mat as EXPORT_COMPATIBILITY_MATRIX
+    participant Sec as XSS Sanitizer
+
+    T->>Exp: export_exam(variant, target_format)
+    Exp->>Mat: Validate compatibility for every question_type in variant
+    alt Any item INCOMPATIBLE (e.g., TYPE-06 -> MOODLE_GIFT)
+        Mat-->>Exp: INCOMPATIBLE list
+        Exp-->>T: BLOCKED_INCOMPATIBLE (No silent lossy conversion)
+    else Compatible (FULL or PARTIAL_WITH_WARNING)
+        Exp->>Sec: sanitize_moodle_html() / format render
+        Sec-->>Exp: Sanitized Payload
+        Exp-->>T: ExportArtifact (EXPORTED / EXPORTED_WITH_WARNINGS)
+    end

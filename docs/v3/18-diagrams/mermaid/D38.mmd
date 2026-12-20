@@ -1,0 +1,14 @@
+erDiagram
+    V3_EXAM_BLUEPRINTS ||--o{ V3_EXAM_VERSIONS : generates
+    V3_EXAM_VERSIONS ||--o{ V3_EXAM_ITEMS : freezes_snapshots
+    V3_EXAM_VERSIONS ||--o{ V3_EXAM_EXPORTS : produces_artifacts
+    V3_EXAM_ITEMS {
+        text exam_item_id PK
+        text exam_version_id FK
+        int position
+        text approved_version_id FK
+        jsonb frozen_question_snapshot
+        jsonb option_permutation
+        jsonb remapped_answer_key
+        numeric score_weight
+    }

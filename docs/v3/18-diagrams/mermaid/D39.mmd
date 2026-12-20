@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant U as Giảng viên (SPA)
+    participant API as FastAPI Upload API
+    participant SEC as core/security.py
+    participant OBJ as Blob Storage (SHA-256)
+    participant Q as Persistent Queue (v3_jobs)
+
+    U->>API: POST /api/v1/documents/upload (Bearer Token + File)
+    API->>API: Verify Firebase Token + Subject Membership
+    API->>SEC: validate_upload_magic_bytes(bytes, filename)
+    alt Invalid signature or ZIP-bomb
+        SEC-->>API: ValueError
+        API-->>U: 400 Bad Request
+    else Valid file
+        API->>OBJ: Store content-addressed blob (sha256)
+        API->>Q: Enqueue PARSE_DOCUMENT job (idempotency_key)
+        API-->>U: 202 Accepted (document_id, job_id)
+    end

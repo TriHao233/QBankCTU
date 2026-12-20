@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Q as Persistent Queue (v3_jobs)
+    participant W1 as Worker 1 (Stalled)
+    participant W2 as Worker 2 (Healthy)
+
+    W1->>Q: lease_next() -> job_1, fencing_token=1
+    Note over W1: Worker 1 stalls / crashes (lease expires)
+    W2->>Q: lease_next() [SKIP LOCKED + expired lease reclaim]
+    Q-->>W2: job_1, fencing_token=2 (Incremented!)
+    W1->>Q: complete(job_1, fencing_token=1)
+    Q-->>W1: False (REJECTED — Stale fencing token!)
+    W2->>Q: complete(job_1, fencing_token=2)
+    Q-->>W2: True (COMMITTED)

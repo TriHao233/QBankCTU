@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> UNCLAIMED : Question reaches AI_VERIFIED
+    UNCLAIMED --> CLAIMED : claim_for_human_review(actor, expected_version)
+    CLAIMED --> UNCLAIMED : release_review_claim(actor)
+    CLAIMED --> DECIDED_APPROVED : submit_human_review(APPROVE, 7/7 checklist)
+    CLAIMED --> DECIDED_REVISION : submit_human_review(REQUEST_REVISION)
+    CLAIMED --> DECIDED_REJECTED : submit_human_review(REJECT)
+    DECIDED_APPROVED --> [*]
+    DECIDED_REVISION --> [*]
+    DECIDED_REJECTED --> [*]

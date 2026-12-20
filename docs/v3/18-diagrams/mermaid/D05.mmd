@@ -1,0 +1,21 @@
+flowchart TB
+    TLS["Reverse Proxy / WAF (HTTPS TLS 1.3)"]
+    subgraph AppTier["Application Tier (Docker / VM)"]
+        API1["FastAPI Instance 1"]
+        API2["FastAPI Instance 2"]
+        W1["Job Worker Pool (SKIP LOCKED)"]
+    end
+    subgraph DataTier["Data Tier (Internal VLAN)"]
+        PGP[("PostgreSQL 17 Primary + pgvector")]
+        PGR[("PostgreSQL Read Replica + Daily Backup")]
+        S3[("MinIO / S3 Object Storage")]
+    end
+    subgraph AITier["Dedicated AI Inference Server (Proposed >=24-48 GB VRAM)"]
+        VLLM_A["vLLM Endpoint A: Generator (Qwen 14B/32B)"]
+        VLLM_B["vLLM Endpoint B: Evaluator (Gemma/Llama Cross-Family)"]
+        OCR["Docling Serve + BGE-M3 / BGE-Reranker"]
+    end
+    TLS --> API1 & API2
+    API1 & API2 --> PGP & S3
+    W1 --> PGP & S3 & VLLM_A & VLLM_B & OCR
+    PGP --> PGR

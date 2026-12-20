@@ -1,0 +1,17 @@
+flowchart LR
+    Teacher(("Giảng viên (Teacher)"))
+    Lead(("Trưởng học phần (PHU_TRACH)"))
+    Admin(("Quản trị viên (Admin)"))
+
+    UC1(["UC-01: Tải & xử lý học liệu đa định dạng"])
+    UC2(["UC-02: Xem & hiệu chỉnh OCR / Extraction Issues"])
+    UC3(["UC-03: Lập Question Blueprint & Sinh câu hỏi AI"])
+    UC4(["UC-04: Xem báo cáo QQAF 71 tiêu chí"])
+    UC5(["UC-05: Nhận duyệt & Phê duyệt Human Review (7 checklist)"])
+    UC6(["UC-06: Sửa phiên bản / Đình chỉ câu hỏi lỗi"])
+    UC7(["UC-07: Lập ma trận đề, trộn mã đề & Xuất đề"])
+    UC8(["UC-08: Quản trị User, Học phần, CLO, Cấu hình AI & Audit"])
+
+    Teacher --> UC1 & UC2 & UC3 & UC4 & UC6 & UC7
+    Lead --> UC4 & UC5 & UC6 & UC7
+    Admin --> UC8

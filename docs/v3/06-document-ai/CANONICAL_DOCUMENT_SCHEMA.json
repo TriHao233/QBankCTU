@@ -1,0 +1,588 @@
+{
+  "$defs": {
+    "CanonicalAsset": {
+      "properties": {
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "document_version_id": {
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "asset_type": {
+          "title": "Asset Type",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "storage_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storage Uri"
+        },
+        "source_caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Caption"
+        },
+        "content_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Sha256"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "asset_id",
+        "document_version_id",
+        "asset_type",
+        "status"
+      ],
+      "title": "CanonicalAsset",
+      "type": "object"
+    },
+    "CanonicalBlock": {
+      "properties": {
+        "block_id": {
+          "title": "Block Id",
+          "type": "string"
+        },
+        "document_version_id": {
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "title": "Parent Id",
+          "type": "string"
+        },
+        "block_type": {
+          "title": "Block Type",
+          "type": "string"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "heading_level": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heading Level"
+        },
+        "reading_order": {
+          "minimum": 0,
+          "title": "Reading Order",
+          "type": "integer"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "structured_content": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Structured Content"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "bounding_box": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bounding Box"
+        },
+        "source_offsets": {
+          "additionalProperties": true,
+          "title": "Source Offsets",
+          "type": "object"
+        },
+        "content_hash": {
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "extraction_method": {
+          "title": "Extraction Method",
+          "type": "string"
+        },
+        "extraction_status": {
+          "default": "EXTRACTED",
+          "enum": [
+            "EXTRACTED",
+            "LOW_CONFIDENCE",
+            "UNREADABLE",
+            "EDITED_BY_LECTURER"
+          ],
+          "title": "Extraction Status",
+          "type": "string"
+        },
+        "review_status": {
+          "default": "UNREVIEWED",
+          "enum": [
+            "UNREVIEWED",
+            "VERIFIED",
+            "NEEDS_REVIEW",
+            "REJECTED"
+          ],
+          "title": "Review Status",
+          "type": "string"
+        },
+        "extraction_version": {
+          "default": "v3.0",
+          "title": "Extraction Version",
+          "type": "string"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "asset_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Asset Ids",
+          "type": "array"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "evidence_eligible": {
+          "default": true,
+          "title": "Evidence Eligible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "block_id",
+        "document_version_id",
+        "parent_id",
+        "block_type",
+        "reading_order",
+        "content",
+        "content_hash",
+        "extraction_method",
+        "span_id"
+      ],
+      "title": "CanonicalBlock",
+      "type": "object"
+    },
+    "CanonicalSection": {
+      "properties": {
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        },
+        "document_version_id": {
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "parent_section_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Section Id"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "level": {
+          "maximum": 6,
+          "minimum": 0,
+          "title": "Level",
+          "type": "integer"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "reading_order": {
+          "minimum": 0,
+          "title": "Reading Order",
+          "type": "integer"
+        },
+        "block_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Block Ids",
+          "type": "array"
+        },
+        "child_section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Child Section Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "section_id",
+        "document_version_id",
+        "title",
+        "level",
+        "reading_order"
+      ],
+      "title": "CanonicalSection",
+      "type": "object"
+    },
+    "CanonicalSourceSpan": {
+      "properties": {
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "document_version_id": {
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "block_id": {
+          "title": "Block Id",
+          "type": "string"
+        },
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "bounding_box": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bounding Box"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "source_offsets": {
+          "additionalProperties": true,
+          "title": "Source Offsets",
+          "type": "object"
+        },
+        "exact_text": {
+          "title": "Exact Text",
+          "type": "string"
+        },
+        "content_hash": {
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "evidence_eligible": {
+          "default": true,
+          "title": "Evidence Eligible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "span_id",
+        "document_version_id",
+        "block_id",
+        "section_id",
+        "char_start",
+        "char_end",
+        "exact_text",
+        "content_hash"
+      ],
+      "title": "CanonicalSourceSpan",
+      "type": "object"
+    },
+    "ExtractionIssue": {
+      "properties": {
+        "issue_id": {
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "document_version_id": {
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "block_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Id"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "severity": {
+          "enum": [
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "CRITICAL"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "extraction_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extraction Method"
+        },
+        "blocks_evidence_use": {
+          "default": true,
+          "title": "Blocks Evidence Use",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "issue_id",
+        "document_version_id",
+        "severity",
+        "code",
+        "message"
+      ],
+      "title": "ExtractionIssue",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "document_version_id": {
+      "title": "Document Version Id",
+      "type": "string"
+    },
+    "document_type": {
+      "title": "Document Type",
+      "type": "string"
+    },
+    "source_file_name": {
+      "title": "Source File Name",
+      "type": "string"
+    },
+    "source_uri": {
+      "title": "Source Uri",
+      "type": "string"
+    },
+    "extraction_version": {
+      "default": "v3.0",
+      "title": "Extraction Version",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "language_hint": {
+      "default": "unknown",
+      "title": "Language Hint",
+      "type": "string"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/CanonicalSection"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/CanonicalBlock"
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "source_spans": {
+      "items": {
+        "$ref": "#/$defs/CanonicalSourceSpan"
+      },
+      "title": "Source Spans",
+      "type": "array"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/CanonicalAsset"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "extraction_issues": {
+      "items": {
+        "$ref": "#/$defs/ExtractionIssue"
+      },
+      "title": "Extraction Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "document_id",
+    "document_version_id",
+    "document_type",
+    "source_file_name",
+    "source_uri"
+  ],
+  "title": "CanonicalDocument",
+  "type": "object"
+}

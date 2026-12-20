@@ -1,0 +1,15 @@
+flowchart LR
+    Teacher["Giảng viên / Trưởng học phần (Teacher)"]
+    Admin["Quản trị hệ thống (Admin — Không duyệt câu hỏi)"]
+    QBank["QBankCTU V3 Platform (React + FastAPI + PG/pgvector + Dual-LLM)"]
+    Firebase["Firebase Authentication (Identity Provider)"]
+    LLM["Local LLM Runtime (Ollama / vLLM: Model A + Model B)"]
+    Docling["Docling OCR / LibreOffice Converter"]
+    Moodle["Moodle LMS (XML / GIFT Export — Live API ngoài phạm vi)"]
+
+    Teacher -->|"Upload học liệu, Sinh câu hỏi, Kiểm duyệt, Lập đề"| QBank
+    Admin -->|"Quản trị user, Học phần/CLO, Cấu hình AI, Audit"| QBank
+    QBank -->|"Xác thực ID Token (check_revoked=True)"| Firebase
+    QBank -->|"Stage A Generate / Stage B Evaluate"| LLM
+    QBank -->|"OCR trang scan & chuyển DOC->DOCX"| Docling
+    QBank -.->|"Xuất gói PDF, DOCX, Answer Key, Moodle XML/GIFT"| Moodle

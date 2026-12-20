@@ -1,4 +1,0 @@
-CẤU TRÚC: sap_xep
-1. Chỉ tạo khi CONTEXT có trình tự rõ ràng. `question` yêu cầu sắp xếp và không chứa danh sách bước.
-2. `options` có ít nhất 4 bước đã xáo trộn, đánh khóa `1`, `2`, `3`...; mỗi bước là một hành động/trạng thái riêng.
-3. `correct_answer` chứa thứ tự của mọi khóa theo dạng `3, 1, 4, 2`.

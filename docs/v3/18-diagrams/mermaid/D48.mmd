@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> UPLOADED
+    UPLOADED --> VALIDATING
+    VALIDATING --> FAILED : Magic bytes / ZIP-bomb invalid
+    VALIDATING --> PARSING : Validated
+    PARSING --> FAILED : Corrupt / Empty file
+    PARSING --> EXTRACTING : CanonicalDocument built
+    EXTRACTING --> REQUIRES_REVIEW : Unreadable blocks / Low confidence
+    REQUIRES_REVIEW --> EXTRACTING : Lecturer OCR Edit (New Version)
+    EXTRACTING --> INDEXING : Global Knowledge Map ready
+    INDEXING --> READY : Parent-Child + pgvector + BM25 indexed
+    INDEXING --> FAILED : Indexing error
+    READY --> ARCHIVED : Archived / Revoked
+    REQUIRES_REVIEW --> ARCHIVED

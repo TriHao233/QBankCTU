@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> QUEUED
+    QUEUED --> RUNNING : Stage B Worker Lease (Model B)
+    RUNNING --> COMPLETED : Valid EvaluationReport persisted
+    RUNNING --> RETRYING : Model B Timeout / OOM / Invalid JSON
+    RETRYING --> RUNNING : Retry within max_attempts
+    RETRYING --> DEAD_LETTER : Technical retries exhausted (Question NOT marked wrong)
+    RUNNING --> CANCEL_REQUESTED : Question superseded by new version
+    CANCEL_REQUESTED --> CANCELLED : Abort stale eval
+    COMPLETED --> [*]
+    DEAD_LETTER --> [*]
+    CANCELLED --> [*]

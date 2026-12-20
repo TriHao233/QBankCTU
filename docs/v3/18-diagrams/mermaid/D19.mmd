@@ -1,0 +1,12 @@
+flowchart LR
+    Files["Input Files (PDF / DOCX / DOC / MD / TXT)"]
+    PDF["PDF Parser (pypdf fast-path + Docling OCR/Layout)"]
+    DOCX["DOCX Parser (OMML math + H1-H6 + Tables)"]
+    DOC["Legacy DOC (Isolated LibreOffice -> DOCX)"]
+    MD["Markdown Parser (Single/Multi $$ + Tables + Safe Path)"]
+    TXT["TXT Parser (charset-normalizer CP1252/UTF-16 + NFC)"]
+    Canon["CanonicalDocument (Sections + Typed Blocks + SourceSpans + ExtractionIssues)"]
+
+    Files --> PDF & DOCX & DOC & MD & TXT
+    DOC --> DOCX
+    PDF & DOCX & MD & TXT --> Canon

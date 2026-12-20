@@ -1,0 +1,16 @@
+flowchart TB
+    API["API Layer (FastAPI Routers + RBAC + Rate Limit + SSRF/XSS Guards)"]
+    DocMod["Document Intelligence (Parsers + CanonicalDocument)"]
+    KnowMod["Knowledge Intelligence (Global Knowledge Map + CLO Advisory)"]
+    RagMod["Advanced Hybrid RAG (Parent-Child + BM25 + RRF + Rerank + CRAG)"]
+    GenMod["Blueprint & Generator (CP-SAT + 7 Schemas + Evidence-First)"]
+    EvalMod["Independent Evaluator (6 Stages + Blind Solver + QQAF 71 + Refinement)"]
+    RevMod["Human Review & Bank (State Machine + SoD + Immutable Versions)"]
+    ExamMod["Exam Assembly & Export (Blueprint + Safe Shuffle + Export Matrix)"]
+    Core["Core Layer (Security, 9 Hexagonal Protocols, Fenced PG Queue, GPU Scheduler)"]
+
+    API --> DocMod & KnowMod & RagMod & GenMod & EvalMod & RevMod & ExamMod
+    DocMod --> KnowMod --> GenMod
+    DocMod --> RagMod --> GenMod
+    GenMod --> EvalMod --> RevMod --> ExamMod
+    DocMod & RagMod & GenMod & EvalMod & RevMod & ExamMod --> Core

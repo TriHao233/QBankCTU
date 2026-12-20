@@ -1,0 +1,8 @@
+flowchart LR
+    Req["Truy vấn tìm kiếm / lọc Ngân hàng (Subject, Chapter, CLO, Bloom, Diff, Type, Lang)"]
+    RBAC["Backend Auth Filter (authorized_subject_ids + shared_scope)"]
+    Gate["Eligibility Gate: status==COMPLETE AND bank_availability==ACTIVE AND AI_Gate==PASS AND Human==APPROVE"]
+    DB[("Unified PostgreSQL Table: questions + question_versions + bank_entries")]
+    Out["Trả danh sách câu hỏi hợp lệ (Kèm lịch sử version)"]
+
+    Req --> RBAC --> Gate --> DB --> Out

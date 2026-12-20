@@ -1,0 +1,12 @@
+flowchart TB
+    Sec["Section Blocks (Chảy liên tục xuyên trang PDF trong cùng Section)"]
+    Atom["Gom Atomic Units (Formula+Condition, Caption+Table, Code Block)"]
+    P1["Parent Chunk 1 (1000-1500 tokens, Full Section Context)"]
+    C1["Child 1 (300-500 tokens)"]
+    C2["Child 2 (Protected Formula+Condition — Không bị cắt)"]
+    C3["Child 3 (~10% Sentence Overlap)"]
+    Meta["Metadata: document_version_id, heading_path, source_span_ids, content_hash"]
+
+    Sec --> Atom --> P1
+    P1 --> C1 & C2 & C3
+    C1 & C2 & C3 --> Meta

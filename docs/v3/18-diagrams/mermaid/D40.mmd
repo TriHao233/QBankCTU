@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant W as Document Worker
+    participant P as Format Parser
+    participant C as Canonical Builder
+    participant K as Global Knowledge Map
+    participant R as Hybrid RAG Index (CPU BGE-M3 + BM25)
+
+    W->>P: parse(file_path, ParseContext)
+    P-->>W: ParsedDocument (Units, Blocks, Assets)
+    W->>C: build_canonical_document(parsed, doc_version_id)
+    C-->>W: CanonicalDocument (Sections, SourceSpans, ExtractionIssues)
+    W->>K: build_global_knowledge_map(canonical, official_clos)
+    K-->>W: GlobalKnowledgeMap (100% Eligible Sections)
+    W->>R: build_parent_child_chunks() & index_chunk_set()
+    R-->>W: Indexed Child+Parent Chunks (0 MB VRAM)

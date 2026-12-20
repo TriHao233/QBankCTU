@@ -1,0 +1,20 @@
+flowchart TD
+    All["71 Tiêu chí QQAF (A:25%, B:20%, C:15%, D:15%, E:15%, F:5%, G:5%)"]
+    App["Applicability Matrix (Loại NOT_APPLICABLE khỏi mẫu số)"]
+    Unk["Completeness Guard (Tiêu chí áp dụng chưa chấm -> UNKNOWN, điểm 0, giữ trong mẫu số)"]
+    Ded["Dedup Cluster Aggregation (Mỗi cluster lỗi chỉ tính phạt 1 lần)"]
+    Score["Tính Q = Σ(w_g × S_g) với chuẩn hóa trọng số minh bạch"]
+    Gate{"Hard Quality Gate: Blind PASS & Evidence SUPPORTED & 0 Critical FAIL/UNKNOWN & 0 Major FAIL?"}
+    T90{"Q >= 90?"}
+    T75{"Q >= 75?"}
+    AV["AI_VERIFIED"]
+    NR["NEEDS_REVISION"]
+    AF["AI_FAILED"]
+
+    All --> App --> Unk --> Ded --> Score --> Gate
+    Gate -->|"PASS"| T90
+    Gate -->|"FAIL"| T75
+    T90 -->|"Có"| AV
+    T90 -->|"Không"| NR
+    T75 -->|"Có"| NR
+    T75 -->|"Không"| AF

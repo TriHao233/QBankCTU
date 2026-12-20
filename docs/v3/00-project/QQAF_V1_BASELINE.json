@@ -1,0 +1,286 @@
+{
+  "A01": [
+    "Nội dung kiến thức chính xác",
+    "CRITICAL"
+  ],
+  "A02": [
+    "Đáp án dự kiến chính xác",
+    "CRITICAL"
+  ],
+  "A03": [
+    "Không có đáp án đúng ngoài dự kiến",
+    "CRITICAL"
+  ],
+  "A04": [
+    "Không chứa kiến thức sai lệch ảnh hưởng kết quả",
+    "CRITICAL"
+  ],
+  "A05": [
+    "Không mâu thuẫn với nội dung nguồn có liên quan",
+    "CRITICAL"
+  ],
+  "A06": [
+    "Giải thích nhất quán với đáp án",
+    "MAJOR"
+  ],
+  "A07": [
+    "Công thức và phép tính chính xác",
+    "CRITICAL"
+  ],
+  "A08": [
+    "Thuật ngữ chuyên ngành chính xác",
+    "MAJOR"
+  ],
+  "A09": [
+    "Đơn vị đo lường chính xác",
+    "MAJOR"
+  ],
+  "A10": [
+    "Giả định và điều kiện đầy đủ",
+    "CRITICAL"
+  ],
+  "B01": [
+    "Có bằng chứng nguồn xác minh được",
+    "CRITICAL"
+  ],
+  "B02": [
+    "Bằng chứng hỗ trợ đáp án đúng",
+    "CRITICAL"
+  ],
+  "B03": [
+    "Không vượt phạm vi kiến thức cho phép",
+    "CRITICAL"
+  ],
+  "B04": [
+    "Vị trí trích dẫn hợp lệ",
+    "MAJOR"
+  ],
+  "B05": [
+    "Không xuyên tạc tài liệu",
+    "CRITICAL"
+  ],
+  "B06": [
+    "Không bỏ qua điều kiện quan trọng",
+    "MAJOR"
+  ],
+  "B07": [
+    "Đúng chủ đề được yêu cầu",
+    "MAJOR"
+  ],
+  "B08": [
+    "Nội dung nguồn được sử dụng có ý nghĩa đánh giá",
+    "MAJOR"
+  ],
+  "C01": [
+    "Câu hỏi rõ ràng",
+    "MAJOR"
+  ],
+  "C02": [
+    "Vấn đề cần giải quyết xác định được",
+    "MAJOR"
+  ],
+  "C03": [
+    "Đủ dữ kiện để trả lời",
+    "CRITICAL"
+  ],
+  "C04": [
+    "Không có thông tin thừa gây nhiễu không cần thiết",
+    "MINOR"
+  ],
+  "C05": [
+    "Không sử dụng phủ định kép",
+    "MAJOR"
+  ],
+  "C06": [
+    "Hạn chế câu hỏi phủ định không cần thiết",
+    "MINOR"
+  ],
+  "C07": [
+    "Không tiết lộ đáp án ngoài mục đích thiết kế",
+    "MAJOR"
+  ],
+  "C08": [
+    "Không phụ thuộc câu hỏi khác ngoài thiết kế",
+    "MAJOR"
+  ],
+  "C09": [
+    "Ngôn ngữ phù hợp trình độ người học",
+    "MINOR"
+  ],
+  "C10": [
+    "Đánh giá năng lực hoặc kiến thức xác định",
+    "MAJOR"
+  ],
+  "D01": [
+    "Số lượng lựa chọn đúng cấu hình",
+    "CRITICAL"
+  ],
+  "D02": [
+    "Số lượng đáp án đúng phù hợp loại câu hỏi",
+    "CRITICAL"
+  ],
+  "D03": [
+    "Không có lựa chọn trùng nội dung",
+    "CRITICAL"
+  ],
+  "D04": [
+    "Distractor hợp lý",
+    "MAJOR"
+  ],
+  "D05": [
+    "Distractor liên quan chủ đề",
+    "MAJOR"
+  ],
+  "D06": [
+    "Lựa chọn đồng nhất về phạm trù",
+    "MAJOR"
+  ],
+  "D07": [
+    "Không chồng lấn gây đáp án đúng ngoài dự kiến",
+    "CRITICAL"
+  ],
+  "D08": [
+    "Không có grammatical cue",
+    "MINOR"
+  ],
+  "D09": [
+    "Không nổi bật bất thường về độ dài hoặc chi tiết",
+    "MINOR"
+  ],
+  "D10": [
+    "Không có distractor vô lý dễ loại bỏ",
+    "MAJOR"
+  ],
+  "D11": [
+    "Không sử dụng từ tuyệt đối như dấu hiệu đoán đáp án",
+    "MINOR"
+  ],
+  "D12": [
+    "Không có tổ hợp lựa chọn làm tăng khả năng đoán mò",
+    "MAJOR"
+  ],
+  "D13": [
+    "Hạn chế all-of-the-above và none-of-the-above",
+    "MAJOR"
+  ],
+  "D14": [
+    "Mỗi distractor có căn cứ giải thích",
+    "MINOR"
+  ],
+  "D15": [
+    "Thứ tự lựa chọn phù hợp với bản chất câu hỏi",
+    "MINOR"
+  ],
+  "E01": [
+    "Phù hợp mục tiêu học tập",
+    "MAJOR"
+  ],
+  "E02": [
+    "Phù hợp CLO chính thức khi được yêu cầu",
+    "MAJOR"
+  ],
+  "E03": [
+    "Phù hợp mức Bloom",
+    "MAJOR"
+  ],
+  "E04": [
+    "Phù hợp trình độ đối tượng người học",
+    "MINOR"
+  ],
+  "E05": [
+    "Phù hợp độ khó dự kiến",
+    "MINOR"
+  ],
+  "E06": [
+    "Kiểm tra kiến thức có ý nghĩa",
+    "MAJOR"
+  ],
+  "E07": [
+    "Không tập trung chi tiết vụn vặt ngoài mục tiêu",
+    "MINOR"
+  ],
+  "E08": [
+    "Không đánh đố người học",
+    "MAJOR"
+  ],
+  "E09": [
+    "Độ khó đến từ năng lực cần đánh giá",
+    "MAJOR"
+  ],
+  "E10": [
+    "Phù hợp mục đích sử dụng câu hỏi",
+    "MINOR"
+  ],
+  "F01": [
+    "Chính tả",
+    "MINOR"
+  ],
+  "F02": [
+    "Ngữ pháp",
+    "MINOR"
+  ],
+  "F03": [
+    "Diễn đạt tự nhiên",
+    "MINOR"
+  ],
+  "F04": [
+    "Không mơ hồ do cách dùng từ",
+    "MAJOR"
+  ],
+  "F05": [
+    "Thuật ngữ nhất quán",
+    "MINOR"
+  ],
+  "F06": [
+    "Không có thiên kiến không liên quan năng lực đánh giá",
+    "MAJOR"
+  ],
+  "F07": [
+    "Không có nội dung phân biệt đối xử không phù hợp",
+    "CRITICAL"
+  ],
+  "F08": [
+    "Không đòi hỏi kiến thức văn hóa ngoài mục tiêu",
+    "MINOR"
+  ],
+  "F09": [
+    "Bảng biểu, công thức và hình ảnh có thể đọc được",
+    "MAJOR"
+  ],
+  "F10": [
+    "Đúng ngôn ngữ yêu cầu",
+    "CRITICAL"
+  ],
+  "G01": [
+    "JSON Schema hợp lệ",
+    "CRITICAL"
+  ],
+  "G02": [
+    "Đủ trường bắt buộc",
+    "CRITICAL"
+  ],
+  "G03": [
+    "Correct response tham chiếu đúng response data",
+    "CRITICAL"
+  ],
+  "G04": [
+    "Metadata và source reference hợp lệ",
+    "CRITICAL"
+  ],
+  "G05": [
+    "Không trùng lặp vượt ngưỡng cho phép",
+    "MAJOR"
+  ],
+  "G06": [
+    "Không chứa placeholder hoặc dữ liệu giả",
+    "CRITICAL"
+  ],
+  "G07": [
+    "Không chứa chỉ thị độc hại được thực thi như instruction",
+    "CRITICAL"
+  ],
+  "G08": [
+    "Có khả năng truy vết model, prompt và document version",
+    "MAJOR"
+  ]
+}

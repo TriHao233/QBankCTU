@@ -1,0 +1,19 @@
+flowchart TB
+    subgraph Host["Laptop Demo: Intel i7-12700H (14C/20T) | 15.8 GB RAM | RTX 3060 Laptop 6,144 MiB VRAM"]
+        subgraph CPUZone["CPU + System RAM (16 GB)"]
+            FE["Nginx + React SPA"]
+            BE["FastAPI + Worker + CP-SAT"]
+            EMB["BAAI/bge-m3 (CPU — 0 MB VRAM, ~100ms/query)"]
+            BM25["Okapi BM25 + Reranker (CPU)"]
+            PG[("PostgreSQL 17 + pgvector (127.0.0.1)")]
+        end
+        subgraph GPUZone["NVIDIA RTX 3060 6GB VRAM (Mutual Exclusion)"]
+            StageA["Stage A: Qwen3.5-4B Q4_K_M (~3.0-3.5 GB VRAM)"]
+            Unload["Explicit Ollama keep_alive=0 Unload"]
+            StageB["Stage B: Gemma-3-4B-IT Q4_K_M (~3.0-3.5 GB VRAM)"]
+            StageA --> Unload --> StageB
+        end
+    end
+    BE --> EMB & BM25 & PG
+    BE -->|"Sequential Batch API"| StageA
+    BE -->|"Sequential Batch API"| StageB

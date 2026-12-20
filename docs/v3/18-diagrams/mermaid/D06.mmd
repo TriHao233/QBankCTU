@@ -1,0 +1,14 @@
+flowchart LR
+    GenSvc["EvidenceFirstGenerator"]
+    EvalSvc["IndependentEvaluatorPipeline"]
+    Guard{"Dual-LLM Guard: gen_family != eval_family?"}
+    AdapterA["Generator Adapter (Ollama / vLLM)"]
+    AdapterB["Evaluator Adapter (Ollama / vLLM)"]
+    ModelA["Model A: Qwen3.5-4B (Demo) / 14B+ (Prod)"]
+    ModelB["Model B: Gemma-3-4B-IT (Demo) / Cross-Family (Prod)"]
+    Reject["Raise EvaluatorIndependenceError"]
+
+    GenSvc --> AdapterA --> ModelA
+    EvalSvc --> Guard
+    Guard -->|"Vi phạm cùng model/họ"| Reject
+    Guard -->|"Độc lập chéo họ"| AdapterB --> ModelB

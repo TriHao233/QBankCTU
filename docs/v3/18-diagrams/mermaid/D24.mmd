@@ -1,0 +1,14 @@
+flowchart LR
+    In["Inputs: GlobalKnowledgeMap + Official CLOs + BlueprintRequest (Quotas)"]
+    Pre["Feasibility Precheck (Capacity, Bloom×Type×CLO, Scope)"]
+    Hard["Hard Constraints: sum(x_sk)==1, usage_k <= cap_k, valid(Type,Bloom,CLO)"]
+    Soft["Soft Objective: Max(500*UniqueSections + 200*UniqueKUs + Importance + CLO_Affinity)"]
+    Solver["OR-Tools CP-SAT Solver (hoặc Exact Integer Fallback)"]
+    OutOk["FEASIBLE -> Danh sách BlueprintItem"]
+    OutNo["INFEASIBLE / PARTIALLY_FEASIBLE -> Conflicting Constraints + Suggestions"]
+
+    In --> Pre
+    Pre -->|"Xung đột"| OutNo
+    Pre -->|"Hợp lệ"| Hard --> Soft --> Solver
+    Solver -->|"Optimal/Feasible"| OutOk
+    Solver -->|"Infeasible"| OutNo

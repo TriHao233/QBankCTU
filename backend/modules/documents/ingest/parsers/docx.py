@@ -38,6 +38,38 @@ def _iter_body_blocks(document: Document):
             yield Table(child, document)
 
 
+OMML_NS = {"m": "http://schemas.openxmlformats.org/officeDocument/2006/math"}
+
+
+def _extract_omml_text(element) -> str:
+    """Extract linear mathematical text from Word OMML (<m:oMath>/<m:oMathPara>) nodes."""
+    top_nodes = element.xpath(
+        ".//*[local-name()='oMathPara'] | .//*[local-name()='oMath' and not(ancestor::*[local-name()='oMathPara'])]"
+    )
+    if not top_nodes:
+        return ""
+    parts: list[str] = []
+    for node in top_nodes:
+        tokens = [str(t) for t in node.xpath(".//*[local-name()='t']/text()") if str(t)]
+        if tokens:
+            parts.append("".join(tokens).strip())
+    return " ".join(p for p in parts if p).strip()
+
+
+def _heading_level(paragraph: Paragraph) -> int | None:
+    style = (paragraph.style.name if paragraph.style else "").strip().lower()
+    if style == "title":
+        return 1
+    if style == "subtitle":
+        return 2
+    if style.startswith("heading"):
+        suffix = style.replace("heading", "").strip()
+        if suffix.isdigit():
+            return max(1, min(6, int(suffix)))
+        return 1
+    return None
+
+
 def _paragraph_type(paragraph: Paragraph) -> str:
     style = (paragraph.style.name if paragraph.style else "").strip().lower()
     text = paragraph.text
@@ -47,7 +79,7 @@ def _paragraph_type(paragraph: Paragraph) -> str:
         return "list"
     if "code" in style or "preformatted" in style:
         return "code"
-    if paragraph._element.xpath(".//m:oMath | .//m:oMathPara"):
+    if paragraph._element.xpath(".//*[local-name()='oMath' or local-name()='oMathPara']"):
         return "formula"
     stripped = text.lstrip()
     if stripped.startswith(("#include", "#define", "typedef ", "struct ", "class ")):
@@ -138,26 +170,35 @@ class DocxParser(DocumentParser):
                     )
                     image_ids.append(asset_id)
                     unit_asset_ids.append(asset_id)
-                if text:
+                omml_text = _extract_omml_text(body_block._element)
+                effective_text = text.strip()
+                if omml_text:
+                    effective_text = f"{effective_text} {omml_text}".strip() if effective_text else omml_text
+                if effective_text:
                     block_type = _paragraph_type(body_block)
-                    structured = None
+                    structured: dict | None = None
                     if block_type == "formula":
-                        structured = {"omml": body_block._element.xml}
+                        structured = {
+                            "omml": body_block._element.xml,
+                            "linear_math": omml_text or effective_text,
+                        }
+                    elif block_type == "heading":
+                        structured = {"heading_level": _heading_level(body_block) or 1}
                     blocks.append(
                         make_block(
                             context,
                             location_key=f"docx:paragraph:{paragraph_index}",
                             index=len(blocks),
                             block_type=block_type,
-                            content=text,
+                            content=effective_text,
                             source_location={"paragraph_index": paragraph_index, "body_index": body_index},
                             extractor="python-docx",
-                            extraction_method="paragraph",
+                            extraction_method="omml_formula" if block_type == "formula" else "paragraph",
                             structured_content=structured,
                             asset_ids=image_ids,
                         )
                     )
-                    raw_parts.append(text)
+                    raw_parts.append(effective_text)
                 elif image_ids:
                     blocks.append(
                         make_block(

@@ -1,0 +1,361 @@
+{
+  "source": "QBankCTU_V3_1_FROZEN_STACK_QQAF_FINAL_ACCEPTANCE_PROMPT.md",
+  "sha256": "fc6fc893ea48c25f7b17ceb8c218f5ce672e72fe8e726c0cae79a63c1ab28c81",
+  "criteria": [
+    [
+      "A01",
+      "Nội dung câu hỏi chính xác về kiến thức",
+      "CRITICAL"
+    ],
+    [
+      "A02",
+      "Đáp án được đánh dấu đúng thực sự đúng",
+      "CRITICAL"
+    ],
+    [
+      "A03",
+      "Không có đáp án đúng ngoài dự kiến",
+      "CRITICAL"
+    ],
+    [
+      "A04",
+      "Không có kiến thức sai lệch",
+      "CRITICAL"
+    ],
+    [
+      "A05",
+      "Không mâu thuẫn với tài liệu nguồn",
+      "CRITICAL"
+    ],
+    [
+      "A06",
+      "Giải thích phù hợp với đáp án",
+      "CRITICAL"
+    ],
+    [
+      "A07",
+      "Công thức và phép tính chính xác",
+      "CRITICAL"
+    ],
+    [
+      "A08",
+      "Thuật ngữ chuyên ngành chính xác",
+      "MAJOR"
+    ],
+    [
+      "A09",
+      "Đơn vị đo lường chính xác",
+      "MAJOR"
+    ],
+    [
+      "A10",
+      "Các giả định và điều kiện được xác định đầy đủ",
+      "CRITICAL"
+    ],
+    [
+      "B01",
+      "Có bằng chứng từ tài liệu gốc",
+      "CRITICAL"
+    ],
+    [
+      "B02",
+      "Bằng chứng hỗ trợ đáp án đúng",
+      "CRITICAL"
+    ],
+    [
+      "B03",
+      "Không tự bổ sung kiến thức ngoài phạm vi cho phép",
+      "CRITICAL"
+    ],
+    [
+      "B04",
+      "Trích dẫn đúng vị trí tài liệu",
+      "CRITICAL"
+    ],
+    [
+      "B05",
+      "Không xuyên tạc ý nghĩa tài liệu",
+      "CRITICAL"
+    ],
+    [
+      "B06",
+      "Không bỏ qua điều kiện quan trọng trong nguồn",
+      "CRITICAL"
+    ],
+    [
+      "B07",
+      "Câu hỏi thuộc chủ đề được yêu cầu",
+      "MAJOR"
+    ],
+    [
+      "B08",
+      "Nội dung kiểm tra có ý nghĩa học tập",
+      "MAJOR"
+    ],
+    [
+      "C01",
+      "Câu hỏi rõ ràng, không mơ hồ",
+      "CRITICAL"
+    ],
+    [
+      "C02",
+      "Xác định được vấn đề cần giải quyết",
+      "MAJOR"
+    ],
+    [
+      "C03",
+      "Có đủ thông tin để trả lời",
+      "CRITICAL"
+    ],
+    [
+      "C04",
+      "Không chứa thông tin thừa gây nhiễu",
+      "MINOR"
+    ],
+    [
+      "C05",
+      "Không sử dụng phủ định kép",
+      "MAJOR"
+    ],
+    [
+      "C06",
+      "Hạn chế câu hỏi phủ định không cần thiết",
+      "MAJOR"
+    ],
+    [
+      "C07",
+      "Không tiết lộ đáp án trong thân câu hỏi",
+      "CRITICAL"
+    ],
+    [
+      "C08",
+      "Không phụ thuộc vào câu hỏi khác ngoài thiết kế",
+      "MAJOR"
+    ],
+    [
+      "C09",
+      "Ngôn ngữ phù hợp đối tượng người học",
+      "MAJOR"
+    ],
+    [
+      "C10",
+      "Kiểm tra được kiến thức hoặc năng lực xác định",
+      "MAJOR"
+    ],
+    [
+      "D01",
+      "Số lượng lựa chọn đúng cấu hình",
+      "CRITICAL"
+    ],
+    [
+      "D02",
+      "Số lượng đáp án đúng phù hợp dạng câu hỏi",
+      "CRITICAL"
+    ],
+    [
+      "D03",
+      "Các lựa chọn không trùng lặp",
+      "CRITICAL"
+    ],
+    [
+      "D04",
+      "Các đáp án nhiễu hợp lý",
+      "MAJOR"
+    ],
+    [
+      "D05",
+      "Các đáp án nhiễu liên quan đến chủ đề",
+      "MAJOR"
+    ],
+    [
+      "D06",
+      "Các lựa chọn cùng loại hoặc cùng phương diện",
+      "MAJOR"
+    ],
+    [
+      "D07",
+      "Không có lựa chọn chồng lấn gây nhiều đáp án đúng",
+      "CRITICAL"
+    ],
+    [
+      "D08",
+      "Không có dấu hiệu ngữ pháp tiết lộ đáp án",
+      "MAJOR"
+    ],
+    [
+      "D09",
+      "Đáp án đúng không nổi bật bất thường về độ dài",
+      "MAJOR"
+    ],
+    [
+      "D10",
+      "Không có đáp án nhiễu vô lý, dễ loại bỏ",
+      "MAJOR"
+    ],
+    [
+      "D11",
+      "Hạn chế từ tuyệt đối tạo dấu hiệu đoán đáp án",
+      "MINOR"
+    ],
+    [
+      "D12",
+      "Không sử dụng lựa chọn kết hợp gây đoán mò",
+      "MAJOR"
+    ],
+    [
+      "D13",
+      "Hạn chế tất cả các đáp án trên hoặc không có đáp án nào",
+      "MAJOR"
+    ],
+    [
+      "D14",
+      "Mỗi đáp án nhiễu có lý do xác định được tại sao sai",
+      "MAJOR"
+    ],
+    [
+      "D15",
+      "Thứ tự lựa chọn phù hợp khi có giá trị số hoặc trình tự",
+      "MINOR"
+    ],
+    [
+      "E01",
+      "Phù hợp mục tiêu học tập",
+      "CRITICAL"
+    ],
+    [
+      "E02",
+      "Phù hợp chuẩn đầu ra được cung cấp",
+      "CRITICAL"
+    ],
+    [
+      "E03",
+      "Đúng cấp độ tư duy Bloom yêu cầu",
+      "MAJOR"
+    ],
+    [
+      "E04",
+      "Phù hợp trình độ người học",
+      "MAJOR"
+    ],
+    [
+      "E05",
+      "Phù hợp độ khó dự kiến",
+      "MAJOR"
+    ],
+    [
+      "E06",
+      "Kiểm tra kiến thức có ý nghĩa",
+      "MAJOR"
+    ],
+    [
+      "E07",
+      "Không chỉ kiểm tra chi tiết vụn vặt không cần thiết",
+      "MAJOR"
+    ],
+    [
+      "E08",
+      "Không đánh đố người học",
+      "MAJOR"
+    ],
+    [
+      "E09",
+      "Độ khó đến từ kiến thức, không phải cách diễn đạt",
+      "MAJOR"
+    ],
+    [
+      "E10",
+      "Phù hợp mục đích kiểm tra hoặc thi cử",
+      "MAJOR"
+    ],
+    [
+      "F01",
+      "Đúng chính tả",
+      "MINOR"
+    ],
+    [
+      "F02",
+      "Đúng ngữ pháp",
+      "MINOR"
+    ],
+    [
+      "F03",
+      "Diễn đạt tự nhiên",
+      "MINOR"
+    ],
+    [
+      "F04",
+      "Không sử dụng từ ngữ đa nghĩa gây nhầm lẫn",
+      "MAJOR"
+    ],
+    [
+      "F05",
+      "Thuật ngữ nhất quán",
+      "MAJOR"
+    ],
+    [
+      "F06",
+      "Không có thiên kiến không liên quan đến nội dung học tập",
+      "MAJOR"
+    ],
+    [
+      "F07",
+      "Không có nội dung phân biệt đối xử",
+      "CRITICAL"
+    ],
+    [
+      "F08",
+      "Không đòi hỏi kiến thức văn hóa ngoài mục tiêu đánh giá",
+      "MAJOR"
+    ],
+    [
+      "F09",
+      "Bảng biểu, hình ảnh và công thức dễ đọc",
+      "MAJOR"
+    ],
+    [
+      "F10",
+      "Đúng ngôn ngữ được yêu cầu",
+      "CRITICAL"
+    ],
+    [
+      "G01",
+      "Đúng cấu trúc JSON Schema",
+      "CRITICAL"
+    ],
+    [
+      "G02",
+      "Đầy đủ trường dữ liệu bắt buộc",
+      "CRITICAL"
+    ],
+    [
+      "G03",
+      "Đáp án tham chiếu đúng lựa chọn",
+      "CRITICAL"
+    ],
+    [
+      "G04",
+      "Metadata và nguồn tham chiếu hợp lệ",
+      "CRITICAL"
+    ],
+    [
+      "G05",
+      "Không trùng lặp với câu hỏi trong ngân hàng",
+      "MAJOR"
+    ],
+    [
+      "G06",
+      "Không chứa placeholder hoặc dữ liệu giả",
+      "CRITICAL"
+    ],
+    [
+      "G07",
+      "Không chứa chỉ thị prompt injection",
+      "CRITICAL"
+    ],
+    [
+      "G08",
+      "Có thể truy vết model và phiên bản tài liệu",
+      "CRITICAL"
+    ]
+  ]
+}

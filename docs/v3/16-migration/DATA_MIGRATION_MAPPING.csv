@@ -1,0 +1,9 @@
+legacy_store,legacy_collection_or_index,v3_target_table,transformation_rule,validation_check
+MongoDB,documents,documents + v3_document_versions,Map ObjectId->TEXT; preserve file sha256 & version history,Record count & sha256 match
+MongoDB,document_pages,v3_document_sections + v3_document_blocks + v3_source_spans,Run build_canonical_document(); nullable page_number for non-PDF,Span count & content_hash match
+MongoDB + ChromaDB,document_chunks + chroma chunks,v3_document_chunks + v3_chunk_embeddings,Build Parent-Child chunks & re-embed with BAAI/bge-m3 (1024-dim HNSW),Zero orphan chunk; vector norm check
+MongoDB,generation_jobs + evaluation_jobs,v3_jobs,Map statuses to V3 Job Lifecycle; initialize fencing_token=1,Active job idempotency check
+MongoDB,questions + question_versions,questions + question_versions + v3_question_bank_entries,Separate working lifecycle from bank availability (ACTIVE/SUSPENDED),100% approved_version_id preserved
+MongoDB,question_evaluations,v3_evaluation_runs + v3_criterion_results,Tag legacy evaluations as legacy_v2_policy; keep immutable history,Zero history loss
+MongoDB,exams + exam_variants,v3_exam_blueprints + v3_exam_versions + v3_exam_items,Freeze deep snapshot payload & permutation mapping,Total score & answer key bijection check
+MongoDB GridFS,fs.files / fs.chunks,Content-Addressed Object Storage (SHA-256),Stream bytes & verify SHA-256 digest before cutover,100% byte-for-byte checksum match

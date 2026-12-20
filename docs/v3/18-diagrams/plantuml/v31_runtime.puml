@@ -1,0 +1,13 @@
+@startuml
+actor Teacher
+Teacher -> Nginx
+Teacher -> OIDC : PKCE
+Nginx -> FastAPI : /api/v3
+FastAPI --> OIDC
+FastAPI -> PostgreSQL : transaction
+Worker -> PostgreSQL : claim and renew
+Worker -> Docling : scan
+Worker -> Ollama : Qwen then Gemma
+Worker -> CAS
+FastAPI -> CAS
+@enduml

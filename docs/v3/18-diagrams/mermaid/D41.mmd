@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant U as Giảng viên (SPA)
+    participant API as FastAPI + SSE
+    participant Q as v3_jobs (Fenced)
+    participant W as Generation Worker
+    participant MA as Generator Model A
+
+    U->>API: POST /api/v1/generate/questions
+    API->>Q: enqueue(GENERATION, idempotency_key)
+    API-->>U: 202 Accepted (job_id)
+    U->>API: GET SSE Status Stream (polling fallback)
+    W->>Q: lease_next() -> (job, fencing_token)
+    W->>W: solve_question_blueprint() [CP-SAT]
+    loop Each BlueprintItem
+        W->>MA: Evidence-First Generate (handles E1..En)
+        MA-->>W: Structured JSON Candidate
+        W->>W: Strict Citation Check + Semantic Dedup
+    end
+    W->>W: balance_answer_positions() & Save DRAFT v1
+    W->>Q: complete(job_id, fencing_token)
+    API-->>U: SSE Event COMPLETED

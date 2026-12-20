@@ -1,0 +1,20 @@
+flowchart TB
+    Browser["Trình duyệt người dùng"]
+    Nginx["Nginx Reverse Proxy (SSE proxy_buffering off)"]
+    SPA["React 18 SPA (23 màn hình hiện hành)"]
+    API["FastAPI Modular Monolith (/api/v1 — 140+ routes)"]
+    Worker["Persistent Fenced Job Worker (SKIP LOCKED + Heartbeat)"]
+    PG[("PostgreSQL 17 + pgvector HNSW (Source of Truth)")]
+    Obj[("Object Storage (Local SHA-256 Blobs / S3-compatible)")]
+    CPU["CPU AI Services (BAAI/bge-m3 + Okapi BM25 + Reranker)"]
+    GPU["GPU Sequential Scheduler (RTX 3060 6GB: Model A <-> Model B)"]
+
+    Browser --> Nginx
+    Nginx --> SPA
+    Nginx -->|"/api/v1 + SSE"| API
+    API --> PG
+    API --> Obj
+    Worker -->|"Lease + Fencing Token"| PG
+    Worker --> CPU
+    Worker --> GPU
+    Worker --> Obj

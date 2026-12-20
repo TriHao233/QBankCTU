@@ -1,0 +1,16 @@
+flowchart LR
+    S1["1. Upload & Validate (Magic Bytes)"]
+    S2["2. Document Intelligence (Canonical + Issues)"]
+    S3["3. Global Knowledge Map & Parent-Child RAG"]
+    S4["4. CP-SAT Blueprint Optimization"]
+    S5["5. Evidence-First Generation (Model A)"]
+    S6["6. 6-Stage Independent Evaluation (Model B + QQAF 71)"]
+    S7["7. Corrective Refinement (Max 2 Rounds)"]
+    S8["8. Mandatory Human Review (7-Item Checklist + SoD)"]
+    S9["9. Official Question Bank (COMPLETE & ACTIVE)"]
+    S10["10. Exam Blueprint, Safe Shuffle & Export"]
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6
+    S6 -->|"NEEDS_REVISION (round <= 2)"| S7 --> S6
+    S6 -->|"AI_VERIFIED"| S8
+    S8 -->|"APPROVE"| S9 --> S10

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant T as Giảng viên / Admin
+    participant Svc as QuestionLifecycleService
+    participant Bank as Official Question Bank
+
+    T->>Svc: create_revision(qid, updated_payload, suspend_active=False)
+    Svc->>Bank: Create immutable v2 (DRAFT) and keep v1 ACTIVE snapshot intact
+    alt Source document revoked or critical defect found
+        T->>Svc: revoke_source_document_version(doc_ver_id, reason)
+        Svc->>Bank: SET bank_availability=SUSPENDED for all linked entries
+        Bank-->>T: List of suspended question_ids (Blocked from new exams)
+    end

@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Câu hỏi đang có approved_version_id = v1 (Bank ACTIVE)"]
+    Trigger{"Nguyên nhân cập nhật?"}
+    Normal["Cải tiến thường -> Tạo v2 (DRAFT), giữ v1 ACTIVE"]
+    Severe["Lỗi chuyên môn nghiêm trọng / Thu hồi nguồn -> Chuyển Bank SUSPENDED ngay lập tức"]
+    Eval["v2 bắt buộc đi lại toàn bộ AI Evaluation + Human Review"]
+    Pass{"v2 được Human Review APPROVE?"}
+    Promote["Cập nhật approved_version_id = v2, Bank = ACTIVE, đánh dấu Moodle STALE"]
+    Keep["v2 dừng ở NEEDS_REVISION/REJECTED; v1 giữ nguyên lịch sử bất biến"]
+
+    Start --> Trigger
+    Trigger -->|"Cải tiến thường"| Normal --> Eval
+    Trigger -->|"Lỗi nghiêm trọng / Thu hồi tài liệu"| Severe --> Eval
+    Eval --> Pass
+    Pass -->|"Có"| Promote
+    Pass -->|"Không"| Keep

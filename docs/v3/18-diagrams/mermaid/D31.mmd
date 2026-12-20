@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Sch as SequentialStageGPUScheduler
+    participant CPU as CPU Pool (BGE-M3 / BM25)
+    participant GPU as RTX 3060 6GB (Ollama)
+
+    Sch->>CPU: Index & Retrieve Hybrid RAG Context (0 MB VRAM)
+    CPU-->>Sch: Grounded Evidence Bundles
+    Sch->>GPU: LOAD Model A (Qwen3.5-4B, num_ctx=4096)
+    loop Batch of N Blueprint Items
+        Sch->>GPU: Generate Draft Question i
+    end
+    Sch->>GPU: UNLOAD Model A (keep_alive=0 -> Free VRAM)
+    Sch->>GPU: LOAD Model B (Gemma-3-4B-IT, num_ctx=4096)
+    loop Batch of N Draft Questions
+        Sch->>GPU: Blind Solve + Pedagogical Eval i
+    end
+    Sch->>GPU: UNLOAD Model B (keep_alive=0 -> Free VRAM)

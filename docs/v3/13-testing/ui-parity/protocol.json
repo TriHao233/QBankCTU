@@ -1,0 +1,10 @@
+{
+  "pixel_threshold": 24,
+  "review_fraction": 0.03,
+  "scope": "viewport",
+  "mask": [],
+  "fixture": "VISUAL_REFERENCE_FIXTURE",
+  "clock": "2026-12-16T08:00:00+07:00",
+  "locale": "vi-VN",
+  "timezone": "Asia/Ho_Chi_Minh"
+}

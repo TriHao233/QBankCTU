@@ -1,0 +1,13 @@
+flowchart TD
+    Q["Evidence Query"]
+    Scope["1. Permission & Scope Filtering (document_version_id, subject_id, section_id)"]
+    Dense["2a. Dense Retrieval (pgvector / BAAI/bge-m3 CPU)"]
+    BM25["2b. Exact Okapi BM25 (k1=1.5, b=0.75, NFC + folded đ->d)"]
+    RRF["3. Reciprocal Rank Fusion: RRF(d) = Σ 1 / (60 + rank_i(d))"]
+    Rerank["4. Cross-Encoder Reranking (BAAI/bge-reranker-v2-m3 CPU / Logged Fallback)"]
+    Expand["5. Parent Context Expansion (Mở rộng ngữ cảnh đầy đủ)"]
+    Budget["6. Context Budget Validation & Server Mapping (E1, E2, E3 -> Span + SHA-256)"]
+
+    Q --> Scope
+    Scope --> Dense & BM25
+    Dense & BM25 --> RRF --> Rerank --> Expand --> Budget

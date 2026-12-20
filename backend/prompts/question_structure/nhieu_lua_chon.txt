@@ -1,5 +1,0 @@
-CẤU TRÚC: nhieu_lua_chon
-1. `question` hoàn chỉnh và nêu rõ có nhiều đáp án đúng.
-2. `options` có 4-6 khóa liên tiếp từ "A"; ít nhất 2 nhưng không phải tất cả phương án là đúng.
-3. `correct_answer` liệt kê đủ khóa đúng theo dạng `A, C, E`.
-4. Mỗi phương án đúng phải đúng độc lập, không bao hàm nhau hoặc gây mơ hồ.

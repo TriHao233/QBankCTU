@@ -1,0 +1,12 @@
+flowchart LR
+  UI[React + Vite] --> N[Nginx localhost 8080]
+  UI -->|PKCE| ID[OIDC localhost 8085]
+  N -->|REST + SSE| A[FastAPI]
+  A --> ID
+  A --> PG[(PostgreSQL 17 + pgvector)]
+  A --> CAS[(SHA-256 volume)]
+  W[Worker] -->|lease + fence| PG
+  W --> CAS
+  W --> DOC[Docling CPU + Tesseract]
+  W --> CPU[BGE-M3 + reranker]
+  W --> GPU[Ollama Qwen / Gemma sequential]

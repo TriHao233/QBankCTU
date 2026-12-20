@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant L as Giảng viên duyệt (Teacher/Lead)
+    participant Svc as QuestionLifecycleService
+    participant DB as PostgreSQL (Tx + Optimistic Lock)
+
+    L->>Svc: claim_for_human_review(qid, expected_version=1)
+    Svc->>Svc: Check NOT Admin + Subject Member + SoD Policy
+    Svc->>DB: UPDATE status=HUMAN_REVIEWING, claimed_by=L WHERE version=1
+    DB-->>L: Full Question + Source Highlight + QQAF 71 Report
+    L->>Svc: submit_human_review(APPROVE, 7/7 checklist, expected_version=1)
+    Svc->>Svc: Assert all 7 checked & 0 CRITICAL failures & Hard Gate PASS
+    Svc->>DB: INSERT human_review + SET status=COMPLETE + bank_availability=ACTIVE
+    DB-->>L: 200 OK (Approved Snapshot Active)

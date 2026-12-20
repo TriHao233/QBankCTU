@@ -1,0 +1,33 @@
+BR,suite,result
+BR-001,"phase6, live-db",PASS
+BR-002,"phase6, live-db",PASS
+BR-003,"phase7, phase_a, live-db",PASS
+BR-004,"phase7, phase_a, live-db",PASS
+BR-005,"phase7, phase_a, live-db",PASS
+BR-006,"phase7, phase_a, live-db",PASS
+BR-007,"phase7, phase_a, live-db",PASS
+BR-008,"phase7, phase_a, live-db",PASS
+BR-009,"phase7, phase_a, live-db",PASS
+BR-010,"phase8_9, QF, security_guards",PASS
+BR-011,"phase8_9, QF, security_guards",PASS
+BR-012,"phase8_9, QF, security_guards",PASS
+BR-013,"phase8_9, QF, security_guards",PASS
+BR-014,"phase8_9, QF, security_guards",PASS
+BR-015,"phase7, phase_a, live-db",PASS
+BR-016,"phase6, live-db",FAIL
+BR-017,"phase6, live-db",FAIL
+BR-018,"phase6, live-db",PASS
+BR-019,"phase6, live-db",FAIL
+BR-020,"phase6, live-db",PASS
+BR-021,"phase8_9, QF, security_guards",PASS
+BR-022,"phase8_9, QF, security_guards",PASS
+BR-023,"test_db_gate_claim_concurrency_review_and_revocation, fk_v3_exam_item_qv_composite",PASS
+BR-024,"phase8_9, P0C",PASS
+BR-025,"test_db_gate_claim_concurrency_review_and_revocation, fk_v3_exam_item_qv_composite",PASS
+BR-026,"phase8_9, P0C",PASS
+BR-027,"phase8_9, P0C",PASS
+BR-028,"phase8_9, QF, security_guards",PASS
+BR-029,"phase7, phase_a, live-db",PASS
+BR-030,"phase8_9, QF, security_guards",FAIL
+BR-031,"phase8_9, QF, security_guards",PASS
+BR-032,"phase8_9, QF, security_guards",PASS

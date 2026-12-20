@@ -1,0 +1,21 @@
+flowchart TD
+    Req["Nhận yêu cầu sinh câu hỏi (Subject, DocVersion, Quotas, Language vi/en)"]
+    BP["Chạy CP-SAT Blueprint Solver"]
+    Feas{"Khả thi?"}
+    Infeas["Trả INFEASIBLE / PARTIALLY_FEASIBLE + Giải thích xung đột"]
+    Loop["Với từng BlueprintItem: Truy xuất Hybrid RAG cấp handles E1..En"]
+    Gen["Model A sinh JSON chuẩn 7 dạng (Evidence-First)"]
+    Cite{"Mã E1..En hợp lệ?"}
+    RejCite["Từ chối REJECTED_FABRICATED_CITATION (Cấm swap)"]
+    Dedup{"Trùng lexical hoặc cosine >= 0.88?"}
+    RejDup["Từ chối REJECTED_DUPLICATE (Cấm keep_duplicates)"]
+    Bal["Cân bằng vị trí đáp án A/B/C/D (Tôn trọng shuffle_locked)"]
+    Draft["Lưu QuestionVersion v1 (DRAFT, empirical_difficulty=NULL)"]
+
+    Req --> BP --> Feas
+    Feas -->|"Không"| Infeas
+    Feas -->|"Có"| Loop --> Gen --> Cite
+    Cite -->|"Sai/Bịa"| RejCite
+    Cite -->|"Đúng"| Dedup
+    Dedup -->|"Trùng"| RejDup
+    Dedup -->|"Duy nhất"| Bal --> Draft

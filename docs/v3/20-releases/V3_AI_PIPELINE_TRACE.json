@@ -1,0 +1,109 @@
+{
+  "snapshot": {
+    "utc": "2026-12-19T05:52:47.022543+00:00",
+    "base": "c79d946702f215bc59c95b69a2ff0ae76d33d8bf",
+    "dirty": true,
+    "tracked_diff_sha256": "43dde440532df5212ea9e01a0e2d7e809ddc3cbaf8eda4bc1e68ffc4f8ce1bd2",
+    "source_sha256": "60303e3fa2d0efe3e2e4bd0e6bf9105bcfe459daedeeb4a6501944a832bb2624",
+    "rubric_sha256": "86e67000b2b5fda96dcc46157f8c4310489d1f1e291d8289d9c54a4d56a7b8e9",
+    "acceptance_prompt": "fc6fc893ea48c25f7b17ceb8c218f5ce672e72fe8e726c0cae79a63c1ab28c81",
+    "final_design": "11824514bdb78dac829869b7f0c5cc59aaff786b3200e2fdb8997a4aaa0ffd35",
+    "environment": "Windows, WSL2, Docker Desktop, i7-12700H, RTX 3060 Laptop 6 GB, ~16 GB RAM"
+  },
+  "source": "17_RUNTIME_EVIDENCE.json",
+  "snapshots": {
+    "live-db": {
+      "jobs": [
+        "job_e61fa7c33622",
+        "job_c286310e4c30",
+        "job_1048838a83b3",
+        "job_e92d4b99af69",
+        "job_1a6d394a3e4c",
+        "job_948b1f11b7f9",
+        "job_5df0f02795d8",
+        "job_c31a8c7481db",
+        "job_c03d8139ac40"
+      ],
+      "decisions": {
+        "EVALUATION_INCOMPLETE": 8,
+        "EVALUATION_ERROR": 1,
+        "NEEDS_REVISION": 1
+      }
+    },
+    "recovery-db": {
+      "jobs": [
+        "job_ecf5ec3da55e",
+        "job_c9fd8bbcf702"
+      ],
+      "decisions": {
+        "NEEDS_REVISION": 1,
+        "EVALUATION_INCOMPLETE": 1
+      }
+    },
+    "final-db": {
+      "jobs": [
+        "job_84100a079acf",
+        "job_5b1c60faeaab",
+        "job_4f1b3c5d6e61",
+        "job_ca743c9828f4"
+      ],
+      "decisions": {
+        "AI_FAILED": 1
+      }
+    },
+    "release-db": {
+      "jobs": [
+        "job_37763a04c3f2",
+        "job_a5be8ec0d488",
+        "job_af69c04a1cf3",
+        "job_8508a14877ce"
+      ],
+      "decisions": {
+        "EVALUATION_INCOMPLETE": 6,
+        "NEEDS_REVISION": 4,
+        "AI_FAILED": 1
+      }
+    },
+    "postfix-db": {
+      "jobs": [
+        "job_37763a04c3f2",
+        "job_a5be8ec0d488",
+        "job_38157ef1f405",
+        "job_af69c04a1cf3",
+        "job_8508a14877ce"
+      ],
+      "decisions": {
+        "EVALUATION_INCOMPLETE": 6,
+        "NEEDS_REVISION": 4,
+        "AI_FAILED": 2
+      }
+    },
+    "order-db": {
+      "jobs": [
+        "job_37763a04c3f2",
+        "job_a5be8ec0d488",
+        "job_38157ef1f405",
+        "job_af69c04a1cf3",
+        "job_8508a14877ce",
+        "job_8732e3936619"
+      ],
+      "decisions": {
+        "EVALUATION_INCOMPLETE": 7,
+        "NEEDS_REVISION": 4,
+        "AI_FAILED": 2
+      }
+    },
+    "accept-db": {
+      "jobs": [
+        "job_99fa3061fd1e",
+        "job_381afbd63827",
+        "job_a6b1df5fa280",
+        "job_ea8f6a4f87c8"
+      ],
+      "decisions": {
+        "EVALUATION_INCOMPLETE": 1
+      }
+    }
+  },
+  "note": "release-db, postfix-db and order-db are cumulative. Do not sum snapshots."
+}

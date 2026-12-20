@@ -1,0 +1,617 @@
+{
+  "snapshot": {
+    "utc": "2026-12-19T05:52:47.022543+00:00",
+    "base": "c79d946702f215bc59c95b69a2ff0ae76d33d8bf",
+    "dirty": true,
+    "tracked_diff_sha256": "43dde440532df5212ea9e01a0e2d7e809ddc3cbaf8eda4bc1e68ffc4f8ce1bd2",
+    "source_sha256": "60303e3fa2d0efe3e2e4bd0e6bf9105bcfe459daedeeb4a6501944a832bb2624",
+    "rubric_sha256": "86e67000b2b5fda96dcc46157f8c4310489d1f1e291d8289d9c54a4d56a7b8e9",
+    "acceptance_prompt": "fc6fc893ea48c25f7b17ceb8c218f5ce672e72fe8e726c0cae79a63c1ab28c81",
+    "final_design": "11824514bdb78dac829869b7f0c5cc59aaff786b3200e2fdb8997a4aaa0ffd35",
+    "environment": "Windows, WSL2, Docker Desktop, i7-12700H, RTX 3060 Laptop 6 GB, ~16 GB RAM"
+  },
+  "frontend": {
+    "@hookform/resolvers": "5.9.2",
+    "@radix-ui/react-slot": "1.2.4",
+    "@tanstack/react-query": "5.108.7",
+    "class-variance-authority": "0.7.1",
+    "jose": "6.1.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-hook-form": "7.93.0",
+    "react-router-dom": "7.18.8",
+    "zod": "4.6.7",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@typescript-eslint/parser": "8.76.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "eslint": "9.39.0",
+    "eslint-plugin-react-hooks": "5.0.0",
+    "globals": "15.0.0",
+    "jsdom": "26.1.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "4.1.12"
+  },
+  "docker": [
+    {
+      "name": "QBankCTU-auth",
+      "image": "qbankctu/auth:3.0.0",
+      "image_id": "sha256:3828f0c9c18557345ffa03b6d70a370b89a7044015141e3b69ef79109dd55cea",
+      "component": "QBankCTU:auth",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8085"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "QBankCTU-backend",
+      "image": "qbankctu/backend:3.0.0",
+      "image_id": "sha256:ba8c42fc9e5560f3dff27c6db1358cc8fc14541f7c30e619c75d9d65adb57c7c",
+      "component": "QBankCTU:backend",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "8000/tcp": null
+      },
+      "mounts": [
+        "qbankctu_qbankctu_artifacts",
+        "qbankctu_qbankctu_hf_cache"
+      ]
+    },
+    {
+      "name": "QBankCTU-docling",
+      "image": "nckh-docling-vie:dev-pinned",
+      "image_id": "sha256:0d5e9b1745191906bb78251a8591b853cdc61aa65b57835788232c83480beb64",
+      "component": "QBankCTU:docling",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "5001/tcp": null,
+        "8080/tcp": null
+      },
+      "mounts": [
+        "qbankctu_qbankctu_docling_cache"
+      ]
+    },
+    {
+      "name": "QBankCTU-frontend",
+      "image": "qbankctu/frontend:3.0.0",
+      "image_id": "sha256:f1f2c7e9cc92fd19d3156e4bb84024b03025b178558d5ff80a32aa9767a3bfdc",
+      "component": "QBankCTU:frontend",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8080"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "QBankCTU-migrate",
+      "image": "qbankctu/backend:3.0.0",
+      "image_id": "sha256:ba8c42fc9e5560f3dff27c6db1358cc8fc14541f7c30e619c75d9d65adb57c7c",
+      "component": "QBankCTU:migrate",
+      "status": "exited",
+      "health": null,
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {},
+      "mounts": []
+    },
+    {
+      "name": "QBankCTU-model-init",
+      "image": "qbankctu/backend:3.0.0",
+      "image_id": "sha256:ba8c42fc9e5560f3dff27c6db1358cc8fc14541f7c30e619c75d9d65adb57c7c",
+      "component": "QBankCTU:model-init",
+      "status": "exited",
+      "health": null,
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {},
+      "mounts": []
+    },
+    {
+      "name": "QBankCTU-ollama",
+      "image": "ollama/ollama@sha256:265409e1d931028a8f7d5a32bcbafddd7bffbc6cc629d77efe9560adf692a5e7",
+      "image_id": "sha256:265409e1d931028a8f7d5a32bcbafddd7bffbc6cc629d77efe9560adf692a5e7",
+      "component": "QBankCTU:ollama",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "11434/tcp": null
+      },
+      "mounts": [
+        "qbankctu_qbankctu_ollama_models"
+      ]
+    },
+    {
+      "name": "QBankCTU-postgres",
+      "image": "pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061",
+      "image_id": "sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061",
+      "component": "QBankCTU:postgres",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "5432/tcp": null
+      },
+      "mounts": [
+        "qbankctu_qbankctu_postgres_data"
+      ]
+    },
+    {
+      "name": "QBankCTU-worker",
+      "image": "qbankctu/backend:3.0.0",
+      "image_id": "sha256:ba8c42fc9e5560f3dff27c6db1358cc8fc14541f7c30e619c75d9d65adb57c7c",
+      "component": "QBankCTU:worker",
+      "status": "running",
+      "health": "healthy",
+      "exit": 0,
+      "oom": false,
+      "restarts": 0,
+      "ports": {
+        "8000/tcp": null
+      },
+      "mounts": [
+        "qbankctu_qbankctu_artifacts",
+        "qbankctu_qbankctu_hf_cache"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "name": "gemma3:4b",
+      "model": "gemma3:4b",
+      "modified_at": "2026-12-17T11:05:43Z",
+      "size": 3350272403,
+      "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "details": {
+        "parent_model": "dhiltgen/gemma3:4b-it-q4_K_M-llamacpp",
+        "format": "gguf",
+        "family": "gemma3",
+        "families": [
+          "gemma3",
+          "clip"
+        ],
+        "parameter_size": "3.9B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 131072,
+        "embedding_length": 2560,
+        "runner": "llamacpp"
+      },
+      "capabilities": [
+        "completion",
+        "vision"
+      ]
+    },
+    {
+      "name": "qwen3.5:4b",
+      "model": "qwen3.5:4b",
+      "modified_at": "2026-12-17T11:03:52Z",
+      "size": 3324173934,
+      "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "details": {
+        "parent_model": "model.gguf",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.2B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 262144,
+        "embedding_length": 2560,
+        "runner": "llamacpp"
+      },
+      "capabilities": [
+        "completion",
+        "vision",
+        "tools",
+        "thinking"
+      ]
+    }
+  ],
+  "backend": {
+    "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+    "installed": {
+      "pip": "25.0.1",
+      "tenacity": "9.1.2",
+      "reportlab": "4.3.1",
+      "requests": "2.34.2",
+      "torch": "2.6.0+cpu",
+      "lxml": "6.2.1",
+      "bcrypt": "4.3.0",
+      "cloudpickle": "3.1.3",
+      "click": "8.5.1",
+      "MarkupSafe": "3.0.4",
+      "typing-inspection": "0.4.5",
+      "joblib": "1.6.0",
+      "wrapt": "2.5.2",
+      "dnspython": "2.9.2",
+      "urllib3": "2.8.1",
+      "starlette": "0.47.3",
+      "Jinja2": "3.1.6",
+      "uvloop": "0.24.0",
+      "scipy": "1.18.1",
+      "zipp": "4.1.2",
+      "fastapi": "0.116.1",
+      "cffi": "2.1.1",
+      "websockets": "17.4",
+      "httpx": "0.28.1",
+      "cryptography": "44.0.2",
+      "numpy": "2.2.4",
+      "mdurl": "0.1.2",
+      "setuptools": "84.2.1",
+      "sympy": "1.13.1",
+      "pandas": "3.1.2",
+      "PyYAML": "6.0.5",
+      "importlib_metadata": "8.6.1",
+      "typing_extensions": "4.16.0",
+      "chardet": "7.7.0",
+      "python-dotenv": "1.1.1",
+      "absl-py": "2.5.1",
+      "networkx": "3.7",
+      "fsspec": "2026.9.0",
+      "packaging": "26.4",
+      "psycopg": "3.2.9",
+      "safetensors": "0.8.0",
+      "uvicorn": "0.35.0",
+      "pycparser": "3.12",
+      "mpmath": "1.3.0",
+      "pluggy": "1.7.0",
+      "tzdata": "2026.6",
+      "PyJWT": "2.10.1",
+      "threadpoolctl": "3.8.0",
+      "structlog": "25.2.0",
+      "immutabledict": "4.3.1",
+      "annotated-types": "0.8.0",
+      "ortools": "9.12.4544",
+      "narwhals": "2.31.0",
+      "filelock": "4.6.1",
+      "opentelemetry-api": "1.32.1",
+      "scikit-learn": "1.10.0",
+      "transformers": "4.57.6",
+      "anyio": "4.16.0",
+      "charset-normalizer": "3.4.1",
+      "psycopg-binary": "3.2.9",
+      "certifi": "2026.11.20",
+      "pgvector": "0.4.1",
+      "opentelemetry-sdk": "1.32.1",
+      "pydantic_core": "2.33.2",
+      "pydantic": "2.11.7",
+      "alembic": "1.15.2",
+      "sentence-transformers": "4.1.0",
+      "hf-xet": "1.8.2",
+      "Mako": "1.4.3",
+      "huggingface_hub": "0.36.2",
+      "tqdm": "4.70.2",
+      "watchfiles": "1.3.0",
+      "httpcore": "1.0.9",
+      "opentelemetry-semantic-conventions": "0.53b1",
+      "pypdfium2": "4.30.1",
+      "SQLAlchemy": "2.0.40",
+      "Deprecated": "3.0.1",
+      "email-validator": "2.4.0",
+      "pytest": "8.3.5",
+      "httptools": "0.9.0",
+      "python-dateutil": "4.0.0",
+      "idna": "3.22",
+      "python-multipart": "0.0.20",
+      "markdown-it-py": "3.0.0",
+      "greenlet": "3.5.6",
+      "regex": "2026.12.10",
+      "pypdf": "5.4.0",
+      "pillow": "13.0.0",
+      "python-docx": "1.1.2",
+      "h11": "0.16.0",
+      "RapidFuzz": "3.13.0",
+      "psycopg-pool": "3.3.4",
+      "tokenizers": "0.22.2",
+      "protobuf": "5.29.6",
+      "iniconfig": "2.3.1"
+    }
+  },
+  "stack": [
+    [
+      "Architecture",
+      "Modular Monolith + dedicated persistent workers; Clean/Hexagonal boundaries",
+      "Active runtime graph, không V2 hoặc parallel pipeline",
+      "PASS",
+      "active-code"
+    ],
+    [
+      "Frontend",
+      "React + TypeScript strict + Vite",
+      "Build/lint + browser E2E trên các màn hình nghiệp vụ",
+      "PASS",
+      "browser, frontend-build"
+    ],
+    [
+      "UI",
+      "Tailwind + shadcn/ui",
+      "Components thực sự dùng, accessibility keyboard/focus/labels; không chỉ cài dependency",
+      "FAIL",
+      "browser, thiếu audit accessibility"
+    ],
+    [
+      "Frontend data",
+      "TanStack Query + React Hook Form + Zod",
+      "Actual consumers + validation tests",
+      "PASS",
+      "frontend-test, frontend-lint"
+    ],
+    [
+      "Backend",
+      "FastAPI + Pydantic",
+      "Actual routers/schema/validation",
+      "PASS",
+      "inventory, 07"
+    ],
+    [
+      "ORM",
+      "SQLAlchemy 2 + psycopg 3",
+      "Transactional repositories, real PG",
+      "PASS",
+      "pytest, live-db"
+    ],
+    [
+      "Migration",
+      "Alembic",
+      "Clean install + upgrade trên DB thử nghiệm, không sửa migration đã apply",
+      "PASS",
+      "db-restore, tests"
+    ],
+    [
+      "Database",
+      "PostgreSQL 17",
+      "Data integrity, restart/restore, DB source of truth",
+      "PASS",
+      "db-after, cas-after"
+    ],
+    [
+      "Vector",
+      "pgvector + HNSW (exact cho corpus nhỏ nếu phù hợp)",
+      "EXP-01 + scoped queries, actual plans",
+      "DECISION_VERIFIED",
+      "EXP-01"
+    ],
+    [
+      "Queue",
+      "PostgreSQL persistent queue",
+      "EXP-02, fault injection, expiry + fencing same-TX",
+      "PASS",
+      "EXP-02, pytest QF01–08"
+    ],
+    [
+      "Storage",
+      "SHA-256 CAS, persistent volume",
+      "Hash, authorization, restart, artifact integrity",
+      "PASS",
+      "cas-after, mixed"
+    ],
+    [
+      "Document",
+      "Docling + canonical format-specific parser",
+      "EXP-04, source spans, tables/formulas/code",
+      "PASS",
+      "EXP-04"
+    ],
+    [
+      "OCR",
+      "Docling CPU/Tesseract baseline; PaddleOCR đối chứng",
+      "EXP-03 VI/EN transcript, CER/WER, quarantine unreliable evidence",
+      "FAIL",
+      "EXP-03"
+    ],
+    [
+      "Knowledge",
+      "Atomic knowledge + global knowledge map + CLO",
+      "Coverage toàn tài liệu, exact provenance, không chỉ headings",
+      "FAIL",
+      "live-db, thiếu đối soát độ phủ toàn văn"
+    ],
+    [
+      "Embedding",
+      "BGE-M3 CPU, 1024d baseline",
+      "EXP-05, real model, pinned profile",
+      "PASS",
+      "EXP-05"
+    ],
+    [
+      "Lexical",
+      "Okapi BM25 baseline",
+      "EXP-06 so BGE-M3 sparse thật",
+      "DECISION_VERIFIED",
+      "EXP-06"
+    ],
+    [
+      "Fusion",
+      "RRF",
+      "Rank trace + tests",
+      "PASS",
+      "bge, pytest phase5"
+    ],
+    [
+      "Reranker",
+      "BGE-Reranker-v2-M3 always-on",
+      "EXP-07 winner + active calls",
+      "DECISION_VERIFIED",
+      "EXP-07"
+    ],
+    [
+      "Adaptive reranking",
+      "REJECTED khỏi runtime mặc định theo kết quả hiện tại",
+      "Ghi ADR, giữ script/metrics nếu cần tái lập; không ép cài lại chỉ để xanh",
+      "DECISION_VERIFIED",
+      "EXP-07"
+    ],
+    [
+      "RAG",
+      "Hierarchical Hybrid Corrective RAG",
+      "EXP-08/09, evidence quality, abstention, scope",
+      "FAIL",
+      "EXP-08/09"
+    ],
+    [
+      "Blueprint",
+      "OR-Tools CP-SAT",
+      "Hard constraints, infeasibility, official CLO, exam planning",
+      "PASS",
+      "live-db, pytest phase6"
+    ],
+    [
+      "Generator",
+      "Qwen3.5-4B Q4_K_M",
+      "EXP-10, actual model digest, seven types",
+      "DECISION_VERIFIED",
+      "EXP-10"
+    ],
+    [
+      "Evaluator",
+      "Gemma 3 4B IT Q4_K_M",
+      "EXP-11 đối chứng model độc lập thật, không đổi ID",
+      "FAIL",
+      "EXP-11"
+    ],
+    [
+      "Dedup",
+      "SHA-256 + RapidFuzz + BGE-M3; MinHash đã loại có điều kiện",
+      "EXP-12, false merges, precision/recall",
+      "FAIL",
+      "EXP-12"
+    ],
+    [
+      "Blind Solver",
+      "Independent evidence-grounded, answer-free",
+      "Persist trước so key, anti-leak tests",
+      "PASS",
+      "live-db.blind_attempts"
+    ],
+    [
+      "Semantic verification",
+      "Two-Phase Key-Blind Atomic Per-Claim NLI",
+      "True entailment, per-response, adversarial tests",
+      "FAIL",
+      "live-db.claim_verdicts, pytest P0A"
+    ],
+    [
+      "QQAF",
+      "V1.1 canonical 71",
+      "So sánh trực tiếp baseline mới, coverage & correctness",
+      "PASS",
+      "20, catalog"
+    ],
+    [
+      "Quality gate",
+      "Completeness + Hard gate + weighted scoring",
+      "Fail closed, regression 99-score cases",
+      "PASS",
+      "pytest phase_a, 20"
+    ],
+    [
+      "Refinement",
+      "Bounded targeted immutable",
+      "<=2 lần, real improvement and history",
+      "FAIL",
+      "recheck, live-db v3 chưa qua"
+    ],
+    [
+      "Human review",
+      "Mandatory lecturer, correct version",
+      "No bypass, checklist, authorization, concurrency",
+      "FAIL",
+      "pytest QF, thiếu phê duyệt mới"
+    ],
+    [
+      "Auth",
+      "Local OIDC localhost DEMO only; mature institutional IdP production",
+      "PKCE S256, no ROPC, security tests, EXP-15",
+      "DECISION_VERIFIED",
+      "protocol, EXP-15"
+    ],
+    [
+      "Authorization",
+      "RBAC + ownership + subject membership + org scope",
+      "Server-side permissions; cross-subject regression",
+      "FAIL",
+      "protocol, admin, pytest security, thiếu ma trận org đầy đủ"
+    ],
+    [
+      "API",
+      "`/api/v3/*` REST/OpenAPI + SSE",
+      "No legacy prefixes, 202 jobs, SSE replay",
+      "PASS",
+      "live, browser, 07"
+    ],
+    [
+      "Export",
+      "ReportLab + python-docx + compatible Moodle XML/GIFT",
+      "Binary/roundtrip/scoring parity, variants",
+      "FAIL",
+      "browser, pytest P0C, thiếu roundtrip LMS thật"
+    ],
+    [
+      "Monitoring",
+      "Structlog + OpenTelemetry",
+      "Actual structured logs/traces, no secrets",
+      "FAIL",
+      "live-db.worker_trace, thiếu backend thu thập"
+    ],
+    [
+      "Tests",
+      "Pytest + Vitest + Playwright + Locust",
+      "Real executed reports, no mock as live",
+      "PASS",
+      "pytest, browser, locust"
+    ],
+    [
+      "Deployment",
+      "Existing Docker Compose, qbankctu names, GPU Ollama",
+      "Winner-only images/models; real health/restart",
+      "PASS",
+      "inventory"
+    ],
+    [
+      "Production",
+      "vLLM + S3-compatible + institutional IdP",
+      "Only live provisioned environment counts; production benchmarks separate",
+      "BLOCKED",
+      "gate production"
+    ]
+  ]
+}

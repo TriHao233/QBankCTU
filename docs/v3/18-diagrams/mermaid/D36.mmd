@@ -1,0 +1,9 @@
+flowchart LR
+    Q["QuestionVersion (source_evidence_handles: E1, E2)"]
+    Ref["ResolvedEvidenceRef (handle, content_hash, page_numbers)"]
+    Chk["ChildChunk & ParentChunk (chunk_id, document_version_id)"]
+    Span["CanonicalSourceSpan (span_id, char_start..char_end, exact_text, sha256)"]
+    Blk["CanonicalBlock (block_id, heading_path, bbox, extraction_status)"]
+    DocV["DocumentVersion (document_version_id, file_sha256)"]
+
+    Q --> Ref --> Chk --> Span --> Blk --> DocV

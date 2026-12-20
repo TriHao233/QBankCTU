@@ -1,0 +1,9 @@
+flowchart TD
+    Key["Đáp án đúng đã neo vào Evidence E1..En"]
+    Strat["Chiến lược tạo nhiễu (Nhầm điều kiện / Đảo quan hệ / Lỗi tính toán điển hình / Cùng phạm trù)"]
+    Rat["Sinh option_rationale giải thích cụ thể vì sao từng nhiễu sai"]
+    Det["Kiểm tra Deterministic: Chặn AOTA/NOTA (D05), Type-K (D06), Length Bias (D09), Trùng lặp (G03)"]
+    Eval["Model B kiểm tra không tạo đáp án đúng ngoài dự kiến (D01-D04)"]
+    Pass["Phương án nhiễu đạt chuẩn sư phạm"]
+
+    Key --> Strat --> Rat --> Det --> Eval --> Pass

@@ -1,0 +1,11 @@
+flowchart TD
+    Ex["AssembledExam (Snapshot + Variant Code)"]
+    Fmt["Chọn định dạng đích (PDF / DOCX / ANSWER_KEY / MOODLE_XML / MOODLE_GIFT)"]
+    Mat{"Tra EXPORT_COMPATIBILITY_MATRIX từng câu hỏi"}
+    Blk["Trả BLOCKED_INCOMPATIBLE (Liệt kê câu vi phạm — Không chuyển đổi mất dữ liệu)"]
+    San["Lọc XSS (sanitize_moodle_html) & Escape ký tự đặc biệt"]
+    Out["Xuất ExportArtifact (EXPORTED hoặc EXPORTED_WITH_WARNINGS)"]
+
+    Ex --> Fmt --> Mat
+    Mat -->|"Có câu INCOMPATIBLE (VD: TYPE-06 -> GIFT/XML)"| Blk
+    Mat -->|"FULL hoặc PARTIAL_WITH_WARNING"| San --> Out
