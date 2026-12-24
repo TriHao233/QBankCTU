@@ -161,11 +161,17 @@ def _looks_like_heading(line: str) -> bool:
     if not stripped or len(stripped) > 160:
         return False
     letters = [char for char in stripped if char.isalpha()]
-    numbered = re.match(r"^(?:\d{1,3}(?:\.\d{1,3})+[.)]?|\d{1,3}[.)]|[a-zA-Z][.)]|[IVXLCDM]+\.)\s+\S", stripped)
+    chapter_prefix = re.match(
+        r"^(?:chapter|chương|chuong|section|phần|phan|bài|bai|mục|muc)\s+\d+(?:\.\d+)*\b",
+        stripped,
+        flags=re.IGNORECASE,
+    )
+    numbered = re.match(r"^(?:\d{1,3}(?:\.\d{1,3})+[.)]?|\d{1,3}[.)]|[IVXLCDM]+\.)\s+\S", stripped)
     title_text = stripped[numbered.end() - 1:] if numbered else stripped
     short_title = len(stripped.split()) <= 18 and not re.search(r"[;!?]$|\.\s|[=<>]", title_text)
     return (
         bool(HEADING_PATTERN.match(stripped))
+        or bool(chapter_prefix)
         or bool(letters and len(letters) >= 4 and all(char.isupper() for char in letters))
         or bool(numbered and short_title and not stripped.endswith("."))
     )
@@ -760,18 +766,38 @@ class PdfParser(DocumentParser):
         easyocr_pages: set[int] = set()
         docling_pages: set[int] = set()
         if ocr_required and self.ocr_page_extractor:
-            try:
-                ocr_results = self.ocr_page_extractor(path, ocr_required, context)
-            except Exception as exc:
-                ocr_results = {}
-                for page_number in ocr_required:
-                    status = "quality_failed" if page_number in hard_ocr_required else "passed_with_warning"
-                    units[page_number - 1].quality.update(
-                        {
-                            "status": status,
-                            "reason": f"{hard_engine} extraction failed: {type(exc).__name__}",
-                        }
-                    )
+            # Separate hard-OCR pages from layout-enrichment pages so layout enrichment
+            # ALWAYS routes to Docling rather than EasyOCR (fixes AS-IS routing bug).
+            hard_list = [p for p in ocr_required if p in hard_ocr_required]
+            layout_list = [p for p in ocr_required if p not in hard_ocr_required]
+            ocr_results: dict[int, dict[str, Any]] = {}
+            if hard_list:
+                try:
+                    ocr_results.update(self.ocr_page_extractor(path, hard_list, context))
+                except Exception as exc:
+                    for page_number in hard_list:
+                        units[page_number - 1].quality.update(
+                            {
+                                "status": "quality_failed",
+                                "reason": f"{hard_engine} extraction failed: {type(exc).__name__}",
+                            }
+                        )
+            if layout_list:
+                try:
+                    if self.ocr_page_extractor is _default_ocr_page_extractor:
+                        from modules.ocr.docling_engine import ocr_pdf_pages as docling_pdf_pages
+
+                        ocr_results.update(docling_pdf_pages(str(path), layout_list))
+                    else:
+                        ocr_results.update(self.ocr_page_extractor(path, layout_list, context))
+                except Exception as exc:
+                    for page_number in layout_list:
+                        units[page_number - 1].quality.update(
+                            {
+                                "status": "passed_with_warning",
+                                "reason": f"docling layout enrichment failed: {type(exc).__name__}",
+                            }
+                        )
             for page_number in ocr_required:
                 result = ocr_results.get(page_number)
                 if not result or not (result.get("text") or "").strip():

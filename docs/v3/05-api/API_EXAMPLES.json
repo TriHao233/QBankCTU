@@ -1,0 +1,34 @@
+{
+  "upload": {
+    "document_id": "doc_e1ad85956f",
+    "document_version_id": "dver_8f38c40b88",
+    "sha256_hash": "504474d4cec9bb4081a9bd60f103b93f36da42a2a4fd21ae450f49f4aeb1a499",
+    "job_id": "job_c286310e4c30",
+    "status_url": "/api/v3/jobs/job_c286310e4c30",
+    "events_url": "/api/v3/jobs/job_c286310e4c30/events"
+  },
+  "queued": {
+    "job_id": "job_1a6d394a3e4c",
+    "status": "QUEUED",
+    "status_url": "/api/v3/jobs/job_1a6d394a3e4c",
+    "events_url": "/api/v3/jobs/job_1a6d394a3e4c/events"
+  },
+  "revision": {
+    "kind": "AUTOMATED_WORKFLOW_TEST",
+    "version": {
+      "version_id": "qv_9d0edc5a13e3",
+      "version_number": 2,
+      "parent_version_id": "qv_22138803f95e",
+      "lifecycle_status": "DRAFT",
+      "origin_type": "HUMAN_EDITED",
+      "content_sha256": "08ec41531954b4ed517222ee74e349899757dc03d954c3304d41e96725822c95",
+      "created_at": "2026-12-18T09:07:33.690287+00:00"
+    },
+    "recheck": {
+      "job_id": "job_e92d4b99af69",
+      "status": "QUEUED",
+      "status_url": "/api/v3/jobs/job_e92d4b99af69",
+      "events_url": "/api/v3/jobs/job_e92d4b99af69/events"
+    }
+  }
+}

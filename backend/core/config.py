@@ -82,6 +82,27 @@ class Settings(BaseModel):
     question_store: str = os.getenv("QUESTION_STORE", "postgres").strip().lower()
     generation_store: str = os.getenv("GENERATION_STORE", "postgres").strip().lower()
     exam_store: str = os.getenv("EXAM_STORE", "postgres").strip().lower()
+
+    @property
+    def uses_postgres(self) -> bool:
+        return any(
+            getattr(self, flag) == "postgres"
+            for flag in (
+                "user_store",
+                "ai_config_store",
+                "catalog_store",
+                "notification_store",
+                "dictionary_store",
+                "moodle_target_store",
+                "llm_slot_store",
+                "document_store",
+                "audit_store",
+                "review_policy_store",
+                "question_store",
+                "generation_store",
+                "exam_store",
+            )
+        )
     auth_db_name: str = os.getenv("AUTH_DB_NAME", "NCKH")
     rag_db_name: str = os.getenv(
         "RAG_DB_NAME",
@@ -207,7 +228,15 @@ class Settings(BaseModel):
     chromadb_batch_size: int = int(os.getenv("CHROMADB_BATCH_SIZE", "50"))
     embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "BAAI/bge-m3")
     embedding_model_revision: str = os.getenv("EMBEDDING_MODEL_REVISION", "").strip()
+    embedding_device: str = os.getenv("EMBEDDING_DEVICE", "cpu").strip().lower()
     embedding_precision: str = os.getenv("EMBEDDING_PRECISION", "auto").strip().lower()
+    reranker_model_name: str = os.getenv("RERANKER_MODEL_NAME", "BAAI/bge-reranker-v2-m3")
+    reranker_device: str = os.getenv("RERANKER_DEVICE", "cpu").strip().lower()
+    rag_rrf_k: int = int(os.getenv("RAG_RRF_K", "60"))
+    rag_corrective_max_loops: int = int(os.getenv("RAG_CORRECTIVE_MAX_LOOPS", "2"))
+    v3_generator_model: str = os.getenv("V3_GENERATOR_MODEL", "qwen3.5:4b").strip()
+    v3_evaluator_model: str = os.getenv("V3_EVALUATOR_MODEL", "gemma3:4b").strip()
+    v3_gpu_sequential_unload: bool = _env_bool("V3_GPU_SEQUENTIAL_UNLOAD", True)
     embedding_batch_size: int = int(os.getenv("EMBEDDING_BATCH_SIZE", "16"))
     embedding_batch_max_tokens: int = int(os.getenv("EMBEDDING_BATCH_MAX_TOKENS", "8192"))
     embedding_max_tokens: int = int(os.getenv("EMBEDDING_MAX_TOKENS", "1024"))

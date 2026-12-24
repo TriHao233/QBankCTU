@@ -1,0 +1,101 @@
+{
+  "baseline_id": "QBANKCTU-V1",
+  "status": "SPECIFICATION_REFERENCE_PACKAGE_NOT_INSTALLED",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "d6e7e40455ba149a72f76d48d4f8d8b8278780be743536e47a35902bbfa75cab",
+      "bytes": 1434
+    },
+    {
+      "path": "docs/baseline/QBankCTU_V1_BASELINE.md",
+      "sha256": "b68496dcbd320fe32c06daaf7307de411b86c1227e39f83218b7247342ca176f",
+      "bytes": 119553
+    },
+    {
+      "path": "docs/experiments/AI_Performance_Protocol.json",
+      "sha256": "3e42e06f735b1490ba4b91cd9f37bab5dca13ea65c89b489559d8b61300fdd13",
+      "bytes": 2903
+    },
+    {
+      "path": "docs/experiments/AI_Performance_Protocol.md",
+      "sha256": "d7cf34de1a2fa216d2cc6ad6c45ac018541779f3fcddee5c916a6fcdaae5d787",
+      "bytes": 2641
+    },
+    {
+      "path": "docs/governance/Governance_Policy.md",
+      "sha256": "425d66fcd1b1336abdb5199f3a2d179b61a72cd24963b143221f435f63426fd4",
+      "bytes": 4178
+    },
+    {
+      "path": "docs/maintenance/AGENTS.md.candidate",
+      "sha256": "b9fd3adede143798b6e3049f7819b0fe533ba23d9a57025c6424318478125162",
+      "bytes": 3326
+    },
+    {
+      "path": "docs/maintenance/Project_Cleanup_and_Execution_Prompt.md",
+      "sha256": "c4bdecc8267fea969aeabf545de3ec48badcf9f9bb70ad8c6587ab38004fb176",
+      "bytes": 13698
+    },
+    {
+      "path": "docs/quality/Applicability_Matrix.csv",
+      "sha256": "2560a43d5636493acd96cf6727e2ca10fa51bc00b2f6fb2b2e6aae2f705cf632",
+      "bytes": 2040
+    },
+    {
+      "path": "docs/quality/Calibration_Protocol.md",
+      "sha256": "f1abbdb1044df68e7ba194a7a6292bcd21a64c839a7bc7d0118a4d6fbd718ae0",
+      "bytes": 3939
+    },
+    {
+      "path": "docs/quality/Legacy_Criterion_Crosswalk.csv",
+      "sha256": "44d8b3a38b46c3f26bbee76da714c398e2abfeb01910a7ef4306a04811b39d02",
+      "bytes": 3044
+    },
+    {
+      "path": "docs/quality/QQAF_Catalog.json",
+      "sha256": "9b688471c2fb8456a214bb5ca432cd60022158c70f60f41dd5bb300f1fbb6d74",
+      "bytes": 81016
+    },
+    {
+      "path": "docs/quality/QQAF_Catalog.md",
+      "sha256": "40963a18aa79f6f87d2caaca357a0aec6fb6ce265df798c14cb52342197867a6",
+      "bytes": 48012
+    },
+    {
+      "path": "reports/Historical_AI_Timing_Analysis.json",
+      "sha256": "32af0268510828010b17c80250615910a52646fc32baa2243bd6a2ccadc9686a",
+      "bytes": 3537
+    },
+    {
+      "path": "reports/Reference_Contract_Test_Log.txt",
+      "sha256": "5e9df3d05df9c8e732a8033b0e093005c4cba004a32aae3bd28b6625d7529f5a",
+      "bytes": 3111
+    },
+    {
+      "path": "reports/Repository_Cleanup_Audit.md",
+      "sha256": "9a527ffa838ad9241e8bfe41218e96b0eb7d64e2eed6305eb6db2eb3de6f370c",
+      "bytes": 3248
+    },
+    {
+      "path": "reports/Repository_Inventory_Summary.json",
+      "sha256": "0deb4acd5294896bd76dc5aa8facb15a7a3afdd7d73cca2408509fdc1440d160",
+      "bytes": 1535
+    },
+    {
+      "path": "tests/test_reference_contracts.py",
+      "sha256": "11313a08ec79f8fb8410040762c458285c37a7a39d2771181e1549e13afe135a",
+      "bytes": 5523
+    },
+    {
+      "path": "tools/evidence_policy.py",
+      "sha256": "3276f193494dcfb5e19ace919f77330bc3e7a2366730dd86a0ffc7fa25376e15",
+      "bytes": 3509
+    },
+    {
+      "path": "tools/qqaf_candidate.py",
+      "sha256": "236b43c5d8c42dfb505e6c407a64f4b1cb26c6927811655ff2a721f925bc9d9e",
+      "bytes": 2889
+    }
+  ]
+}

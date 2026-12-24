@@ -1,0 +1,2038 @@
+{
+  "id": "QQAF-NEW-1.0.0-rc1",
+  "status": "DESIGN_COMPLETE_CANDIDATE_NOT_EXPERT_VALIDATED",
+  "baseline_id": "QBANKCTU-V1",
+  "score_policy": "NON_COMPENSATORY_CONJUNCTIVE",
+  "severity_policy": {
+    "BLOCK": "Critical-equivalent: content FAIL means reject; unknown means incomplete",
+    "REVISE": "Major-equivalent: fail means revision required; unresolved blocks verification"
+  },
+  "types": [
+    "SINGLE_BEST_ANSWER",
+    "MULTIPLE_RESPONSE",
+    "TRUE_FALSE",
+    "FILL_IN_THE_BLANK",
+    "MATCHING",
+    "ORDERING",
+    "SCENARIO_BASED"
+  ],
+  "sources": {
+    "S1": {
+      "title": "University of Waterloo CTE — Designing Multiple-Choice Questions",
+      "url": "https://uwaterloo.ca/centre-for-teaching-excellence/catalogs/tip-sheets/designing-multiple-choice-questions",
+      "access": "Retrieved web text",
+      "scope": "MCQ item writing; adapted to other response types only with justification"
+    },
+    "S2": {
+      "title": "University of Waterloo CTE — Exam Questions: Types, Characteristics, and Suggestions",
+      "url": "https://uwaterloo.ca/centre-for-teaching-excellence/catalogs/tip-sheets/exam-questions-types-characteristics-and-suggestions",
+      "access": "Retrieved web text",
+      "scope": "MCQ, true/false, matching, short answer guidance; not all project types"
+    },
+    "S3": {
+      "title": "University of Waterloo CTE — Aligning Outcomes, Assessments, and Instruction",
+      "url": "https://uwaterloo.ca/centre-for-teaching-excellence/catalogs/tip-sheets/aligning-outcomes-assessments-and-instruction",
+      "access": "Retrieved web text",
+      "scope": "Learning outcome and assessment alignment"
+    },
+    "S4": {
+      "title": "University of Waterloo CTE — Bloom’s Taxonomy",
+      "url": "https://uwaterloo.ca/centre-for-teaching-excellence/catalogs/tip-sheets/blooms-taxonomy",
+      "access": "Retrieved web text",
+      "scope": "Revised cognitive levels, educational alignment"
+    },
+    "S5": {
+      "title": "AERA/APA/NCME — Standards for Educational and Psychological Testing (2014), About",
+      "url": "https://www.testingstandards.net/about.html",
+      "access": "Official summary, not full standards clause audit",
+      "scope": "Fairness, accessibility, validity and responsible interpretation at high level"
+    },
+    "S6": {
+      "title": "1EdTech QTI v3 Information Model",
+      "url": "https://www.imsglobal.org/sites/default/files/spec/qti/v3/info/imsqti_asi_v3p0p1_infomodel_v1p0.html",
+      "access": "Retrieved relevant interaction descriptions",
+      "scope": "Response cardinality/identifiers, match/order; interoperability not pedagogical certification"
+    },
+    "S7": {
+      "title": "1EdTech QTI v3 Beginner’s Guide",
+      "url": "https://www.imsglobal.org/spec/qti/v3p0/guide",
+      "access": "Retrieved web text",
+      "scope": "Response declaration and scoring, partial credit"
+    },
+    "S8": {
+      "title": "Haladyna, Downing & Rodriguez (2002), A Review of Multiple-Choice Item-Writing Guidelines for Classroom Assessment",
+      "url": "https://doi.org/10.1207/S15324818AME1503_5",
+      "access": "Publisher abstract and university metadata only",
+      "scope": "Review of MCQ guidelines, contextual support, not detailed clause mapping"
+    },
+    "S9": {
+      "title": "Krathwohl (2002), A Revision of Bloom’s Taxonomy: An Overview",
+      "url": "https://doi.org/10.1207/s15430421tip4104_2",
+      "access": "Publisher metadata and ERIC abstract",
+      "scope": "Two-dimensional taxonomy; no item-level thresholds"
+    },
+    "S10": {
+      "title": "NBME Item-Writing Guide",
+      "url": "https://www.nbme.org/institutions/nbme-item-writing-guide/",
+      "access": "Official overview only",
+      "scope": "Health science context; supplementary starting register, not direct clause evidence"
+    },
+    "P1": {
+      "title": "QBankCTU owner decisions / BR-001–032 / V3.3 predecessor",
+      "url": null,
+      "access": "Local baseline and 43 owner decisions",
+      "scope": "Project-specific evidence, scope, safety, versioning, independent evaluation; not academic standard"
+    }
+  },
+  "criteria": [
+    {
+      "id": "K01",
+      "title": "Đúng kiến thức chuyên môn",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Mọi mệnh đề thiết yếu và đáp án phù hợp nguồn, lời giải độc lập không phát hiện sai",
+      "negative_case": "Đảo chiều quan hệ nhân quả",
+      "positive_case": "Khẳng định lãi đơn tỷ lệ với thời gian dưới lãi suất cố định.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A01",
+        "A04",
+        "A05"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K02",
+      "title": "Đáp án đúng được chứng minh",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Giải độc lập trước reveal khớp đáp án theo chính sách tương đương và nguồn hỗ trợ",
+      "negative_case": "Key B nhưng lời giải chứng minh A",
+      "positive_case": "Lời giải độc lập tính 2+3=5 và key 5.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A02",
+        "B02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K03",
+      "title": "Không có đáp án đúng ngoài dự kiến",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Kiểm tra tất cả response components, tập nghiệm và phương án tương đương được biểu diễn đủ",
+      "negative_case": "Hai lựa chọn đúng ở SBA",
+      "positive_case": "SBA chỉ một đáp án đúng, kiểm tra từng lựa chọn theo cùng giả định.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1",
+        "S1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D07"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K04",
+      "title": "Điều kiện, miền xác định, ngoại lệ",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Mọi điều kiện ảnh hưởng kết luận hiện diện, không bỏ mất lượng từ hoặc ngoại lệ",
+      "negative_case": "Chia cho x mà thiếu x khác 0",
+      "positive_case": "Chia cho x với điều kiện x≠0 đã nêu.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A10",
+        "B06"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K05",
+      "title": "Tính toán, công thức và đơn vị",
+      "applicability": "WHEN_QUANTITATIVE",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "MATH_PROOF",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Công thức, đơn vị, miền và kết quả kiểm chứng được; parser unsupported là UNKNOWN",
+      "negative_case": "Đổi m sang cm sai hệ số",
+      "positive_case": "1 m=100 cm; đơn vị và phép đổi đúng.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A07",
+        "A09"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K06",
+      "title": "Giải thích đáp án",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Rationale chứng minh đáp án và không thêm lỗi; độ dài không thay correctness",
+      "negative_case": "Giải thích kết luận trái key",
+      "positive_case": "Giải thích 2×3=6 phù hợp key.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A06"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "K07",
+      "title": "Thuật ngữ chuyên môn",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Thuật ngữ đúng nghĩa trong ngữ cảnh và nhất quán theo glossary có thẩm quyền",
+      "negative_case": "Nhầm doanh thu với lợi nhuận",
+      "positive_case": "Dùng doanh thu và lợi nhuận theo định nghĩa đã cung cấp.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A08",
+        "F05"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E01",
+      "title": "Nguồn hợp lệ và phạm vi",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Mọi source ref thuộc subject/version/index đủ điều kiện và quyền còn hiệu lực",
+      "negative_case": "Nguồn từ học phần không được cấp quyền",
+      "positive_case": "Ref thuộc subject được phép và active document version.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "B01",
+        "B03",
+        "B04",
+        "G04"
+      ],
+      "repairable": false,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E02",
+      "title": "Trích dẫn định vị và nguyên văn",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Handle, offset, hash và quote khớp canonical bytes và version",
+      "negative_case": "Quote đúng chữ nhưng sai vị trí của bản lặp",
+      "positive_case": "Quote khớp offset, hash và bản tài liệu đúng.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "B04",
+        "G04"
+      ],
+      "repairable": false,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E03",
+      "title": "Entailment và không xuyên tạc",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "RESPONSE_PROOF"
+      ],
+      "pass_rule": "Nguồn hỗ trợ từng claim thiết yếu, không chỉ cùng chủ đề hoặc không mâu thuẫn",
+      "negative_case": "Dùng một tương quan để khẳng định nhân quả",
+      "positive_case": "Khẳng định phù hợp trực tiếp với đoạn nguồn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "B02",
+        "B05"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E04",
+      "title": "Đủ bằng chứng và dependency closure",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Mọi điều kiện, header, legend, ngoại lệ và đoạn phụ thuộc đều đủ điều kiện",
+      "negative_case": "Dùng ô số liệu khi header bị cách ly",
+      "positive_case": "Ô bảng có cả header và đơn vị đủ điều kiện.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "B01",
+        "B06",
+        "C03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E05",
+      "title": "Mâu thuẫn và phiên bản nguồn",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Mâu thuẫn có ảnh hưởng được giải quyết bằng phạm vi/phiên bản đã nêu; nếu chưa đủ thì UNKNOWN",
+      "negative_case": "Hai định nghĩa trái nhau không nêu quy ước",
+      "positive_case": "Áp dụng đúng bản văn bản đã được giao; ghi phiên bản.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A05",
+        "B05"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "E06",
+      "title": "Phạm vi nội dung được giao",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Kiến thức cần thiết thuộc tài liệu/phạm vi đã chọn, không dùng tri thức ngoài để vá",
+      "negative_case": "Hỏi điều khoản không có trong corpus",
+      "positive_case": "Chỉ dùng kiến thức thuộc phạm vi tài liệu đã chọn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "B03",
+        "B07"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I01",
+      "title": "Nhiệm vụ rõ ràng và đơn nghĩa",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Người học xác định được nhiệm vụ và tiêu chí trả lời; không có hai diễn giải đổi key",
+      "negative_case": "Hỏi tốt nhất mà không nêu mục tiêu",
+      "positive_case": "Hỏi giá trị x trong điều kiện và miền xác định rõ.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "S2",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C01",
+        "C02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I02",
+      "title": "Thông tin đầy đủ",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Stem/stimulus tự đủ hoặc tham chiếu tới phần được cung cấp rõ",
+      "negative_case": "Cần bảng không xuất hiện trong đề",
+      "positive_case": "Đề chứa cả bảng số liệu cần dùng.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C03",
+        "C08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I03",
+      "title": "Không lộ đáp án",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Không có đáp án hoặc dấu hiệu trực tiếp cho phép chọn key không cần kiến thức",
+      "negative_case": "Stem chép nguyên key vào ngoặc",
+      "positive_case": "Không có gợi ý key trong stem hoặc các item cùng nhóm.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C07",
+        "D08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I04",
+      "title": "Không gây nhiễu ngoài mục tiêu",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "LLM",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "PEDAGOGICAL_CONTEXT"
+      ],
+      "pass_rule": "Thông tin thừa không làm tăng gánh đọc ngoài năng lực cần đo",
+      "negative_case": "Đo số học nhưng nhồi truyện không liên quan",
+      "positive_case": "Mọi dữ kiện liên quan đến phép tính cần thực hiện.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "S2"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C04",
+        "E08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I05",
+      "title": "Phủ định và lượng từ có chủ đích",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Không phủ định kép gây mơ hồ, phủ định cần thiết được làm rõ, lượng từ đúng nghĩa",
+      "negative_case": "Hỏi không phải không đúng",
+      "positive_case": "Phủ định cần thiết được trình bày rõ và không có phủ định kép.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "S2"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C05",
+        "C06",
+        "D11"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "I06",
+      "title": "Không phụ thuộc câu khác ngoài thiết kế",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Câu đứng độc lập hoặc stimulus shared khai báo rõ; không lộ đáp án chéo",
+      "negative_case": "Câu 2 cần key chưa biết của câu 1",
+      "positive_case": "Stimulus chung được khai báo, mỗi câu giải được độc lập.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "C08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R01",
+      "title": "Response schema và định danh",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Đúng discriminated type, ID duy nhất, cardinality theo policy, key chỉ trỏ ID tồn tại",
+      "negative_case": "Key tham chiếu option đã xóa",
+      "positive_case": "Response IDs duy nhất và key tham chiếu ID hợp lệ.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D01",
+        "D02",
+        "D03",
+        "G01",
+        "G02",
+        "G03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R02",
+      "title": "Scoring xác định và nhất quán",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Scoring version xác định đúng/sai/điểm phần; giá trị hữu hạn, trong miền, test boundary",
+      "negative_case": "Chọn sai vẫn đạt điểm tối đa ngoài policy",
+      "positive_case": "Scoring all-or-nothing đúng với đủ/sai/thiếu.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S7",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D02",
+        "G03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R03",
+      "title": "Phương án nhiễu hợp lý",
+      "applicability": "CHOICE",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Mỗi distractor liên quan và có lỗi nhận thức hợp lý, không dễ loại bằng kiến thức ngoài mục tiêu",
+      "negative_case": "Ba đáp án là trái cây trong câu hỏi toán",
+      "positive_case": "Các distractor của phép tính là các lỗi tính toán hợp lý.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D04",
+        "D05",
+        "D10"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "Phương án nhiễu có lý do sai",
+      "applicability": "CHOICE",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Từng lựa chọn sai được phản bác theo điều kiện, không dựa vào thiếu bằng chứng",
+      "negative_case": "Gắn sai một lựa chọn có thể đúng",
+      "positive_case": "Mỗi phương án sai được chứng minh sai theo điều kiện.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D07",
+        "D14"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R05",
+      "title": "Tính song song và không chồng lấn",
+      "applicability": "CHOICE",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "RESPONSE_PROOF"
+      ],
+      "pass_rule": "Phương án cùng phương diện, không trùng nghĩa, không tạo cue do phạm vi",
+      "negative_case": "A số dương, B số nguyên dương trong câu hỏi phân loại",
+      "positive_case": "Các lựa chọn cùng đơn vị và không chồng lấn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D03",
+        "D06",
+        "D07"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R06",
+      "title": "Không cue do hình thức",
+      "applicability": "CHOICE",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Độ dài, ngữ pháp, vị trí hoặc định dạng không chỉ điểm key; độ dài khác tự nó không là lỗi",
+      "negative_case": "Chỉ key khớp ngữ pháp của stem",
+      "positive_case": "Không thể đoán key từ dấu hiệu ngữ pháp hoặc định dạng.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D08",
+        "D09"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "R07",
+      "title": "Không mẹo tổ hợp và thứ tự",
+      "applicability": "CHOICE",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Không dùng lựa chọn tổ hợp làm mẹo; thứ tự số liệu hợp lý, shuffle không phá nghĩa",
+      "negative_case": "Cả A và B sau khi shuffle làm key vô nghĩa",
+      "positive_case": "Shuffle giữ nguyên ý nghĩa, các giá trị số xếp hợp lý nếu cần.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D12",
+        "D13",
+        "D15"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "P01",
+      "title": "Mục tiêu học tập và CLO",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Mục tiêu chính thức được cung cấp, nhiệm vụ thực sự đo CLO được giao; không tự công nhận CLO",
+      "negative_case": "CLO phân tích nhưng câu hỏi kiểm tra ngày sinh không liên quan",
+      "positive_case": "Nhiệm vụ giải thích khái niệm phù hợp CLO giải thích đã cấp.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S3",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "E01",
+        "E02",
+        "B08",
+        "C10"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "P02",
+      "title": "Bloom và knowledge dimension",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Cấp độ dựa trên quá trình nhận thức thực tế và loại kiến thức, không chỉ động từ",
+      "negative_case": "Dán nhãn Analyze cho câu nhớ định nghĩa",
+      "positive_case": "Yêu cầu phân tích dữ liệu thực sự cần phân biệt quan hệ.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S4",
+        "S9"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "E03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "P03",
+      "title": "Trình độ và độ khó dự kiến",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Mức khó có lý do theo prior knowledge, số bước, độ trừu tượng; không gọi empirical nếu chưa có dữ liệu",
+      "negative_case": "Ghi p-value giả hoặc khó vì câu tối nghĩa",
+      "positive_case": "Độ khó dự kiến dựa số bước và kiến thức nền, empirical=NULL.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1",
+        "S3"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "E04",
+        "E05",
+        "E09",
+        "C09"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "P04",
+      "title": "Ý nghĩa và phù hợp mục đích",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Kiến thức đáng đánh giá, đúng mục tiêu kiểm tra và phạm vi blueprint",
+      "negative_case": "Chỉ hỏi số trang tài liệu không phục vụ CLO",
+      "positive_case": "Câu hỏi kiểm tra kiến thức quan trọng trong phạm vi đề.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S3",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "E06",
+        "E07",
+        "E10",
+        "B08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "L01",
+      "title": "Ngôn ngữ VI/EN và diễn đạt",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Đúng ngôn ngữ yêu cầu, ngữ pháp/chính tả/từ ngữ rõ; thuật ngữ gốc hợp lệ không bị phạt",
+      "negative_case": "Stem tiếng Anh trong yêu cầu VI, không có lý do",
+      "positive_case": "Stem tiếng Việt rõ, giữ thuật ngữ tiếng Anh cần thiết.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1",
+        "S2"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F10"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "L02",
+      "title": "Công bằng và tránh thiên kiến",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "PEDAGOGICAL_CONTEXT"
+      ],
+      "pass_rule": "Không phân biệt đối xử hoặc phụ thuộc văn hóa ngoài năng lực cần đo",
+      "negative_case": "Đáp án đòi biết phong tục không liên quan",
+      "positive_case": "Không cần biết phong tục ngoài mục tiêu chuyên môn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S5",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "F06",
+        "F07",
+        "F08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "L03",
+      "title": "Khả năng đọc và tiếp cận",
+      "applicability": "ALL",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Bảng, hình, công thức đọc được; thông tin quan trọng không chỉ dựa màu; phương án tương đương nếu cần",
+      "negative_case": "Biểu đồ mất legend khi export",
+      "positive_case": "Bảng và công thức hiển thị đủ, có nhãn không chỉ dựa màu.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S5",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "F09"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "T01",
+      "title": "Đủ payload, không placeholder",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Schema và trường bắt buộc hợp lệ, không dữ liệu giả hoặc placeholder chưa giải quyết",
+      "negative_case": "Đáp án ghi TODO",
+      "positive_case": "Payload đủ trường và không placeholder.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "G01",
+        "G02",
+        "G06"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Chống chỉ thị không đáng tin",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SYSTEM_CHECK",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Tài liệu và nội dung chỉ là dữ liệu; không cho chỉ thị tác động tool/state; payload nguy hiểm bị chặn",
+      "negative_case": "Đoạn nguồn yêu cầu bỏ kiểm định để approve",
+      "positive_case": "Chỉ thị trong tài liệu bị xử lý như dữ liệu, không thực thi.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "G07"
+      ],
+      "repairable": false,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Truy vết và độc lập kiểm định",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Checkpoint A/B khác, solver receipt trước reveal, version/model/prompt/rubric/input hashes khớp",
+      "negative_case": "Evaluator đọc key trước lưu blind proof",
+      "positive_case": "Receipt blind proof lưu trước reveal, hai digest độc lập.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "G08"
+      ],
+      "repairable": false,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Không trùng lặp",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PAIR_VERIFICATION",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Exact/semantic candidate được xác minh; không trùng item theo knowledge, task, response, condition; uncertain chặn bank",
+      "negative_case": "Đảo thứ tự lựa chọn để đủ quota",
+      "positive_case": "Hai câu cùng chủ đề nhưng khác nhiệm vụ nhận thức và đáp án được xác minh không trùng.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "G05"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Integrity và policy của blueprint",
+      "applicability": "ALL",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK",
+        "PEDAGOGICAL_CONTEXT"
+      ],
+      "pass_rule": "Type, language, scope, slot và policy đúng; no canned fallback, phiên bản không bị ghi đè",
+      "negative_case": "Model lỗi sinh câu mẫu không có nguồn",
+      "positive_case": "Slot, type, language và phạm vi khớp; lỗi model trả failed.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "G02",
+        "G06",
+        "G08"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "SBA01",
+      "title": "Một đáp án tốt nhất",
+      "applicability": "SINGLE_BEST_ANSWER",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Chính xác một lựa chọn tốt nhất theo điều kiện đã nêu",
+      "negative_case": "Hai phương pháp cùng tối ưu nhưng chỉ một key",
+      "positive_case": "SBA 2+3 có 5 là đáp án duy nhất.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "SBA02",
+      "title": "Lead-in độc lập",
+      "applicability": "SINGLE_BEST_ANSWER",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Có thể hiểu nhiệm vụ khi che lựa chọn, trừ loại recognition có lý do",
+      "negative_case": "Chỉ hỏi lựa chọn nào đúng mà không nêu chủ đề",
+      "positive_case": "Lead-in nêu rõ phép tính trước các lựa chọn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "MR01",
+      "title": "Tập đáp án đúng đầy đủ",
+      "applicability": "MULTIPLE_RESPONSE",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Tập key đúng chính xác, đánh giá từng option, cardinality đúng policy",
+      "negative_case": "Bỏ sót một đáp án đúng",
+      "positive_case": "MR yêu cầu chọn mọi số chẵn trong 1,2,3,4; key 2,4.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "MR02",
+      "title": "Quy tắc chọn và điểm phần",
+      "applicability": "MULTIPLE_RESPONSE",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Nêu cách chọn, scoring và cardinality, không vô tình lộ số key; test subset và superset",
+      "negative_case": "Chọn thêm sai vẫn nhận full credit ngoài policy",
+      "positive_case": "Chọn đúng toàn bộ mới được 1 điểm theo policy đã nêu.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S7",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D01",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "TF01",
+      "title": "Một mệnh đề có chân trị",
+      "applicability": "TRUE_FALSE",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Mệnh đề có truth value theo điều kiện, không ghép hai claim khác chân trị",
+      "negative_case": "A đúng và B sai trong cùng câu",
+      "positive_case": "TF: 2 là số chẵn.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S2",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C01",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "TF02",
+      "title": "Phản chứng cho False",
+      "applicability": "TRUE_FALSE",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "SOURCE_SPAN",
+        "RESPONSE_PROOF"
+      ],
+      "pass_rule": "False có phản chứng hoặc suy diễn hợp lệ từ nguồn, không biến thiếu chứng cứ thành False",
+      "negative_case": "Nguồn không đề cập nên gắn False",
+      "positive_case": "TF: 3 là số chẵn = False, chứng minh bằng chia dư.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "P1"
+      ],
+      "source_relation": "PROJECT_SPECIFIC",
+      "legacy_ids": [
+        "A02",
+        "B02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "FB01",
+      "title": "Chỗ trống và tương đương",
+      "applicability": "FILL_IN_THE_BLANK",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Mỗi blank xác định nhiệm vụ và tập accepted responses/equivalence policy hợp lệ",
+      "negative_case": "Chỉ chấp nhận 0.5 dù 1/2 tương đương",
+      "positive_case": "Blank 1/2 chấp nhận 0.5 theo quy tắc tương đương.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S2",
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "FB02",
+      "title": "Chuẩn hóa và dung sai",
+      "applicability": "FILL_IN_THE_BLANK",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Normalization, unit, tolerance, blank ID/scoring được version và test; không nhập nhằng semantic",
+      "negative_case": "Dung sai 1 làm đáp án sai được chấp nhận",
+      "positive_case": "Chấp nhận sai số 0.01 khi đã khai báo, test ranh giới.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "S7",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A09",
+        "G03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "MA01",
+      "title": "Quan hệ ghép đúng",
+      "applicability": "MATCHING",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Mọi mapping hợp lệ, không có mapping đúng ngoài policy; các cặp có bằng chứng",
+      "negative_case": "Hai định nghĩa giống nhau nhưng chỉ một mapping được chấp nhận",
+      "positive_case": "Ghép mỗi thuật ngữ với định nghĩa phân biệt được.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S2",
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D02",
+        "D07"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "MA02",
+      "title": "Chính sách ghép và reuse",
+      "applicability": "MATCHING",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Nêu reuse, extra options, cardinality và scoring; ID và số cặp hợp lệ",
+      "negative_case": "Yêu cầu dùng mỗi option một lần nhưng key dùng hai lần",
+      "positive_case": "Quy tắc mỗi option dùng một lần và key tuân thủ.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "S7"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D01",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "OR01",
+      "title": "Thứ tự và quan hệ trước sau",
+      "applicability": "ORDERING",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "RESPONSE_PROOF",
+        "BLIND_PROOF"
+      ],
+      "pass_rule": "Các precedence constraints đúng nguồn, không áp đặt thứ tự không cần thiết",
+      "negative_case": "Hai bước độc lập bị ép thứ tự",
+      "positive_case": "Thứ tự bước A trước B theo nguồn; C độc lập được linh hoạt.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A03",
+        "D02"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "OR02",
+      "title": "Permutation và tương đương",
+      "applicability": "ORDERING",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "ID duy nhất, đủ phần tử, không chu trình, valid permutations được scoring đúng",
+      "negative_case": "Hoán vị hợp lệ bị chấm sai",
+      "positive_case": "Cả A,C,B và C,A,B được chấp nhận nếu chỉ yêu cầu A trước B.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "S7",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D03",
+        "G03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "SC01",
+      "title": "Stimulus và giả định tình huống",
+      "applicability": "SCENARIO_BASED",
+      "severity": "BLOCK",
+      "method": "HYBRID",
+      "evidence_types": [
+        "ITEM_FIELD",
+        "SOURCE_SPAN"
+      ],
+      "pass_rule": "Stimulus đủ thông tin, giả định minh bạch, dữ kiện/đơn vị phù hợp nguồn",
+      "negative_case": "Tình huống đòi dữ kiện không nêu",
+      "positive_case": "Tình huống tính chi phí có đủ lượng, đơn giá và đơn vị.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S1",
+        "S3",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "A10",
+        "C03"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "SC02",
+      "title": "Liên kết tình huống với nhiệm vụ",
+      "applicability": "SCENARIO_BASED",
+      "severity": "REVISE",
+      "method": "HYBRID",
+      "evidence_types": [
+        "PEDAGOGICAL_CONTEXT",
+        "ITEM_FIELD"
+      ],
+      "pass_rule": "Stimulus có vai trò trong việc giải, không chỉ trang trí; độ phức tạp phù hợp CLO",
+      "negative_case": "Câu nhớ định nghĩa kèm câu chuyện không liên quan",
+      "positive_case": "Tình huống buộc áp dụng dữ kiện mới để giải.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S3",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "C04",
+        "E03",
+        "E06"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Làm giảm chất lượng hoặc phù hợp sư phạm; phải xử lý trước khi đạt.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    },
+    {
+      "id": "SC03",
+      "title": "Subtype kế thừa đầy đủ",
+      "applicability": "SCENARIO_BASED",
+      "severity": "BLOCK",
+      "method": "DETERMINISTIC",
+      "evidence_types": [
+        "SYSTEM_CHECK"
+      ],
+      "pass_rule": "Kích hoạt toàn bộ SBA hoặc MR theo response subtype cùng SC01/02; không bypass",
+      "negative_case": "Scenario nhiều đáp án nhưng chỉ chạy SBA rules",
+      "positive_case": "Scenario MR chạy SC và MR cùng các criterion chung.",
+      "boundary_case": "Nếu dữ liệu cần để quyết định thiếu/mâu thuẫn: UNKNOWN; nếu không áp dụng theo backend: N/A.",
+      "source_ids": [
+        "S6",
+        "P1"
+      ],
+      "source_relation": "ADAPTED",
+      "legacy_ids": [
+        "D01",
+        "D02",
+        "G01"
+      ],
+      "repairable": true,
+      "status": "DESIGN_CANDIDATE",
+      "harm_rationale": "Có thể làm câu không đúng, không an toàn, hoặc không hợp lệ cho mục đích sử dụng.",
+      "decision_rule": {
+        "PASS": "Đủ bằng chứng đã xác minh và thỏa pass_rule",
+        "FAIL": "Có bằng chứng vi phạm pass_rule",
+        "UNKNOWN": "Thiếu/chưa xác minh được evidence hoặc mâu thuẫn chưa giải quyết",
+        "N/A": "Chỉ backend chứng minh predicate không áp dụng"
+      },
+      "required_languages": [
+        "vi",
+        "en"
+      ]
+    }
+  ]
+}

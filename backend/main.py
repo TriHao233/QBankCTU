@@ -1,148 +1,117 @@
-import asyncio
+"""QBankCTU V3 Final Composition Root — Single Authoritative `/api/v3/*` Namespace (FIX-08, FIX-09).
+
+Mounts ONLY:
+- `/health/live` (liveness probe — no external dependencies)
+- `/health/ready` (readiness probe — verifies PostgreSQL + pgvector)
+- `/api/v3/*` (all authoritative V3 application routes)
+
+Legacy `/api/v1/*`, `/api/v2/*`, `/api/v1/v3/*` routes, MongoDB, ChromaDB, and Firebase
+runtime dependencies are completely disabled in the active V3 Final runtime.
+"""
+from __future__ import annotations
+
+import os
+import time
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI
+import structlog
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import RedirectResponse
-from secure import Secure
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
+from fastapi.responses import JSONResponse
+from v3_platform.telemetry import configure_logging, mark, provider
 
-from core.limiter import limiter
-from core.bootstrap import bootstrap_database
-from core.config import settings
-from core.database import close_database, ping_database
-from core.postgres import close_postgres, ping_postgres
-from core.dependencies import require_teacher_or_admin
-from core.firebase import init_firebase
-from core.job_recovery import recover_stale_jobs
-from core.logging import setup_logging
-from modules.admin.audit_router import router as admin_audit_router
-from modules.admin.jobs_router import router as admin_jobs_router
-from modules.admin.moodle_router import router as admin_moodle_router
-from modules.admin.overview_router import router as admin_overview_router
-from modules.auth import login, profile, register
-from modules.catalog.router import router as catalog_router
-from modules.contact.router import router as contact_router
-from modules.documents.router import router as documents_router
-from modules.exams.router import router as exams_router
-from modules.generation.generate import router as generation_router
-from modules.notifications.router import router as notifications_router
-from modules.ocr.ocr import router as ocr_router
-from modules.questions.router import router as questions_router
-from modules.questions.workflow_router import router as question_workflow_router
-from modules.rag.chunking import router as rag_router
-from modules.users.router import router as users_router
+from v3_platform.config import get_v3_settings
+from v3_platform.db import check_db_ready
+from v3_platform.router import router as v3_router
 
-setup_logging()
+API_PREFIX = "/api/v3"
+
+configure_logging()
+logger = structlog.get_logger("qbankctu.api")
+tracer = provider.get_tracer("qbankctu.api")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_firebase()
-    await asyncio.to_thread(ping_database)
-    await asyncio.to_thread(bootstrap_database)
-    if settings.user_store == "postgres" or settings.ai_config_store == "postgres":
-        await asyncio.to_thread(ping_postgres)
-        from db.migrate import apply_migrations
-        from core.postgres import postgres_connection
-        with postgres_connection() as connection:
-            apply_migrations(connection, check=True)
-    await asyncio.to_thread(recover_stale_jobs)
-    try:
-        yield
-    finally:
-        close_database()
-        close_postgres()
+    cfg = get_v3_settings()
+    logger.info("qbankctu_v3_api_starting", version=cfg.app_version, api_prefix=API_PREFIX)
+    yield
+    logger.info("qbankctu_v3_api_shutdown")
 
 
 app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
+    title="QBankCTU V3 Final API",
+    version="3.1.0",
+    description="Dual-LLM Human-in-the-loop Question Bank & Assessment Platform (Single Authoritative /api/v3 Namespace)",
+    openapi_url=f"{API_PREFIX}/openapi.json",
+    docs_url=f"{API_PREFIX}/docs",
     lifespan=lifespan,
 )
 
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-import time
-from fastapi import Request
-
-secure_headers = Secure.with_default_headers()
-
-@app.middleware("http")
-async def set_secure_headers(request: Request, call_next):
-    response = await call_next(request)
-    secure_headers.set_headers(response)
-    return response
-
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    start_time = time.time()
-    response = await call_next(request)
-    process_time = (time.time() - start_time) * 1000
-    
-    status = response.status_code
-    
-    # Add colors to status codes
-    if 200 <= status < 300:
-        color = "\033[92m" # Green
-    elif 300 <= status < 400:
-        color = "\033[96m" # Cyan
-    elif 400 <= status < 500:
-        color = "\033[93m" # Yellow
-    else:
-        color = "\033[91m" # Red
-    reset = "\033[0m"
-    
-    client_ip = request.client.host if request.client else "unknown"
-    
-    if request.url.path not in ["/health", "/api/v1/notifications/unread-count"]:
-        timestamp = time.strftime('%Y-%m-%d %H:%M:%S')
-        method = f"\033[1m{request.method}\033[0m"
-        print(f"\033[90m{timestamp}\033[0m | \033[92m  INFO  \033[0m | [{client_ip}] {method:^16} {request.url.path} - {color}{status}{reset} - {process_time:.1f}ms", flush=True)
-        
-    return response
+cors_origins = [
+    o.strip()
+    for o in os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:8080,http://localhost:5173,http://localhost,http://127.0.0.1:8080",
+    ).split(",")
+    if o.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Last-Event-ID"],
 )
-if settings.allowed_hosts:
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
-
-auth_prefix = f"{settings.api_prefix}/auth"
-app.include_router(register.router, prefix=auth_prefix, tags=["Authentication"])
-app.include_router(login.router, prefix=auth_prefix, tags=["Authentication"])
-app.include_router(profile.router, prefix=auth_prefix, tags=["Authentication"])
-app.include_router(users_router)
-app.include_router(admin_overview_router)
-app.include_router(admin_audit_router)
-app.include_router(admin_jobs_router)
-app.include_router(admin_moodle_router)
-app.include_router(catalog_router)
-app.include_router(documents_router)
-app.include_router(question_workflow_router)
-app.include_router(questions_router)
-app.include_router(exams_router)
-app.include_router(notifications_router)
-app.include_router(contact_router)
-
-firebase_guard = [Depends(require_teacher_or_admin)]
-app.include_router(ocr_router, dependencies=firebase_guard)
-app.include_router(rag_router, dependencies=firebase_guard)
-app.include_router(generation_router, dependencies=firebase_guard)
 
 
-@app.get("/health")
-def health() -> dict:
-    return {"status": "ok", "message": "Hệ thống đang hoạt động!"}
+@app.middleware("http")
+async def request_context_and_security_headers(request: Request, call_next):
+    req_id = uuid4().hex
+    t0 = time.perf_counter()
+    with tracer.start_as_current_span(request.method) as span:
+        trace_id = format(span.get_span_context().trace_id, "032x")
+        span.set_attribute("request.id", req_id)
+        response = await call_next(request)
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        span.set_attribute("http.route", route)
+        span.set_attribute("http.response.status_code", response.status_code)
+        mark("HTTP_" + str(response.status_code), error=response.status_code >= 500)
+    dur_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    response.headers["X-Request-ID"] = req_id
+    response.headers["X-Trace-ID"] = trace_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    logger.info(
+        "http_request",
+        request_id=req_id,
+        trace_id=trace_id,
+        method=request.method,
+        path=route,
+        status=response.status_code,
+        duration_ms=dur_ms,
+    )
+    return response
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    return RedirectResponse(url="/docs")
+@app.get("/health/live", tags=["Health"])
+def health_live() -> dict[str, str]:
+    return {"status": "alive", "service": "qbankctu-backend", "version": "3.1.0"}
+
+
+@app.get("/health/ready", tags=["Health"])
+def health_ready():
+    try:
+        info = check_db_ready()
+        if not info.get("pgvector_version"):
+            return JSONResponse(status_code=503, content={"status": "not_ready", "reason": "pgvector extension missing"})
+        return {"status": "ready", **info}
+    except Exception as exc:
+        logger.error("readiness_check_failed", error=type(exc).__name__)
+        return JSONResponse(status_code=503, content={"status": "not_ready", "reason": "database unavailable"})
+
+
+app.include_router(v3_router, prefix=API_PREFIX)

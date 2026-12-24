@@ -1,0 +1,330 @@
+name: qbankctu
+
+x-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    container_name: QBankCTU-postgres
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:postgres"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-qbankctu}
+      POSTGRES_USER: ${POSTGRES_USER:-qbankctu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=100
+      - -c
+      - work_mem=8MB
+    volumes:
+      - qbankctu_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qbankctu} -d ${POSTGRES_DB:-qbankctu}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  auth:
+    image: qbankctu/auth:3.1.0
+    build:
+      context: ./auth_service
+      dockerfile: Dockerfile
+    container_name: QBankCTU-auth
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:auth"
+    environment:
+      AUTH_POSTGRES_DSN: postgresql://${POSTGRES_USER:-qbankctu}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-qbankctu}
+      OIDC_PUBLIC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8085}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-qbankctu-web}
+      OIDC_ALLOWED_REDIRECTS: ${OIDC_ALLOWED_REDIRECTS:-http://localhost:8080/auth/callback,http://127.0.0.1:8080/auth/callback,http://localhost:5173/auth/callback}
+      OIDC_ADMIN_SECRET: ${OIDC_ADMIN_SECRET:?Set OIDC_ADMIN_SECRET in .env}
+      OIDC_SEED_PASSWORD: ${OIDC_SEED_PASSWORD:?Set OIDC_SEED_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${AUTH_HOST_PORT:-8085}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  migrate:
+    image: qbankctu/backend:3.1.0
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.v3
+    container_name: QBankCTU-migrate
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:migrate"
+    command: ["python", "-m", "v3_platform.bootstrap"]
+    environment:
+      POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-qbankctu}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-qbankctu}
+      OIDC_PUBLIC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8085}
+      OIDC_INTERNAL_URL: http://auth:8080
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-qbankctu-web}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    networks:
+      - qbankctu_internal
+    restart: "no"
+    logging: *default-logging
+
+  ollama:
+    # Pinned Ollama 0.40.6 digest (zero floating :latest tags)
+    image: ollama/ollama@sha256:265409e1d931028a8f7d5a32bcbafddd7bffbc6cc629d77efe9560adf692a5e7
+    container_name: QBankCTU-ollama
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:ollama"
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: "30s"
+      OLLAMA_FLASH_ATTENTION: "1"
+    mem_limit: 4096m
+    volumes:
+      - qbankctu_ollama_models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  model-init:
+    image: qbankctu/backend:3.1.0
+    container_name: QBankCTU-model-init
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:model-init"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["python", "-m", "v3_platform.model_init"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - qbankctu_internal
+    restart: "no"
+    logging: *default-logging
+
+  docling:
+    image: nckh-docling-vie:dev-pinned
+    container_name: QBankCTU-docling
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:docling"
+    environment:
+      DOCLING_DEVICE: cpu
+      DOCLING_NUM_THREADS: "2"
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: "1"
+      HF_HOME: /var/cache/docling/huggingface
+      XDG_CACHE_HOME: /var/cache/docling
+      TMPDIR: /var/cache/docling/tmp
+      DOCLING_SERVE_SCRATCH_PATH: /var/cache/docling/scratch
+      DOCLING_SERVE_LOAD_MODELS_AT_BOOT: "false"
+      DOCLING_SERVE_OPTIONS_CACHE_SIZE: "1"
+    mem_limit: 2048m
+    volumes:
+      - qbankctu_docling_cache:/var/cache/docling
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  backend:
+    image: qbankctu/backend:3.1.0
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.v3
+    container_name: QBankCTU-backend
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:backend"
+    environment:
+      POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-qbankctu}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-qbankctu}
+      OIDC_INTERNAL_URL: http://auth:8080
+      OIDC_PUBLIC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8085}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-qbankctu-web}
+      OLLAMA_BASE_URL: http://ollama:11434
+      DOCLING_URL: http://docling:5001
+      ARTIFACT_DIR: /app/artifacts
+      V3_GENERATOR_MODEL: ${V3_GENERATOR_MODEL:-qwen3.5:4b}
+      V3_EVALUATOR_MODEL: ${V3_EVALUATOR_MODEL:-gemma3:4b}
+      V3_EMBEDDING_MODEL: ${V3_EMBEDDING_MODEL:-BAAI/bge-m3}
+      V3_RERANKER_MODEL: ${V3_RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      V3_USE_REAL_BGE_M3: ${V3_USE_REAL_BGE_M3:-true}
+      V3_USE_REAL_RERANKER: ${V3_USE_REAL_RERANKER:-true}
+      V3_RELEASE_CPU_MODELS_AFTER_STAGE: "true"
+      HF_HOME: /app/.cache/huggingface
+      SENTENCE_TRANSFORMERS_HOME: /app/.cache/huggingface/hub
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173}
+    mem_limit: 3072m
+    volumes:
+      - qbankctu_artifacts:/app/artifacts
+      - qbankctu_hf_cache:/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  worker:
+    image: qbankctu/backend:3.1.0
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.v3
+    container_name: QBankCTU-worker
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:worker"
+    command: ["python", "-m", "v3_platform.worker"]
+    stop_grace_period: 30s
+    environment:
+      POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-qbankctu}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-qbankctu}
+      OIDC_INTERNAL_URL: http://auth:8080
+      OIDC_PUBLIC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8085}
+      OLLAMA_BASE_URL: http://ollama:11434
+      DOCLING_URL: http://docling:5001
+      ARTIFACT_DIR: /app/artifacts
+      V3_GENERATOR_MODEL: ${V3_GENERATOR_MODEL:-qwen3.5:4b}
+      V3_EVALUATOR_MODEL: ${V3_EVALUATOR_MODEL:-gemma3:4b}
+      V3_EMBEDDING_MODEL: ${V3_EMBEDDING_MODEL:-BAAI/bge-m3}
+      V3_RERANKER_MODEL: ${V3_RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      V3_USE_REAL_BGE_M3: ${V3_USE_REAL_BGE_M3:-true}
+      V3_USE_REAL_RERANKER: ${V3_USE_REAL_RERANKER:-true}
+      V3_RELEASE_CPU_MODELS_AFTER_STAGE: "true"
+      HF_HOME: /app/.cache/huggingface
+      SENTENCE_TRANSFORMERS_HOME: /app/.cache/huggingface/hub
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      V3_WORKER_POLL_SECONDS: "1.0"
+      V3_WORKER_HEARTBEAT_PATH: /tmp/qbankctu-worker.heartbeat
+    mem_limit: 4608m
+    volumes:
+      - qbankctu_artifacts:/app/artifacts
+      - qbankctu_hf_cache:/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      ollama:
+        condition: service_healthy
+      model-init:
+        condition: service_completed_successfully
+      docling:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, time; p='/tmp/qbankctu-worker.heartbeat'; assert os.path.exists(p) and (time.time()-os.path.getmtime(p))<45; from v3_platform.db import check_db_ready; check_db_ready()",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+  frontend:
+    image: qbankctu/frontend:3.1.0
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8085}
+        VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-qbankctu-web}
+    container_name: QBankCTU-frontend
+    labels:
+      com.qbankctu.release: "3.1.0"
+      com.qbankctu.component: "QBankCTU:frontend"
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/index.html >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - qbankctu_internal
+    restart: unless-stopped
+    logging: *default-logging
+
+networks:
+  qbankctu_internal:
+    driver: bridge
+
+volumes:
+  qbankctu_postgres_data:
+  qbankctu_artifacts:
+  qbankctu_ollama_models:
+  qbankctu_hf_cache:
+  qbankctu_docling_cache:

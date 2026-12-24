@@ -1,0 +1,97 @@
+{
+  "id": "GEN-EVAL-PERF-01",
+  "baseline_id": "QBANKCTU-V1",
+  "status": "PROSPECTIVE_TARGETS_OWNER_FREEZE_REQUIRED",
+  "units": "seconds",
+  "resource": {
+    "concurrency": 1,
+    "gpu_peak_mib": 5600,
+    "local_only": true
+  },
+  "targets": [
+    {
+      "type": "SINGLE_BEST_ANSWER",
+      "generation_mean_diagnostic_s": 35,
+      "evaluation_first_mean_diagnostic_s": 100,
+      "terminal_mean_limit_s": 180,
+      "terminal_max_limit_s": 360,
+      "verified_per_hour_min": 8
+    },
+    {
+      "type": "MULTIPLE_RESPONSE",
+      "generation_mean_diagnostic_s": 45,
+      "evaluation_first_mean_diagnostic_s": 120,
+      "terminal_mean_limit_s": 220,
+      "terminal_max_limit_s": 440,
+      "verified_per_hour_min": 6
+    },
+    {
+      "type": "TRUE_FALSE",
+      "generation_mean_diagnostic_s": 30,
+      "evaluation_first_mean_diagnostic_s": 90,
+      "terminal_mean_limit_s": 160,
+      "terminal_max_limit_s": 320,
+      "verified_per_hour_min": 9
+    },
+    {
+      "type": "FILL_IN_THE_BLANK",
+      "generation_mean_diagnostic_s": 35,
+      "evaluation_first_mean_diagnostic_s": 105,
+      "terminal_mean_limit_s": 190,
+      "terminal_max_limit_s": 380,
+      "verified_per_hour_min": 7
+    },
+    {
+      "type": "MATCHING",
+      "generation_mean_diagnostic_s": 50,
+      "evaluation_first_mean_diagnostic_s": 140,
+      "terminal_mean_limit_s": 260,
+      "terminal_max_limit_s": 520,
+      "verified_per_hour_min": 5
+    },
+    {
+      "type": "ORDERING",
+      "generation_mean_diagnostic_s": 50,
+      "evaluation_first_mean_diagnostic_s": 140,
+      "terminal_mean_limit_s": 260,
+      "terminal_max_limit_s": 520,
+      "verified_per_hour_min": 5
+    },
+    {
+      "type": "SCENARIO_BASED",
+      "generation_mean_diagnostic_s": 60,
+      "evaluation_first_mean_diagnostic_s": 170,
+      "terminal_mean_limit_s": 320,
+      "terminal_max_limit_s": 640,
+      "verified_per_hour_min": 4
+    }
+  ],
+  "calibration": {
+    "slots_per_type": 2,
+    "total_slots": 14,
+    "languages": [
+      "vi",
+      "en"
+    ],
+    "disjoint_from_holdout": true,
+    "max_refinement": 2,
+    "max_wall_s": 7260,
+    "status": "PROPOSED_BUDGET_NOT_AUTHORIZED"
+  },
+  "acceptance": {
+    "slots_per_type": 8,
+    "total_slots": 56,
+    "languages": [
+      "vi",
+      "en"
+    ],
+    "yield_min": 0.4,
+    "max_refinement": 2,
+    "max_wall_s": 27240,
+    "status": "PROPOSED_BUDGET_NOT_AUTHORIZED"
+  },
+  "stop": "No retries beyond registered refinement/technical limits; count all slots, no dropping timeouts; all unattempted due to abort NOT_TESTED, suite incomplete",
+  "measurement": "job accepted to terminal persisted slot outcome, includes queue, retrieval, model switches, eval, dedup, refinement, DB; report whole workload wall including failures; separately record cold start, stage intervals and lecturer time",
+  "actual_new_attempts": 0,
+  "calibration_actual": "NOT_TESTED"
+}

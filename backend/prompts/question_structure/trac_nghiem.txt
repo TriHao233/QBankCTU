@@ -1,4 +1,0 @@
-CẤU TRÚC: trac_nghiem
-1. `question` là câu dẫn hoàn chỉnh, không bỏ lửng để ghép nghĩa với phương án.
-2. `options` có đúng 4 khóa "A", "B", "C", "D"; `correct_answer` là đúng một khóa.
-3. Các phương án cùng loại, không trùng nghĩa; không dùng “Tất cả...” hoặc “Không có...”.

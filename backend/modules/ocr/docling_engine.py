@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import tempfile
 import time
 from typing import Any
@@ -387,6 +388,196 @@ def ocr_pdf_pages(file_path: str, page_numbers: list[int]) -> dict[int, dict[str
         }
     if selected and result.get("raw_document"):
         mapped[selected[0]]["raw_document"] = result["raw_document"]
+    return mapped
+
+
+def _validate_docling_structured_json(doc_json: Any, md_text: str) -> tuple[bool, list[str]]:
+    """Strictly validate Docling Serve `json_content` against the pinned Docling contract.
+
+    Rules (G02 P0-02):
+    - `doc_json` must be a dict explicitly containing `texts`, `tables`, and `pictures` as lists
+      (missing collections are NEVER defaulted to empty lists).
+    - Every item in `texts`, `tables`, and `pictures` must be a dict; each `texts` item must have
+      a non-empty string `label` (and string/None `text`/`orig` if present).
+    - Optional `body` (if present) must be a dict; `groups` (if present) must be a list of dicts.
+    - If Markdown has visible non-comment text content, `texts` MUST NOT be empty.
+    - If Markdown is non-empty at all, at least one of `texts`/`tables`/`pictures` must be non-empty.
+    """
+    errors: list[str] = []
+    if not isinstance(doc_json, dict):
+        return False, ["DOCLING_JSON_NOT_OBJECT"]
+
+    for req_key in ("texts", "tables", "pictures"):
+        if req_key not in doc_json:
+            errors.append(f"DOCLING_JSON_MISSING_KEY:{req_key}")
+        elif not isinstance(doc_json.get(req_key), list):
+            errors.append(f"DOCLING_JSON_INVALID_TYPE:{req_key}")
+
+    if "body" in doc_json and doc_json["body"] is not None and not isinstance(doc_json["body"], dict):
+        errors.append("DOCLING_JSON_INVALID_TYPE:body")
+    if "groups" in doc_json and doc_json["groups"] is not None:
+        if not isinstance(doc_json["groups"], list) or not all(isinstance(g, dict) for g in doc_json["groups"]):
+            errors.append("DOCLING_JSON_INVALID_TYPE:groups")
+
+    if errors:
+        return False, errors
+
+    texts_raw = doc_json["texts"]
+    tables_raw = doc_json["tables"]
+    pictures_raw = doc_json["pictures"]
+
+    for idx, item in enumerate(texts_raw):
+        if not isinstance(item, dict):
+            errors.append(f"DOCLING_TEXTS_ITEM_NOT_OBJECT:{idx}")
+            break
+        label = item.get("label")
+        if not isinstance(label, str) or not label.strip():
+            errors.append(f"DOCLING_TEXTS_ITEM_MISSING_LABEL:{idx}")
+            break
+        for tf in ("text", "orig"):
+            if tf in item and item[tf] is not None and not isinstance(item[tf], str):
+                errors.append(f"DOCLING_TEXTS_ITEM_INVALID_TEXT_FIELD:{idx}:{tf}")
+                break
+
+    for idx, item in enumerate(tables_raw):
+        if not isinstance(item, dict):
+            errors.append(f"DOCLING_TABLES_ITEM_NOT_OBJECT:{idx}")
+            break
+
+    for idx, item in enumerate(pictures_raw):
+        if not isinstance(item, dict):
+            errors.append(f"DOCLING_PICTURES_ITEM_NOT_OBJECT:{idx}")
+            break
+
+    md_stripped = (md_text or "").strip()
+    md_without_comments = re.sub(r"<!--.*?-->", "", md_stripped, flags=re.DOTALL).strip()
+    if md_without_comments and len(texts_raw) == 0:
+        errors.append("DOCLING_STRUCTURED_TEXTS_EMPTY_FOR_NONEMPTY_MARKDOWN")
+    elif md_stripped and (len(texts_raw) == 0 and len(tables_raw) == 0 and len(pictures_raw) == 0):
+        errors.append("DOCLING_STRUCTURED_COLLECTIONS_ALL_EMPTY_FOR_NONEMPTY_MARKDOWN")
+
+    return len(errors) == 0, errors
+
+
+def ocr_pdf_pages_with_metadata(
+    file_path: str,
+    page_numbers: list[int],
+    *,
+    docling_url: str | None = None,
+    ocr_preset: str = "tesseract",
+    ocr_langs: tuple[str, ...] = ("vie", "eng"),
+    images_scale: float = 2.0,
+    timeout_sec: float = 120.0,
+) -> dict[int, dict[str, Any]]:
+    """Run Docling Serve synchronously per selected page with explicit OCR profile and full structured metadata.
+
+    Selected winner from G02 EXP-03 calibration: `tesseract` (`vie` + `eng`), `force_ocr=true`,
+    `images_scale=2.0`, `do_table_structure=true`, requesting BOTH `md` and `json` so downstream
+    quality gates can inspect detected tables, formulas, code, pictures, and bboxes accurately.
+    """
+    if not page_numbers:
+        return {}
+    import io
+    import httpx
+
+    base_url = (docling_url or settings.docling_url).rstrip("/")
+    reader = PdfReader(file_path, strict=False)
+    selected = sorted(set(page_numbers))
+    if selected[0] < 1 or selected[-1] > len(reader.pages):
+        raise ValueError("Selected OCR page is outside the PDF page range")
+
+    mapped: dict[int, dict[str, Any]] = {}
+    with httpx.Client(timeout=timeout_sec) as client:
+        for page_number in selected:
+            writer = PdfWriter()
+            writer.add_page(reader.pages[page_number - 1])
+            buf = io.BytesIO()
+            writer.write(buf)
+            page_pdf_bytes = buf.getvalue()
+
+            form_data: dict[str, Any] = {
+                "to_formats": ["md", "json"],
+                "do_ocr": "true",
+                "force_ocr": "true",
+                "images_scale": str(images_scale),
+                "do_table_structure": "true",
+                "ocr_preset": ocr_preset,
+            }
+            if ocr_langs:
+                form_data["ocr_lang"] = list(ocr_langs)
+
+            t0 = time.perf_counter()
+            resp = client.post(
+                f"{base_url}/v1/convert/file",
+                files={"files": (f"page-{page_number}.pdf", page_pdf_bytes, "application/pdf")},
+                data=form_data,
+            )
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            resp.raise_for_status()
+            body = resp.json()
+            if not isinstance(body, dict):
+                body = {}
+            docling_status = body.get("status")
+            docling_status_ok = str(docling_status or "").strip().lower() == "success"
+
+            document = body.get("document")
+            if not isinstance(document, dict):
+                document = {}
+            md_text = str(document.get("md_content") or document.get("text_content") or "")
+
+            doc_json = _load_docling_json(document)
+            json_structure_valid, structure_errors = _validate_docling_structured_json(doc_json, md_text)
+            structured_metadata_verified = bool(docling_status_ok and json_structure_valid)
+
+            raw_blocks = _blocks_from_docling_json(document) if structured_metadata_verified else []
+            remapped_blocks = []
+            for blk in raw_blocks:
+                mb = dict(blk)
+                mb["page_number"] = page_number
+                remapped_blocks.append(mb)
+
+            if structured_metadata_verified and isinstance(doc_json, dict):
+                tables_raw = doc_json["tables"]
+                pictures_raw = doc_json["pictures"]
+                texts_raw = doc_json["texts"]
+                table_count: int | None = len(tables_raw)
+                picture_count: int | None = len(pictures_raw)
+                formula_count: int | None = sum(
+                    1 for t in texts_raw if str(t.get("label") or "").lower() in {"formula", "equation"}
+                )
+                code_count: int | None = sum(
+                    1 for t in texts_raw if str(t.get("label") or "").lower() == "code"
+                )
+            else:
+                table_count = None
+                picture_count = None
+                formula_count = None
+                code_count = None
+
+            mapped[page_number] = {
+                "text": md_text.strip(),
+                "original_text": md_text.strip(),
+                "raw_page_pdf_bytes": page_pdf_bytes,
+                "formula_blocks": [b for b in remapped_blocks if b.get("block_type") == "formula"],
+                "structured_blocks": remapped_blocks,
+                "diagnostics": {
+                    "engine": "docling",
+                    "ocr_preset": ocr_preset,
+                    "ocr_langs": list(ocr_langs),
+                    "images_scale": images_scale,
+                    "elapsed_ms": elapsed_ms,
+                    "docling_status": docling_status,
+                    "docling_status_ok": docling_status_ok,
+                    "json_structure_valid": json_structure_valid,
+                    "structured_validation_errors": structure_errors,
+                    "structured_metadata_verified": structured_metadata_verified,
+                    "fallback_text_only": False,
+                    "table_count": table_count,
+                    "picture_count": picture_count,
+                    "formula_count": formula_count,
+                    "code_count": code_count,
+                },
+            }
     return mapped
 
 

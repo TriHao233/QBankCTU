@@ -1,0 +1,76 @@
+{
+  "archive": "NCKH.zip",
+  "archive_bytes": 524500070,
+  "entries": 14,
+  "file_count": 21986,
+  "uncompressed_bytes": 775951470,
+  "top_level": [
+    {
+      "path": ".git",
+      "files": 3800,
+      "uncompressed_bytes": 276224870
+    },
+    {
+      "path": "docs",
+      "files": 1794,
+      "uncompressed_bytes": 202162350
+    },
+    {
+      "path": "frontend",
+      "files": 14052,
+      "uncompressed_bytes": 180565154
+    },
+    {
+      "path": ".phase0-backups",
+      "files": 20,
+      "uncompressed_bytes": 70789005
+    },
+    {
+      "path": "backend",
+      "files": 228,
+      "uncompressed_bytes": 32242848
+    },
+    {
+      "path": ".tools",
+      "files": 1949,
+      "uncompressed_bytes": 11364465
+    },
+    {
+      "path": "scripts",
+      "files": 88,
+      "uncompressed_bytes": 2105157
+    },
+    {
+      "path": ".agents",
+      "files": 15,
+      "uncompressed_bytes": 243224
+    },
+    {
+      "path": "(root files)",
+      "files": 9,
+      "uncompressed_bytes": 203656
+    },
+    {
+      "path": "auth_service",
+      "files": 3,
+      "uncompressed_bytes": 29921
+    },
+    {
+      "path": ".ruff_cache",
+      "files": 22,
+      "uncompressed_bytes": 9758
+    },
+    {
+      "path": ".pytest_cache",
+      "files": 5,
+      "uncompressed_bytes": 8152
+    },
+    {
+      "path": ".github",
+      "files": 1,
+      "uncompressed_bytes": 2910
+    }
+  ],
+  "mode": "READ_ONLY_INVENTORY_SELECTED_CONTENT",
+  "note": "No secrets read, no archive extraction or repository modification, no live DB audit."
+}

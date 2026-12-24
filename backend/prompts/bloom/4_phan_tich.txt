@@ -1,8 +1,0 @@
-MỨC BLOOM: phan_tich - Phân tích
-ĐỘNG TỪ TRỌNG TÂM: PHÂN TÍCH, SO SÁNH, PHÂN BIỆT, TÁCH THÀNH PHẦN, SUY LUẬN, XÁC ĐỊNH QUAN HỆ.
-
-YÊU CẦU:
-1. Kiểm tra khả năng tách vấn đề thành phần và nhận ra quan hệ giữa các phần.
-2. Hỏi về nguyên nhân, điều kiện, phụ thuộc, khác biệt, cấu trúc hoặc tác động qua lại.
-3. Người học phải so sánh lựa chọn, suy ra quan hệ, hoặc chỉ ra phần nào dẫn đến hệ quả nào.
-4. Không tạo câu chỉ cần nhớ một định nghĩa hay nhận diện một thuật ngữ.

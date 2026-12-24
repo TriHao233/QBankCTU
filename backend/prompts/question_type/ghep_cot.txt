@@ -1,7 +1,0 @@
-LOẠI CÂU HỎI: ghep_cot - ghép cột
-
-ĐỊNH NGHĨA:
-1. Câu hỏi yêu cầu người học ghép các mục ở một nhóm với mô tả, chức năng, kết quả hoặc ví dụ tương ứng.
-2. Phù hợp để kiểm tra quan hệ giữa thuật ngữ và mô tả, thành phần và chức năng, bước và ý nghĩa.
-3. Câu hỏi tốt ghép bằng hiểu nghĩa, không lộ đáp án do lặp nguyên từ khóa.
-4. Các mục trong cùng nhóm nên cùng loại để tránh ghép theo mẹo hình thức.

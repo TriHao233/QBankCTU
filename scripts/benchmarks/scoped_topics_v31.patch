@@ -1,0 +1,33 @@
+--- a/backend/modules/evaluation/ollama_v3_clients.py
++++ b/backend/modules/evaluation/ollama_v3_clients.py
+@@ -934,18 +934,14 @@
+                 "Return strict JSON matching the schema."
+             )
+             user_prompt = (
+-                "QQAF RUBRIC ONLY. Anchors describe hypothetical cases, never facts about the item.\n"
+-                + "\n".join(rubric_lines)
+-                + "\nEND RUBRIC. Use only the following passages and item as case data.\n"
+-                + f"EVIDENCE EXCERPTS (Stage 3 verdict={evidence_report.verdict}, "
++                f"EVIDENCE EXCERPTS (Stage 3 verdict={evidence_report.verdict}, "
+                 f"entailment={evidence_report.entailment}, contradiction={evidence_report.contradiction}, "
+                 f"sufficiency={evidence_report.sufficiency}, method={evidence_report.verifier_method}):\n"
+                 + ("\n".join(f"[{i}] {s}" for i, s in enumerate(ev_snippets, 1)) if ev_snippets else "(None)")
+                 + "\n\nQUESTION PAYLOAD:\n"
+                 + json.dumps(payload, ensure_ascii=False)
+-                + "\nEND CASE DATA. Cite an observed feature in each reason, never an anchor example. "
+-                + "Inspect wording and options directly for item properties. Use source passages to check factual claims. "
+-                + "If proof is missing use UNKNOWN. Evaluate every ID: " + ", ".join(batch_ids)
++                + f"\n\nEVALUATE THESE {len(batch_ids)} CRITERIA (RETURN ALL {len(batch_ids)} OF THEM):\n"
++                + "\n".join(rubric_lines)
+             )
+             entry = {
+                 "type": "object",
+@@ -991,7 +987,7 @@
+                                                    protocol_version=QQAF_WIRE, error=error))
+                     raise
+             tel.update(protocol_version=QQAF_WIRE, normalized={}, context=self.num_ctx,
+-                       prompt_policy="v3.1-scoped-topics-2", max_output_tokens=1500, seed=31)
++                       prompt_policy="v3.1-scoped-topics-1", max_output_tokens=1500, seed=31)
+             tel["batch_index"] = b_label
+             tel["requested_criteria"] = batch_ids
+             self.last_telemetry.append(tel)

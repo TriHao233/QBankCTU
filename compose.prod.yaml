@@ -1,0 +1,25 @@
+# Production profile override: removes fixed container_name for horizontal scaling
+# and targets external S3-compatible storage & vLLM endpoints (PROPOSED_CONFIGURATION_ONLY).
+services:
+  postgres:
+    container_name: null
+  auth:
+    container_name: null
+  migrate:
+    container_name: null
+  ollama:
+    container_name: null
+  model-init:
+    container_name: null
+  docling:
+    container_name: null
+  backend:
+    container_name: null
+    deploy:
+      replicas: 2
+  worker:
+    container_name: null
+    deploy:
+      replicas: 2
+  frontend:
+    container_name: null

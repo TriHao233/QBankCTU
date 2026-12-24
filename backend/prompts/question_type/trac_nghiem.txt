@@ -1,6 +1,0 @@
-LOẠI CÂU HỎI: trac_nghiem - một đáp án đúng
-
-YÊU CẦU:
-1. Câu hỏi có một trọng tâm rõ và đúng một đáp án được CONTEXT chứng minh.
-2. Các phương án phải cùng phạm trù. Mỗi phương án nhiễu là một sai lệch hợp lý từ CONTEXT, không bổ sung thuật ngữ hoặc dữ kiện mới.
-3. Tránh hỏi mẹo, phương án trùng nghĩa và dấu hiệu làm lộ đáp án.

@@ -2,3 +2,7 @@ node_modules/
 dist/
 .DS_Store
 .git
+.env*
+*.pem
+*.key
+*.pfx

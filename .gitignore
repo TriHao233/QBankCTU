@@ -1,79 +1,50 @@
-# ===========================
-# Secrets & credentials
-# ===========================
+# Local secrets and credentials
 .env
-.env.local
 .env.*
 !.env.example
-.env.*.local
 firebase-service-account.json
-
-# ===========================
-# IDE & tools
-# ===========================
-.claude/launch.json
-.claude/settings.local.json
-frontend/.claude/launch.json
-source_dump.txt
-
-# ===========================
-# Python (backend)
-# ===========================
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+# Dependency caches and generated outputs
+node_modules/
+dist/
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
 venv/
-*.log
-
-# ===========================
-# Node.js (frontend)
-# ===========================
-node_modules/
-/frontend/dist/
-
-# ===========================
-# Data (uploads, OCR, ChromaDB)
-# ===========================
-backend/data/
-
-# ===========================
-# OS files
-# ===========================
-.DS_Store
-Thumbs.db
-
-# ===========================
-# Legacy / unused
-# ===========================
-/rag-ocr-pipeline/
-/docs/
-
-# Python
-__pycache__/
-*.pyc
-IMPLEMENTATION_CHANGES.md
-
-# Local inspection/render artifacts
-/tmp/
-Prompt/
-
-# Local-only development files
-AGENTS.md
-note.txt
-prompts/
-/.codegraph/
-
-# Kết quả sinh tự động (acceptance, Playwright)
-/artifacts/
-/frontend/test-results/
-
-# Generated outputs (existing tracked files stay tracked)
-/output/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .deepeval/
-/frontend/playwright-report/
-/frontend/coverage/
-
-/Moodle
+.coverage
+coverage/
+test-results/
+playwright-report/
+*.log
+.tools/
+# Private data, historical raw evidence and backups
+/backend/data/
+/artifacts/
+/evidence/raw/
+/archive/private/
+/.phase0-backups/
+/backups/
+/output/
+/tmp/
+/docs/v3/staged-review/
+/docs/v3/14-benchmark/
+/docs/v3/13-testing/ui-parity/
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+# Local development
+.vscode/
+.idea/
+.claude/settings.local.json
+.codegraph/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,46 @@
+Command: python -B -m unittest discover -s tests -p test_reference_contracts.py -v
+Exit code: 0
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+test_bad_baseline (test_reference_contracts.EvidenceTests.test_bad_baseline) ... ok
+test_change_transitive (test_reference_contracts.EvidenceTests.test_change_transitive) ... ok
+test_cycle (test_reference_contracts.EvidenceTests.test_cycle) ... ok
+test_duplicate (test_reference_contracts.EvidenceTests.test_duplicate) ... ok
+test_empty_proof (test_reference_contracts.EvidenceTests.test_empty_proof) ... ok
+test_escape (test_reference_contracts.EvidenceTests.test_escape) ... ok
+test_matching (test_reference_contracts.EvidenceTests.test_matching) ... ok
+test_missing_artifact (test_reference_contracts.EvidenceTests.test_missing_artifact) ... ok
+test_missing_dependency (test_reference_contracts.EvidenceTests.test_missing_dependency) ... ok
+test_no_mutation (test_reference_contracts.EvidenceTests.test_no_mutation) ... ok
+test_old_failure (test_reference_contracts.EvidenceTests.test_old_failure) ... ok
+test_revision_mismatch (test_reference_contracts.EvidenceTests.test_revision_mismatch) ... ok
+test_unrelated_change (test_reference_contracts.EvidenceTests.test_unrelated_change) ... ok
+test_all_pass_only_candidate (test_reference_contracts.RubricTests.test_all_pass_only_candidate) ... ok
+test_all_types (test_reference_contracts.RubricTests.test_all_types) ... ok
+test_catalog_ids_unique (test_reference_contracts.RubricTests.test_catalog_ids_unique) ... ok
+test_content_fail (test_reference_contracts.RubricTests.test_content_fail) ... ok
+test_crosswalk_71 (test_reference_contracts.RubricTests.test_crosswalk_71) ... ok
+test_duplicate (test_reference_contracts.RubricTests.test_duplicate) ... ok
+test_missing (test_reference_contracts.RubricTests.test_missing) ... ok
+test_na_bypass (test_reference_contracts.RubricTests.test_na_bypass) ... ok
+test_no_independence (test_reference_contracts.RubricTests.test_no_independence) ... ok
+test_no_proof (test_reference_contracts.RubricTests.test_no_proof) ... ok
+test_quantitative_unknown (test_reference_contracts.RubricTests.test_quantitative_unknown) ... ok
+test_revision (test_reference_contracts.RubricTests.test_revision) ... ok
+test_scenario_mr (test_reference_contracts.RubricTests.test_scenario_mr) ... ok
+test_scenario_sba (test_reference_contracts.RubricTests.test_scenario_sba) ... ok
+test_unknown (test_reference_contracts.RubricTests.test_unknown) ... ok
+test_unknown_subtype (test_reference_contracts.RubricTests.test_unknown_subtype) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.028s
+
+OK

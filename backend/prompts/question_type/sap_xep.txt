@@ -1,7 +1,0 @@
-LOẠI CÂU HỎI: sap_xep - sắp xếp trình tự
-
-ĐỊNH NGHĨA:
-1. Câu hỏi yêu cầu người học sắp xếp các bước, trạng thái hoặc sự kiện theo đúng thứ tự.
-2. Chỉ phù hợp khi kiến thức có quy trình, thuật toán, vòng đời, chuỗi phụ thuộc hoặc thứ tự logic thật.
-3. Câu hỏi tốt có các bước độc lập, không gần nghĩa nhau và chỉ có một trình tự hợp lý.
-4. Không dùng để sắp xếp lại câu chữ trong tài liệu.

@@ -1,0 +1,765 @@
+{
+  "$defs": {
+    "BlindComparisonOutcome": {
+      "properties": {
+        "agrees_with_key": {
+          "title": "Agrees With Key",
+          "type": "boolean"
+        },
+        "solvability_status": {
+          "enum": [
+            "SOLVED",
+            "AMBIGUOUS_MULTIPLE_ANSWERS",
+            "INSUFFICIENT_DATA",
+            "UNSOLVABLE"
+          ],
+          "title": "Solvability Status",
+          "type": "string"
+        },
+        "mismatch_detail": {
+          "default": "",
+          "title": "Mismatch Detail",
+          "type": "string"
+        },
+        "blocks_hard_gate": {
+          "default": false,
+          "title": "Blocks Hard Gate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "agrees_with_key",
+        "solvability_status"
+      ],
+      "title": "BlindComparisonOutcome",
+      "type": "object"
+    },
+    "BlindSolverResult": {
+      "properties": {
+        "question_id": {
+          "title": "Question Id",
+          "type": "string"
+        },
+        "version_number": {
+          "title": "Version Number",
+          "type": "integer"
+        },
+        "evaluator_model": {
+          "title": "Evaluator Model",
+          "type": "string"
+        },
+        "evaluator_family": {
+          "title": "Evaluator Family",
+          "type": "string"
+        },
+        "solvability_status": {
+          "enum": [
+            "SOLVED",
+            "AMBIGUOUS_MULTIPLE_ANSWERS",
+            "INSUFFICIENT_DATA",
+            "UNSOLVABLE"
+          ],
+          "title": "Solvability Status",
+          "type": "string"
+        },
+        "solved_response": {
+          "title": "Solved Response"
+        },
+        "reasoning": {
+          "default": "",
+          "title": "Reasoning",
+          "type": "string"
+        },
+        "solved_at": {
+          "title": "Solved At",
+          "type": "string"
+        },
+        "persisted_before_comparison": {
+          "default": true,
+          "title": "Persisted Before Comparison",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question_id",
+        "version_number",
+        "evaluator_model",
+        "evaluator_family",
+        "solvability_status",
+        "solved_response"
+      ],
+      "title": "BlindSolverResult",
+      "type": "object"
+    },
+    "ClaimVerificationDetail": {
+      "properties": {
+        "claim_id": {
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "KEYED_ANSWER",
+            "DISTRACTOR",
+            "CONDITION_ASSUMPTION",
+            "FALSE_BASIS"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "option_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Option Id"
+        },
+        "verdict": {
+          "enum": [
+            "SUPPORTED",
+            "CONTRADICTED",
+            "INSUFFICIENT_EVIDENCE",
+            "UNKNOWN"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "evidence_indices": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Evidence Indices",
+          "type": "array"
+        },
+        "evidence_span_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Span Ids",
+          "type": "array"
+        },
+        "source_quote": {
+          "default": "",
+          "title": "Source Quote",
+          "type": "string"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "unintended_valid_answer": {
+          "default": false,
+          "title": "Unintended Valid Answer",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "claim_id",
+        "role",
+        "verdict"
+      ],
+      "title": "ClaimVerificationDetail",
+      "type": "object"
+    },
+    "CriterionResult": {
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "group_id": {
+          "title": "Group Id",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "ordinal_score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ordinal Score"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "validator": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validator"
+        },
+        "issue_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issue Code"
+        },
+        "remediation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remediation"
+        },
+        "applicable": {
+          "default": true,
+          "title": "Applicable",
+          "type": "boolean"
+        },
+        "severity_if_failed": {
+          "default": "MAJOR",
+          "enum": [
+            "CRITICAL",
+            "MAJOR",
+            "MINOR"
+          ],
+          "title": "Severity If Failed",
+          "type": "string"
+        },
+        "dedup_cluster": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dedup Cluster"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "stage": {
+          "default": "stage1_deterministic",
+          "title": "Stage",
+          "type": "string"
+        },
+        "blocks_hard_gate": {
+          "default": false,
+          "title": "Blocks Hard Gate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "group_id",
+        "verdict"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
+    "EvaluationIssue": {
+      "properties": {
+        "issue_id": {
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "CRITICAL",
+            "MAJOR",
+            "MINOR"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "dedup_cluster": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dedup Cluster"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "recommended_remediation": {
+          "title": "Recommended Remediation",
+          "type": "string"
+        },
+        "affected_component": {
+          "default": "question",
+          "title": "Affected Component",
+          "type": "string"
+        }
+      },
+      "required": [
+        "issue_id",
+        "criterion_id",
+        "severity",
+        "summary",
+        "recommended_remediation"
+      ],
+      "title": "EvaluationIssue",
+      "type": "object"
+    },
+    "EvidenceVerificationReport": {
+      "properties": {
+        "verdict": {
+          "enum": [
+            "SUPPORTED",
+            "CONTRADICTED",
+            "INSUFFICIENT_EVIDENCE",
+            "UNKNOWN",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "source_integrity": {
+          "default": "VALID",
+          "enum": [
+            "VALID",
+            "MISSING",
+            "REVOKED",
+            "HASH_MISMATCH"
+          ],
+          "title": "Source Integrity",
+          "type": "string"
+        },
+        "citation_validity": {
+          "default": "VALID",
+          "enum": [
+            "VALID",
+            "PARTIAL",
+            "INVALID",
+            "MISSING"
+          ],
+          "title": "Citation Validity",
+          "type": "string"
+        },
+        "relevance": {
+          "default": "NONE",
+          "enum": [
+            "HIGH",
+            "PARTIAL",
+            "LOW",
+            "NONE"
+          ],
+          "title": "Relevance",
+          "type": "string"
+        },
+        "entailment": {
+          "default": "UNKNOWN",
+          "enum": [
+            "SUPPORTED",
+            "CONTRADICTED",
+            "INSUFFICIENT_EVIDENCE",
+            "UNKNOWN"
+          ],
+          "title": "Entailment",
+          "type": "string"
+        },
+        "contradiction": {
+          "default": "UNCHECKED",
+          "enum": [
+            "NONE_DETECTED",
+            "CONTRADICTION_DETECTED",
+            "CONFLICTING_SOURCES",
+            "UNCHECKED"
+          ],
+          "title": "Contradiction",
+          "type": "string"
+        },
+        "sufficiency": {
+          "default": "UNCHECKED",
+          "enum": [
+            "SUFFICIENT",
+            "INSUFFICIENT",
+            "UNRESOLVED",
+            "UNCHECKED"
+          ],
+          "title": "Sufficiency",
+          "type": "string"
+        },
+        "coverage_ratio": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Coverage Ratio",
+          "type": "number"
+        },
+        "diagnostic_lexical_overlap": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Diagnostic Lexical Overlap",
+          "type": "number"
+        },
+        "answer_support_ratio": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Answer Support Ratio",
+          "type": "number"
+        },
+        "loops_executed": {
+          "default": 0,
+          "title": "Loops Executed",
+          "type": "integer"
+        },
+        "verifier_method": {
+          "default": "unverified_missing_semantic_verifier",
+          "title": "Verifier Method",
+          "type": "string"
+        },
+        "verifier_model": {
+          "default": "",
+          "title": "Verifier Model",
+          "type": "string"
+        },
+        "independent_chunk_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Independent Chunk Ids",
+          "type": "array"
+        },
+        "official_clo": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Official Clo"
+        },
+        "passage_spans": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Passage Spans",
+          "type": "array"
+        },
+        "independent_span_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Independent Span Ids",
+          "type": "array"
+        },
+        "independent_evidences": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Independent Evidences",
+          "type": "array"
+        },
+        "claim_verdicts": {
+          "items": {
+            "$ref": "#/$defs/ClaimVerificationDetail"
+          },
+          "title": "Claim Verdicts",
+          "type": "array"
+        },
+        "unintended_correct_option_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unintended Correct Option Ids",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "verdict"
+      ],
+      "title": "EvidenceVerificationReport",
+      "type": "object"
+    },
+    "GroupScoreBreakdown": {
+      "properties": {
+        "group_id": {
+          "title": "Group Id",
+          "type": "string"
+        },
+        "base_weight": {
+          "title": "Base Weight",
+          "type": "number"
+        },
+        "effective_weight": {
+          "title": "Effective Weight",
+          "type": "number"
+        },
+        "applicable_count": {
+          "title": "Applicable Count",
+          "type": "integer"
+        },
+        "not_applicable_count": {
+          "title": "Not Applicable Count",
+          "type": "integer"
+        },
+        "pass_count": {
+          "title": "Pass Count",
+          "type": "integer"
+        },
+        "fail_count": {
+          "title": "Fail Count",
+          "type": "integer"
+        },
+        "unknown_count": {
+          "title": "Unknown Count",
+          "type": "integer"
+        },
+        "deduplicated_penalty_clusters": {
+          "title": "Deduplicated Penalty Clusters",
+          "type": "integer"
+        },
+        "group_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Score"
+        }
+      },
+      "required": [
+        "group_id",
+        "base_weight",
+        "effective_weight",
+        "applicable_count",
+        "not_applicable_count",
+        "pass_count",
+        "fail_count",
+        "unknown_count",
+        "deduplicated_penalty_clusters"
+      ],
+      "title": "GroupScoreBreakdown",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "evaluation_id": {
+      "title": "Evaluation Id",
+      "type": "string"
+    },
+    "question_id": {
+      "title": "Question Id",
+      "type": "string"
+    },
+    "version_number": {
+      "title": "Version Number",
+      "type": "integer"
+    },
+    "rubric_version": {
+      "default": "1.1.0",
+      "title": "Rubric Version",
+      "type": "string"
+    },
+    "rubric_hash": {
+      "default": "86e67000b2b5fda96dcc46157f8c4310489d1f1e291d8289d9c54a4d56a7b8e9",
+      "title": "Rubric Hash",
+      "type": "string"
+    },
+    "policy_version": {
+      "default": "qqaf_v1.1_uncalibrated",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "generator_model": {
+      "title": "Generator Model",
+      "type": "string"
+    },
+    "generator_family": {
+      "title": "Generator Family",
+      "type": "string"
+    },
+    "evaluator_model": {
+      "title": "Evaluator Model",
+      "type": "string"
+    },
+    "evaluator_family": {
+      "title": "Evaluator Family",
+      "type": "string"
+    },
+    "evaluated_at": {
+      "title": "Evaluated At",
+      "type": "string"
+    },
+    "blind_solver_result": {
+      "$ref": "#/$defs/BlindSolverResult"
+    },
+    "blind_comparison": {
+      "$ref": "#/$defs/BlindComparisonOutcome"
+    },
+    "evidence_report": {
+      "$ref": "#/$defs/EvidenceVerificationReport"
+    },
+    "criterion_results": {
+      "items": {
+        "$ref": "#/$defs/CriterionResult"
+      },
+      "title": "Criterion Results",
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/EvaluationIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "group_scores": {
+      "additionalProperties": {
+        "$ref": "#/$defs/GroupScoreBreakdown"
+      },
+      "title": "Group Scores",
+      "type": "object"
+    },
+    "weighted_score": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Weighted Score"
+    },
+    "hard_gate_passed": {
+      "title": "Hard Gate Passed",
+      "type": "boolean"
+    },
+    "hard_gate_blockers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Hard Gate Blockers",
+      "type": "array"
+    },
+    "decision": {
+      "enum": [
+        "AI_VERIFIED",
+        "NEEDS_REVISION",
+        "AI_FAILED",
+        "EVALUATION_INCOMPLETE",
+        "EVALUATION_ERROR"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "evaluated_bloom_level": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluated Bloom Level"
+    },
+    "bloom_evaluation_reason": {
+      "default": "",
+      "title": "Bloom Evaluation Reason",
+      "type": "string"
+    },
+    "retry_eligible": {
+      "default": false,
+      "title": "Retry Eligible",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "evaluation_id",
+    "question_id",
+    "version_number",
+    "generator_model",
+    "generator_family",
+    "evaluator_model",
+    "evaluator_family",
+    "blind_solver_result",
+    "blind_comparison",
+    "evidence_report",
+    "criterion_results",
+    "issues",
+    "group_scores",
+    "weighted_score",
+    "hard_gate_passed",
+    "decision"
+  ],
+  "title": "EvaluationReport",
+  "type": "object"
+}
